@@ -47,15 +47,30 @@ function mapVehicle(value) {
   })
 }
 
+// VC-ADR-092 PR 5a: the owner's own actions (FE 0.9.83)
+export const RETIRE_REASONS = Object.freeze(['SOLD', 'NOT_USED', 'STOLEN', 'MOVED', 'OTHER'])
+export const STICKER_REASONS = Object.freeze(['LOST', 'DAMAGED', 'STOLEN', 'OTHER'])
+
+// an unknown reason never passes through; a blank note is not sent
+function actionParts(vehicleId, reason, note, reasons) {
+  const text = typeof note === 'string' ? note.trim() : ''
+  return { vehicleId: String(vehicleId || '').trim(), reason: reasons.includes(reason) ? reason : '', withNote: text ? { note: text } : {} }
+}
+
 function mapChange(value) {
   if (!value || typeof value !== 'object') throw new MyVehiclesContractError()
+  const requestType = value.requestType === 'STICKER' ? 'STICKER' : 'CHANGE'
+  const delta = value.proposedDelta && typeof value.proposedDelta === 'object' ? value.proposedDelta : {}
   return Object.freeze({
     requestId: requiredText(value.requestId),
     vehicleId: requiredText(value.vehicleId),
+    requestType,
+    // a sticker request carries {reason, note}, never vehicle fields
+    stickerReason: requestType === 'STICKER' && STICKER_REASONS.includes(delta.reason) ? delta.reason : '',
     status: requiredText(value.status),
     submittedAt: optionalText(value.submittedAt),
     reviewedAt: optionalText(value.reviewedAt),
-    proposedDelta: mapDelta(value.proposedDelta),
+    proposedDelta: requestType === 'STICKER' ? Object.freeze({}) : mapDelta(value.proposedDelta),
   })
 }
 
@@ -77,6 +92,19 @@ export function createCoreMyVehiclesRepository({ callOperation }) {
         throw new MyVehiclesContractError()
       }
       return { requestId: response.data.requestId, status: response.data.status, responseRequestId: response.requestId }
+    },
+    async retire({ vehicleId, reason, note }) {
+      const a = actionParts(vehicleId, reason, note, RETIRE_REASONS)
+      const response = await callOperation('vehicles.retire', { vehicleId: a.vehicleId, reason: a.reason, ...a.withNote })
+      if (!response.data || response.data.status !== 'INACTIVE' || typeof response.data.vehicleId !== 'string') throw new MyVehiclesContractError()
+      return { vehicleId: response.data.vehicleId, status: 'INACTIVE', responseRequestId: response.requestId }
+    },
+    async requestSticker({ vehicleId, reason, note }) {
+      const a = actionParts(vehicleId, reason, note, STICKER_REASONS)
+      const response = await callOperation('stickers.request', { vehicleId: a.vehicleId, reason: a.reason, ...a.withNote })
+      const data = response.data
+      if (!data || typeof data.requestId !== 'string' || !data.requestId || data.status !== 'PENDING') throw new MyVehiclesContractError()
+      return { requestId: data.requestId, status: 'PENDING', revoked: data.revoked === true, responseRequestId: response.requestId }
     },
     async listMyChanges({ page = 1, pageSize = 50 } = {}) {
       const response = await callPaginatedOperation({ callOperation, operation: 'changes.listMine', page, pageSize })

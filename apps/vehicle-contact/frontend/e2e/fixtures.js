@@ -8,10 +8,12 @@ import { CORE_URL } from '../playwright.config.js'
 const AXE = readFileSync(new URL('../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8')
 
 export const test = base.extend({
+  // the roles of the signed-in e2e user (test.use({ mockRoles: ['OWNER'] }) for the owner's pages)
+  mockRoles: [['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'], { option: true }],
   // auto: EVERY test gets the mock + the network block, even when it does not use `api` (a test that
   // forgot it once reached the live backend — never again).
-  api: [async ({ page }, use) => {
-    const api = createMockApi()
+  api: [async ({ page, mockRoles }, use) => {
+    const api = createMockApi({ roles: mockRoles })
     await page.route('**/*', (route) => {
       const url = route.request().url()
       if (url.startsWith(CORE_URL)) return api.handle(route)

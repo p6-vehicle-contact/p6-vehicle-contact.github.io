@@ -7,7 +7,7 @@
 - API operation: `vehicles.retire` (session, permission `vehicle.change.submit` = the OWNER role; API v1 JSON envelope: POST to p6vc-core `/api/frontend`; core only).
 - Implementation: `backend/core/src/use-cases/vehicle-retire.mjs` (the reason, the owner check) over the one cancel commit `cancelVehicle` in `backend/core/src/use-cases/vehicle-admin.mjs` (shared with the staff `vehicles.cancel`); the stolen answer in `backend/core/src/lib/application/flows/VehicleReadFlows.js` (`qrResolveFlow`, `vehicleLookupFlow`).
 - Diagram source: [sequence.mmd](sequence.mmd).
-- Web: the button in รถของฉัน comes in VC-ADR-092 PR 5 (FE).
+- Web (VC-ADR-092 PR 5a, FE 0.9.83): "แจ้งเลิกใช้รถคันนี้" on ยานพาหนะของฉัน — reason + note, a warning, then a confirm dialog; the vehicle leaves the list (`frontend/src/features/vehicle-changes/components/MyVehicleActions.vue`; tests `tests/my-vehicle-actions.test.js`, `e2e/owner-actions.e2e.js` OWN-E2E-03/04).
 
 ## 2. Preconditions
 A signed-in OWNER; the vehicle's `owner_user_id` is this account; the vehicle is ACTIVE; `retention_days` is set (as for the staff cancel). Reason one of `SOLD`, `NOT_USED`, `STOLEN`, `MOVED`, `OTHER`; `OTHER` needs a note; a note is at most 200 characters.
