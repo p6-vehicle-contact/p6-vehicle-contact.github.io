@@ -16,6 +16,7 @@ import { useRegistrationReferenceStore } from '../stores/registration-reference.
 import { useSessionStore } from '../stores/session.js'
 import { useOneTimeSecretGuard } from '../features/common/useOneTimeSecretGuard.js'
 import VehicleQrImage from '../features/qr-governance/components/VehicleQrImage.vue'
+import ApplicantHistoryPanel from '../features/registrations/components/ApplicantHistoryPanel.vue'
 import { REJECT_REASONS, rejectReasonLabel } from '../domain/review/reject-reasons.js'
 
 const auth = useSessionStore()
@@ -158,6 +159,7 @@ async function confirmDecision() {
               <div><dt class="text-sm text-base-content/80">ผู้ประสานงาน</dt><dd class="font-medium">{{ application.contactName }} · <span class="font-mono">{{ formatThaiPhone(application.contactPhone) }}</span></dd></div>
               <div><dt class="text-sm text-base-content/80">ความสัมพันธ์</dt><dd class="font-medium">{{ labelOf('relationships', application.relationship) }}</dd></div>
             </dl>
+            <ApplicantHistoryPanel :request-id="work.selected.value.requestId" :permissions="permissions" />
             <div class="mt-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="text-sm font-semibold">หลักฐานภาพ {{ detailPhotos.length }} รายการ</h3>

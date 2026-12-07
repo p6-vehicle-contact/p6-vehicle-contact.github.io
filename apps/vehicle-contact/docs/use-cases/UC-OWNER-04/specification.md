@@ -7,7 +7,7 @@
 - API operation: `stickers.request` (session, permission `vehicle.change.submit` = the OWNER role; API v1 JSON envelope: POST to p6vc-core `/api/frontend`; core only). Approval: the existing `changes.listPending` / `changes.review`.
 - Implementation: `backend/core/src/use-cases/sticker-request.mjs` (the request, the at-once revoke, the approval writes); `changesReview` / `changesListPending` / `changesListMine` in `backend/core/src/use-cases/vehicle-admin.mjs`.
 - Diagram source: [sequence.mmd](sequence.mmd).
-- Web (VC-ADR-092 PR 5a, FE 0.9.83): "ขอสติกเกอร์ใหม่" on ยานพาหนะของฉัน — reason + note, the at-once revoke told before the confirm; the request shows in "คำขอของฉัน" with a สติกเกอร์ badge; a second one is blocked while one is pending (OWN-E2E-01/02). The queue badge for staff comes in PR 5b.
+- Web (VC-ADR-092 PR 5a, FE 0.9.83): "ขอสติกเกอร์ใหม่" on ยานพาหนะของฉัน — reason + note, the at-once revoke told before the confirm; the request shows in "คำขอของฉัน" with a สติกเกอร์ badge; a second one is blocked while one is pending (OWN-E2E-01/02). Staff side (PR 5b, FE 0.9.84): the change queue marks it สติกเกอร์, shows the reason + the owner note, and approves with its own text (AH-E2E-03).
 
 ## 2. Preconditions
 A signed-in OWNER; the vehicle's `owner_user_id` is this account; the vehicle is ACTIVE; no sticker request of this vehicle is PENDING. Reason one of `LOST`, `DAMAGED`, `STOLEN`, `OTHER`; `OTHER` needs a note; a note is at most 200 characters, no leading = + @.

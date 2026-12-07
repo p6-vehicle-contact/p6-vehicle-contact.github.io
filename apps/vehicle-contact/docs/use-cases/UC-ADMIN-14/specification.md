@@ -7,7 +7,7 @@
 - API operation: `registrations.applicantHistory` (session, permission `vehicle.registration.approve`; API v1 JSON envelope: POST to p6vc-core `/api/frontend`; core only). The thresholds: the `applicant_watch` setting through `system.config.get` / `system.config.update` (system admin).
 - Implementation: `backend/core/src/use-cases/applicant-history.mjs` (reads), `backend/core/src/use-cases/applicant-history-parts.mjs` (facts and rows), `backend/core/src/lib/domain/policies/ApplicantWatchPolicy.js` (setting + badges), `applicantWatchSettings` in `SettingsRegistry.js`.
 - Diagram source: [sequence.mmd](sequence.mmd).
-- Web: the panel (badges + four tabs) and the settings box come in VC-ADR-092 PR 5 (FE).
+- Web (VC-ADR-092 PR 5b, FE 0.9.84): the panel "ประวัติผู้ยื่น" on the registration review and the change queue — badges first (red before yellow), four tabs (รถ / คำขอลงทะเบียน / สติกเกอร์ / คำขอแก้ไข), numbers right-aligned, shown only with vehicle.registration.approve (`frontend/src/features/registrations/components/ApplicantHistoryPanel.vue`; tests `tests/applicant-history.test.js`, `e2e/applicant-history.e2e.js` AH-E2E-01..03). The settings box for `applicant_watch` comes in the next PR.
 
 ## 2. Preconditions
 A signed-in registration admin; `requestId` is a registration request or a change / sticker request. The two indexes `vc_registration_requests (contact_phone, _seq DESC)` and `vc_vehicle_contacts (phone, _seq DESC)` are READY.
