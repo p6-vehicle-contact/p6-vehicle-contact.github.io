@@ -61,7 +61,7 @@ export async function registrationsApplicantHistory(p, a, {store, now, id}) {
     {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id}, limit: READ_CAP},
     {kind: 'list', name: 'vc_change_requests', filter: {vehicle_id}, limit: READ_CAP},
     {kind: 'newest', name: 'vc_change_audit', filter: {entity_id: vehicle_id}, limit: READ_CAP}])) : [];
-  const mine = ids.map((vid, i) => ({vehicle: per[4 * i], qrs: per[4 * i + 1] || [], changes: per[4 * i + 2] || [], audit: per[4 * i + 3] || []}))
+  const mine = ids.map((_vid, i) => ({vehicle: per[4 * i], qrs: per[4 * i + 1] || [], changes: per[4 * i + 2] || [], audit: per[4 * i + 3] || []}))
     .filter(x => x.vehicle);
 
   // round 4: the names of the staff who decided (a reviewer id → a display name)
