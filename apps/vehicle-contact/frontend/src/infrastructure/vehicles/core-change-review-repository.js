@@ -26,13 +26,21 @@ function mapDelta(value) {
   return Object.freeze(delta)
 }
 
+// VC-ADR-092 PR 5b: a sticker request (request_type STICKER) carries {reason, note} instead of vehicle fields
+const STICKER_REASONS = ['LOST', 'DAMAGED', 'STOLEN', 'OTHER']
+
 function mapPending(value) {
   if (!value || typeof value !== 'object') throw new ChangeReviewContractError()
+  const sticker = value.requestType === 'STICKER'
+  const delta = value.proposedDelta && typeof value.proposedDelta === 'object' ? value.proposedDelta : {}
   return Object.freeze({
+    requestType: sticker ? 'STICKER' : 'CHANGE',
+    stickerReason: sticker && STICKER_REASONS.includes(delta.reason) ? delta.reason : '',
+    stickerNote: sticker && typeof delta.note === 'string' ? delta.note.slice(0, 200) : '',
     requestId: requiredString(value.requestId),
     vehicleId: requiredString(value.vehicleId),
     submittedAt: typeof value.submittedAt === 'string' ? value.submittedAt : '',
-    proposedDelta: mapDelta(value.proposedDelta),
+    proposedDelta: sticker ? Object.freeze({}) : mapDelta(value.proposedDelta),
     // UAT F5: plate + province code for the queue (backend >= 0.9.90; '' before)
     plate: typeof value.plate === 'string' ? value.plate : '',
     provinceCode: typeof value.provinceCode === 'string' ? value.provinceCode : '',

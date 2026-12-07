@@ -25,6 +25,8 @@ import { userDirectoryRepositoryKey } from './application/users/user-directory-p
 import { createCoreVehicleSearchRepository } from './infrastructure/vehicles/core-vehicle-search-repository.js'
 import { createCoreVehicleDetailRepository } from './infrastructure/vehicles/core-vehicle-detail-repository.js'
 import { createCoreChangeReviewRepository } from './infrastructure/vehicles/core-change-review-repository.js'
+import { createCoreApplicantHistoryRepository } from './infrastructure/registrations/core-applicant-history-repository.js'
+import { applicantHistoryRepositoryKey } from './application/registrations/applicant-history-port.js'
 import { createCoreMyVehiclesRepository } from './infrastructure/vehicles/core-my-vehicles-repository.js'
 import { createCoreVehicleRegistryRepository } from './infrastructure/vehicles/core-vehicle-registry-repository.js'
 import { createCoreVehicleMaintenanceRepository } from './infrastructure/vehicles/core-vehicle-maintenance-repository.js'
@@ -90,6 +92,7 @@ provide(vehicleSearchRepositoryKey, createCoreVehicleSearchRepository({
 }))
 provide(vehicleDetailRepositoryKey, createCoreVehicleDetailRepository({ callOperation: session.callProtected }))
 provide(changeReviewRepositoryKey, createCoreChangeReviewRepository({ callOperation: session.callProtected }))
+provide(applicantHistoryRepositoryKey, createCoreApplicantHistoryRepository({ callOperation: session.callProtected })) // VC-ADR-092 PR 5b
 provide(myVehiclesRepositoryKey, createCoreMyVehiclesRepository({ callOperation: session.callProtected }))
 provide(vehicleRegistryRepositoryKey, createCoreVehicleRegistryRepository({ callOperation: session.callProtected }))
 provide(vehicleMaintenanceRepositoryKey, createCoreVehicleMaintenanceRepository({ callOperation: session.callProtected }))

@@ -15,6 +15,8 @@ import { provinceLabel } from '../domain/reference/provinces.js'
 import { formatThaiPhone } from '../domain/reference/vehicle-presentation.js'
 import { REJECT_REASONS, rejectReasonLabel } from '../domain/review/reject-reasons.js'
 import { useSessionStore } from '../stores/session.js'
+import ApplicantHistoryPanel from '../features/registrations/components/ApplicantHistoryPanel.vue'
+import { STICKER_REASON_LABELS } from '../domain/vehicles/owner-actions.js'
 
 const auth = useSessionStore()
 const { roles, permissions, session, transport } = storeToRefs(auth)
@@ -28,6 +30,10 @@ const copied = ref(false)
 const showValue = (field, value) => (field === 'contactPhone' ? formatThaiPhone(value) : value)
 const detailTitle = computed(() => (work.currentVehicle.value?.plate ? `คำขอเปลี่ยนแปลง ${work.currentVehicle.value.plate}` : 'รายละเอียดคำขอเปลี่ยนแปลง'))
 const deltaCount = computed(() => Object.keys(work.selected.value?.proposedDelta || {}).length)
+// VC-ADR-092 PR 5b: a sticker request — approval issues a new sticker (the vehicle goes back to the print queue)
+const isSticker = computed(() => work.selected.value?.requestType === 'STICKER')
+const approveTitle = computed(() => (isSticker.value ? 'อนุมัติออกสติกเกอร์ใหม่หรือไม่' : 'อนุมัติการเปลี่ยนแปลงหรือไม่'))
+const approveText = computed(() => (isSticker.value ? 'ระบบจะยกเลิกสติกเกอร์ที่ยังใช้งานอยู่ของรถคันนี้ และออกสติกเกอร์ใหม่เข้าคิวพิมพ์ทันที' : 'ระบบจะปรับปรุงข้อมูลยานพาหนะและผู้ประสานงานหลักตามค่าที่เสนอทันที'))
 
 function shortId(value) {
   return typeof value === 'string' && value.length > 8 ? `${value.slice(0, 8)}…` : value
@@ -82,7 +88,7 @@ const rejectReason = ref('')
         <h2 id="change-queue-title" class="mb-3 text-xl font-semibold">รายการรอตรวจสอบ</h2>
         <ul class="list rounded-box border border-base-300 bg-base-100">
           <li v-for="item in work.changes.value" :key="item.requestId" class="list-row grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-            <div class="min-w-0"><strong class="block truncate"><template v-if="item.plate"><span data-queue-plate>{{ item.plate }}</span> <span class="font-normal text-base-content/80">{{ provinceLabel(item.provinceCode) || item.provinceCode }}</span></template><template v-else>คำขอ <span class="font-mono" :title="item.requestId">{{ shortId(item.requestId) }}</span></template></strong><p class="mt-1 text-sm text-base-content/80">ส่งเมื่อ {{ formatBangkokDateTime(item.submittedAt, '-') }}</p></div>
+            <div class="min-w-0"><strong class="block truncate"><template v-if="item.plate"><span data-queue-plate>{{ item.plate }}</span> <span class="font-normal text-base-content/80">{{ provinceLabel(item.provinceCode) || item.provinceCode }}</span></template><template v-else>คำขอ <span class="font-mono" :title="item.requestId">{{ shortId(item.requestId) }}</span></template></strong><p class="mt-1 text-sm text-base-content/80"><span v-if="item.requestType === 'STICKER'" class="badge badge-outline badge-sm mr-1" data-queue-sticker>สติกเกอร์</span>ส่งเมื่อ {{ formatBangkokDateTime(item.submittedAt, '-') }}</p></div>
             <button class="btn btn-sm" type="button" @click="openDetail(item)">ตรวจรายละเอียด</button>
           </li>
         </ul>
@@ -104,7 +110,7 @@ const rejectReason = ref('')
                   <span class="badge badge-warning">รอตรวจ</span>
                 </p>
                 <h2 id="change-detail-title" class="mt-1 text-2xl font-semibold"><template v-if="work.currentVehicle.value">{{ work.currentVehicle.value.plate }} · {{ provinceLabel(work.currentVehicle.value.province) || work.currentVehicle.value.province }}</template><template v-else>ยานพาหนะ <span class="font-mono">{{ shortId(work.selected.value.vehicleId) }}</span></template></h2>
-                <p class="mt-1 text-sm text-base-content/80">ส่งเมื่อ {{ formatBangkokDateTime(work.selected.value.submittedAt, '-') }} · เสนอเปลี่ยน {{ deltaCount }} รายการ</p>
+                <p class="mt-1 text-sm text-base-content/80">ส่งเมื่อ {{ formatBangkokDateTime(work.selected.value.submittedAt, '-') }} <template v-if="isSticker"> · <span class="badge badge-outline badge-sm">ขอสติกเกอร์ใหม่</span></template><template v-else> · เสนอเปลี่ยน {{ deltaCount }} รายการ</template></p>
               </div>
             </div>
 
@@ -114,7 +120,14 @@ const rejectReason = ref('')
               <p class="text-sm text-base-content/80">{{ work.currentVehicle.value.brand }} {{ work.currentVehicle.value.model }} · <span data-current-color>{{ work.currentVehicle.value.labels?.color || work.currentVehicle.value.color }}</span></p>
             </div>
 
-            <div class="p6-table-wrap mt-5">
+            <ApplicantHistoryPanel :request-id="work.selected.value.requestId" :permissions="permissions" />
+
+            <div v-if="isSticker" class="mt-5 rounded-box border border-base-300 p-4" data-sticker-request>
+              <p class="font-semibold">เหตุผล: {{ STICKER_REASON_LABELS[work.selected.value.stickerReason] || '—' }}</p>
+              <p v-if="work.selected.value.stickerNote" class="mt-1 text-sm">หมายเหตุจากเจ้าของ: {{ work.selected.value.stickerNote }}</p>
+              <p class="mt-2 text-sm text-base-content/80">{{ ['LOST', 'STOLEN'].includes(work.selected.value.stickerReason) ? 'สติกเกอร์ใบเดิมถูกยกเลิกแล้วตั้งแต่เจ้าของแจ้ง' : 'สติกเกอร์ใบเดิมยังใช้ได้จนกว่าจะอนุมัติ' }} · ตรวจบัตรประชาชนเมื่อเจ้าของมารับสติกเกอร์</p>
+            </div>
+            <div v-else class="p6-table-wrap mt-5">
               <table class="p6-table" aria-label="รายการที่ขอเปลี่ยน">
                 <thead><tr><th>รายการ</th><th>ค่าปัจจุบัน</th><th>ค่าที่เสนอ</th></tr></thead>
                 <tbody>
@@ -126,9 +139,9 @@ const rejectReason = ref('')
                 </tbody>
               </table>
             </div>
-            <p class="mt-2 text-xs text-base-content/80">ค่าปัจจุบันจากระบบ ตามสิทธิ์ของเซสชัน การอนุมัติจะปรับปรุงยานพาหนะและผู้ประสานงานหลักทันที</p>
+            <p v-if="!isSticker" class="mt-2 text-xs text-base-content/80">ค่าปัจจุบันจากระบบ ตามสิทธิ์ของเซสชัน การอนุมัติจะปรับปรุงยานพาหนะและผู้ประสานงานหลักทันที</p>
 
-            <div class="sticky bottom-0 z-10 mt-5 flex flex-col-reverse gap-3 border-t border-base-300 bg-base-100 py-3 sm:static sm:flex-row sm:justify-end sm:border-0 sm:py-0"><label class="flex min-w-0 items-center gap-2 sm:mr-auto"><span class="label-text whitespace-nowrap text-sm">เหตุผลถ้าปฏิเสธ</span><select v-model="rejectReason" class="select select-bordered select-sm min-h-11 min-w-0" data-reject-reason><option value="">เลือกเหตุผล</option><option v-for="r in REJECT_REASONS" :key="r.code" :value="r.code">{{ r.label }}</option></select></label><button class="btn" type="button" :disabled="!rejectReason" @click="requestDecision('REJECT')">ปฏิเสธคำขอ</button><button class="btn btn-primary" type="button" @click="requestDecision('APPROVE')">อนุมัติการเปลี่ยนแปลง</button></div>
+            <div class="sticky bottom-0 z-10 mt-5 flex flex-col-reverse gap-3 border-t border-base-300 bg-base-100 py-3 sm:static sm:flex-row sm:justify-end sm:border-0 sm:py-0"><label class="flex min-w-0 items-center gap-2 sm:mr-auto"><span class="label-text whitespace-nowrap text-sm">เหตุผลถ้าปฏิเสธ</span><select v-model="rejectReason" class="select select-bordered select-sm min-h-11 min-w-0" data-reject-reason><option value="">เลือกเหตุผล</option><option v-for="r in REJECT_REASONS" :key="r.code" :value="r.code">{{ r.label }}</option></select></label><button class="btn" type="button" :disabled="!rejectReason" @click="requestDecision('REJECT')">ปฏิเสธคำขอ</button><button class="btn btn-primary" type="button" @click="requestDecision('APPROVE')">{{ isSticker ? 'อนุมัติออกสติกเกอร์ใหม่' : 'อนุมัติการเปลี่ยนแปลง' }}</button></div>
           </template>
         </section>
       </EntityDrawer>
@@ -139,5 +152,5 @@ const rejectReason = ref('')
     <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mt-5">บันทึกผลไม่สำเร็จ ({{ work.failure.value?.code }})</div>
   </PageTemplateComponent>
 
-  <ConfirmDialog :open="Boolean(pendingDecision)" :title="pendingDecision?.decision === 'APPROVE' ? 'อนุมัติการเปลี่ยนแปลงหรือไม่' : 'ปฏิเสธคำขอหรือไม่'" :message="pendingDecision?.decision === 'APPROVE' ? 'ระบบจะปรับปรุงข้อมูลยานพาหนะและผู้ประสานงานหลักตามค่าที่เสนอทันที' : `เหตุผล: ${rejectReasonLabel(rejectReason)} — คำขอนี้จะถูกปฏิเสธและไม่สามารถอนุมัติซ้ำจากคิวเดิมได้`" :confirm-label="pendingDecision?.decision === 'APPROVE' ? 'ยืนยันการอนุมัติ' : 'ยืนยันการปฏิเสธ'" :busy="work.actionPhase.value === 'submitting'" @cancel="pendingDecision = null" @confirm="confirmDecision" />
+  <ConfirmDialog :open="Boolean(pendingDecision)" :title="pendingDecision?.decision === 'APPROVE' ? approveTitle : 'ปฏิเสธคำขอหรือไม่'" :message="pendingDecision?.decision === 'APPROVE' ? approveText : `เหตุผล: ${rejectReasonLabel(rejectReason)} — คำขอนี้จะถูกปฏิเสธและไม่สามารถอนุมัติซ้ำจากคิวเดิมได้`" :confirm-label="pendingDecision?.decision === 'APPROVE' ? 'ยืนยันการอนุมัติ' : 'ยืนยันการปฏิเสธ'" :busy="work.actionPhase.value === 'submitting'" @cancel="pendingDecision = null" @confirm="confirmDecision" />
 </template>
