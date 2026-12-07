@@ -128,7 +128,13 @@ export function* vehicleLookupFlow(p, actor, deps) {
   const [plate, province] = vehicleBusinessKey(p.plate, p.province).split('|');
   const [list] = yield {reads: [{kind: 'list', name: 'vc_vehicles', filter: {plate_normalized: String(plate), province_code: String(province), status: 'ACTIVE'}}]};
   if (list.length > 1) throw new Error('DUPLICATE_ACTIVE_VEHICLE');
-  if (!list.length) { yield* lookupAudit(actor, 'NO_MATCH', 'PLATE', 'NOT_FOUND', deps); return null; }
+  if (!list.length) {
+    // VC-ADR-092: no ACTIVE vehicle — if its owner reported it stolen, the officer is told (one more read, only on a miss)
+    const [kept] = yield {reads: [{kind: 'list', name: 'vc_vehicles', filter: {plate_normalized: String(plate), province_code: String(province)}}]};
+    const stolen = kept.find(v => v.stolen_reported_at);
+    if (stolen) { yield* lookupAudit(actor, stolen.vehicle_id, 'PLATE', 'REPORTED_STOLEN', deps); throw new Error('VEHICLE_REPORTED_STOLEN'); }
+    yield* lookupAudit(actor, 'NO_MATCH', 'PLATE', 'NOT_FOUND', deps); return null;
+  }
   return yield* vehicleViewFlow(list[0], actor, 'PLATE', deps);
 }
 
@@ -168,7 +174,12 @@ export function* qrResolveFlow(p, actor, deps) {
   if (!/^[a-f0-9]{64}$/i.test(token)) throw new Error('INVALID_QR');
   const [qr] = yield {reads: [{kind: 'one', name: 'vc_qr_tokens', filter: {token_digest: deps.sha256(token.toLowerCase())}}]};
   if (!qr) { yield* lookupAudit(actor, 'NO_MATCH', 'QR', 'NOT_FOUND', deps); return null; }
-  if (qr.status !== 'ACTIVE') { yield* lookupAudit(actor, qr.vehicle_id || 'NO_MATCH', 'QR', 'QR_REVOKED', deps); throw new Error('QR_REVOKED'); }
+  if (qr.status !== 'ACTIVE') {
+    // VC-ADR-092: a sticker of a vehicle its owner reported stolen says so (one more read, only for a revoked sticker)
+    const [gone] = qr.vehicle_id ? yield {reads: [{kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: qr.vehicle_id}}]} : [null];
+    if (gone && gone.stolen_reported_at) { yield* lookupAudit(actor, qr.vehicle_id, 'QR', 'REPORTED_STOLEN', deps); throw new Error('VEHICLE_REPORTED_STOLEN'); }
+    yield* lookupAudit(actor, qr.vehicle_id || 'NO_MATCH', 'QR', 'QR_REVOKED', deps); throw new Error('QR_REVOKED');
+  }
   const [v] = yield {reads: [{kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: qr.vehicle_id}}]};
   if (!v || v.status !== 'ACTIVE') { yield* lookupAudit(actor, qr.vehicle_id || 'NO_MATCH', 'QR', 'VEHICLE_NOT_ACTIVE', deps); throw new Error('VEHICLE_NOT_ACTIVE'); }
   return yield* vehicleViewFlow(v, actor, 'QR', deps);

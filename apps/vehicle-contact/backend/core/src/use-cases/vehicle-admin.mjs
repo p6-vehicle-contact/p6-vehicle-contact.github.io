@@ -66,27 +66,35 @@ export async function vehiclesUpdate(p, a, {store, now, id}) {
 }
 
 // vehicles.cancel: INACTIVE + every ACTIVE QR revoked + a retention job + audit — one commit
-export async function vehiclesCancel(p, a, {store, now, id}) {
-  const vehicleId = need(p.vehicleId, 'VEHICLE_ID');
+export async function vehiclesCancel(p, a, deps) {
+  return cancelVehicle(need(p.vehicleId, 'VEHICLE_ID'), a, deps);
+}
+
+// The one cancel commit, shared by vehicles.cancel (staff) and vehicles.retire (the owner, VC-ADR-092): `check(row)` runs on
+// the row before anything else (the owner's own vehicle), `fields(at)` adds to the vehicle write, `qrReason` / `action`
+// name why. Defaults = the staff cancel exactly as before.
+export async function cancelVehicle(vehicleId, a, {store, now, id}, {check = () => {}, fields = () => ({}), qrReason = QR_SYSTEM_REASONS.cancel,
+  action = 'VEHICLE_CANCELLED'} = {}) {
   return retrying(3, async () => {
     const [read, setting, qrs] = await store.readMany([
       {kind: 'versioned', name: 'vc_vehicles', filter: {vehicle_id: vehicleId}},
       {kind: 'one', name: 'vc_settings', filter: {key: 'retention_days'}},
       {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: vehicleId}}]);
+    check(read && read.row);
     const v = activeOrThrow(read && read.row);
     assertVehicleTransition(v.status, 'INACTIVE');
     const retention = Number(setting?.value);
     if (!Number.isSafeInteger(retention) || retention < 1) throw new Error('RETENTION_POLICY_NOT_CONFIGURED');
     const at = now();
     const writes = [{op: 'update', table: 'vc_vehicles', key: {vehicle_id: vehicleId},
-      fields: {status: 'INACTIVE', version: Number(v.version) + 1, updated_at: at, updated_by: a.userId}, ...versionGuard(read)}];
+      fields: {status: 'INACTIVE', version: Number(v.version) + 1, updated_at: at, updated_by: a.userId, ...fields(at)}, ...versionGuard(read)}];
     for (const q of (qrs || []).filter(x => x.status === 'ACTIVE'))
       writes.push({op: 'update', table: 'vc_qr_tokens', key: {qr_id: q.qr_id},
-        fields: {status: 'REVOKED', revoked_at: at, revoked_by: a.userId, revoke_reason: QR_SYSTEM_REASONS.cancel, revoke_note: ''}});
+        fields: {status: 'REVOKED', revoked_at: at, revoked_by: a.userId, revoke_reason: qrReason, revoke_note: ''}});
     writes.push({op: 'insert', table: 'vc_retention_jobs', data: {job_id: id(), vehicle_id: vehicleId,
       due_at: new Date(Date.parse(at) + retention * 86400000).toISOString(), status: 'WAITING_RETENTION', approved_by: '', approved_at: '',
       attempts: 0, last_error: '', legal_hold: false, created_at: at, updated_at: at}});
-    writes.push(auditRow({id, at}, a, 'vehicle', vehicleId, 'VEHICLE_CANCELLED'));
+    writes.push(auditRow({id, at}, a, 'vehicle', vehicleId, action));
     await store.writeMany(writes);
     return {vehicleId, status: 'INACTIVE'};
   });

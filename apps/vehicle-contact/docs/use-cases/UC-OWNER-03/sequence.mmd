@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor Owner as Vehicle owner (signed in, OWNER role)
+  participant FE as Web app (Vue) รถของฉัน
+  participant Core as p6vc-core /api/frontend
+  participant DB as Firestore
+  actor Officer as Officer (STAFF / admin)
+  Owner->>FE: แจ้งเลิกใช้รถคันนี้ + reason (SOLD / NOT_USED / STOLEN / MOVED / OTHER + note)
+  FE->>Core: vehicles.retire(vehicleId, reason, note?) — session
+  Core->>DB: One round: the vehicle (versioned), retention_days, its QR tokens
+  alt Not his vehicle or no such vehicle
+    Core-->>FE: OWNERSHIP_NOT_VERIFIED (nothing written)
+  else Not ACTIVE any more
+    Core-->>FE: VEHICLE_NOT_ACTIVE
+  else His ACTIVE vehicle
+    Core->>DB: ONE commit: vehicle INACTIVE + retire_reason / retire_note / retired_by_owner (+ stolen_reported_at), every ACTIVE QR REVOKED (VEHICLE_SOLD / STOLEN / VEHICLE_CANCELLED), a retention job, audit VEHICLE_RETIRED_BY_OWNER
+    Core-->>FE: {vehicleId, status INACTIVE, reason}
+  end
+  Officer->>Core: qr.resolve(sticker token) or vehicles.lookup(plate, province)
+  alt The vehicle was reported stolen by its owner
+    Core->>DB: lookup audit REPORTED_STOLEN
+    Core-->>Officer: VEHICLE_REPORTED_STOLEN
+  else Otherwise
+    Core-->>Officer: as before (QR_REVOKED / not found / the vehicle)
+  end

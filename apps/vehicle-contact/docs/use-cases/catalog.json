@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 86,
-    "sessionProtectedOperations": 76,
+    "operations": 87,
+    "sessionProtectedOperations": 77,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1408,6 +1408,45 @@
         "backend/core/tests/bot-check.test.mjs"
       ],
       "requirement": "VC-ADR-086 (owner 2026-12-04: Approve as proposed, BRIEF_OWNER_SELF_ACTIVATION_20261204)"
+    },
+    {
+      "id": "UC-OWNER-03",
+      "title": "Vehicle owner stops using his own vehicle",
+      "actor": "Vehicle owner (signed in, OWNER role); officers see a stolen report",
+      "ops": [
+        "vehicles.retire"
+      ],
+      "tests": [
+        "RET-01",
+        "RET-02",
+        "RET-03",
+        "RET-04",
+        "RET-05",
+        "RET-06"
+      ],
+      "pre": "A signed-in OWNER linked to the ACTIVE vehicle; reason SOLD / NOT_USED / STOLEN / MOVED / OTHER (OTHER needs a note, at most 200 characters); retention_days set.",
+      "success": "At once, one commit: vehicle INACTIVE with retire_reason / retire_note / retired_by_owner (+ stolen_reported_at for STOLEN), every ACTIVE QR REVOKED (VEHICLE_SOLD / STOLEN / VEHICLE_CANCELLED), a retention job, audit VEHICLE_RETIRED_BY_OWNER. A stolen vehicle: qr.resolve and vehicles.lookup answer VEHICLE_REPORTED_STOLEN, logged REPORTED_STOLEN.",
+      "failure": "Not his or no such vehicle OWNERSHIP_NOT_VERIFIED (alike); not ACTIVE VEHICLE_NOT_ACTIVE; bad reason or note INVALID_REQUEST; staff FORBIDDEN; a race BUSY.",
+      "tables": [
+        "vc_vehicles",
+        "vc_qr_tokens",
+        "vc_retention_jobs",
+        "vc_change_audit",
+        "vc_lookup_audit",
+        "vc_settings"
+      ],
+      "notes": "VC-ADR-092 PR 1 (backend 0.9.135). The button in รถของฉัน is PR 5 (FE).",
+      "kind": "AS_IMPLEMENTED_OFFLINE",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "source": [
+        "backend/core/src/use-cases/vehicle-retire.mjs",
+        "backend/core/src/use-cases/vehicle-admin.mjs",
+        "backend/core/src/lib/application/flows/VehicleReadFlows.js"
+      ],
+      "testSources": [
+        "backend/core/tests/vehicle-retire.test.mjs"
+      ],
+      "requirement": "VC-ADR-092 (owner 2026-12-07: \"Approve, start PR 1\", BRIEF_OWNER_REQUESTS_20261207)"
     }
   ]
 }

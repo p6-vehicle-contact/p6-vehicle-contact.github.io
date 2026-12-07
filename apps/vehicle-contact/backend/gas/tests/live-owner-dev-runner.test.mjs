@@ -8,7 +8,8 @@ const source=fs.readFileSync(new URL('../scripts/run-live-owner-dev-regression.m
  +fs.readFileSync(new URL('../scripts/owner-only-probes.mjs',import.meta.url),'utf8')
  +fs.readFileSync(new URL('../scripts/live-system-checks.mjs',import.meta.url),'utf8')
  +fs.readFileSync(new URL('../scripts/live-audit-checks.mjs',import.meta.url),'utf8')
- +fs.readFileSync(new URL('../scripts/live-public-checks.mjs',import.meta.url),'utf8');
+ +fs.readFileSync(new URL('../scripts/live-public-checks.mjs',import.meta.url),'utf8')
+ +fs.readFileSync(new URL('../scripts/live-owner-checks.mjs',import.meta.url),'utf8'); // VC-ADR-092
 const loginSource=fs.readFileSync(new URL('../scripts/login-http-acceptance.mjs',import.meta.url),'utf8');
 const suiteSource=fs.readFileSync(new URL('../scripts/run-live-api-suite.mjs',import.meta.url),'utf8');
 const smokeSource=fs.readFileSync(new URL('../scripts/smoke-api.mjs',import.meta.url),'utf8');

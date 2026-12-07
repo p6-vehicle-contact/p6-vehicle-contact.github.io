@@ -592,6 +592,20 @@
       "liveVerified": false
     },
     {
+      "id": "VC-VEHICLES-009",
+      "group": "vehicles",
+      "action": "retire",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/vehicles.retire",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
+    },
+    {
       "id": "VC-CONTACTS-001",
       "group": "contacts",
       "action": "read",
