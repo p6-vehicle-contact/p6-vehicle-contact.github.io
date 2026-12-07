@@ -1250,6 +1250,20 @@
       "liveVerified": false
     },
     {
+      "id": "VC-REGISTRATIONS-007",
+      "group": "registrations",
+      "action": "applicantHistory",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/registrations.applicantHistory",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
+    },
+    {
       "id": "VC-OWNERS-002",
       "group": "owners",
       "action": "issueActivationCode",

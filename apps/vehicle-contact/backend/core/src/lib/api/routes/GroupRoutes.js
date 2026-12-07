@@ -8,7 +8,7 @@ const GROUPS=Object.freeze({
  organizations:Object.freeze(['list','create','update','disable','enable']),
  campaigns:Object.freeze(['create','list','validate','revoke']),
  references:Object.freeze(['registration']),
- registrations:Object.freeze(['submit','listPending','detail','review','photo','status']),
+ registrations:Object.freeze(['submit','listPending','detail','review','photo','status','applicantHistory']),
  vehicles:Object.freeze(['lookup','detail','update','cancel','retire','history','listMine','list','photo']),
  contacts:Object.freeze(['read','update']),
  changes:Object.freeze(['submit','listPending','review','listMine']),

@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor Reg as Registration admin
+  participant FE as Web app (Vue) approval screen
+  participant Core as p6vc-core /api/frontend
+  participant DB as Firestore
+  Reg->>FE: open a registration / change / sticker request
+  FE->>Core: registrations.applicantHistory(requestId) — session, vehicle.registration.approve
+  Core->>DB: round 1: the request (registration or change), the applicant_watch thresholds
+  alt No such request
+    Core-->>FE: NOT_FOUND
+  else Found
+    Core->>DB: round 2: requests of this phone (newest 200), contacts of this phone (newest 200), the owner account of this phone, every vehicle of this plate
+    Core->>DB: round 3: his vehicles (by phone, requests, account) — each with its QR rows, change requests, audit (newest)
+    Core->>DB: round 4: the reviewers' names
+    Core->>Core: facts → 13 badges (RED / YELLOW) against the thresholds
+    Core->>DB: audit APPLICANT_HISTORY_VIEWED
+    Core-->>FE: {subject, badges, vehicles, requests, stickers, changes, names, watch, truncated}
+  end
+  FE-->>Reg: badges on top, four tabs below — the approver decides

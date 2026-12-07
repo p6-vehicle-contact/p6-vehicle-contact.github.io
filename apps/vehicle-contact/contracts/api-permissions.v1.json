@@ -620,6 +620,13 @@
       "enabled": false
     },
     {
+      "id": "VC-REGISTRATIONS-007",
+      "operation": "registrations.applicantHistory",
+      "requiredPermission": "vehicle.registration.approve",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-OWNERS-002",
       "operation": "owners.issueActivationCode",
       "requiredPermission": "vehicle.change.approve",

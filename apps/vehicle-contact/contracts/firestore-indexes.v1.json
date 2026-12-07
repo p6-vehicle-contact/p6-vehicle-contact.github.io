@@ -769,6 +769,34 @@
         }
       ],
       "purpose": "one user's activity, newest first (UC-ADMIN-13, VC-ADR-090): audit.userActivity"
+    },
+    {
+      "collection": "vc_registration_requests",
+      "fields": [
+        {
+          "fieldPath": "contact_phone",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "DESCENDING"
+        }
+      ],
+      "purpose": "VC-ADR-092 PR 4: registrations.applicantHistory — the newest rows of this phone"
+    },
+    {
+      "collection": "vc_vehicle_contacts",
+      "fields": [
+        {
+          "fieldPath": "phone",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "_seq",
+          "order": "DESCENDING"
+        }
+      ],
+      "purpose": "VC-ADR-092 PR 4: registrations.applicantHistory — the newest rows of this phone"
     }
   ]
 }
