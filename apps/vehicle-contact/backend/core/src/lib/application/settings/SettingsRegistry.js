@@ -15,6 +15,7 @@ import {STICKER_PRINT_KEY, parseStickerPrint, readStickerPrint, stickerPrintSumm
 import {loadStickerCategories} from '../../domain/policies/StickerCategoryPolicy.js';
 import {PUBLIC_REGISTRATION_KEY, parsePublicRegistration, readPublicRegistration, publicRegistrationSummary} from '../../domain/policies/PublicRegistrationPolicy.js';
 import {VEHICLE_SEARCH_KEY, parseVehicleSearch, readVehicleSearch, vehicleSearchSummary} from '../../domain/policies/VehicleSearchPolicy.js';
+import {APPLICANT_WATCH_KEY, parseApplicantWatch, readApplicantWatch, applicantWatchSummary} from '../../domain/policies/ApplicantWatchPolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
   for (const e of entries) for (const k of e.keys) {
@@ -144,4 +145,14 @@ export const vehicleSearchSettings = () => ({
     const next = parseVehicleSearch(values[VEHICLE_SEARCH_KEY]), before = readVehicleSearch(store.one('vc_settings', {key: VEHICLE_SEARCH_KEY}));
     return {rows: [[VEHICLE_SEARCH_KEY, JSON.stringify(next)]], audit: {action: 'VEHICLE_SEARCH_UPDATED', summary: `VEHICLE_SEARCH_UPDATED ${vehicleSearchSummary(before)} -> ${vehicleSearchSummary(next)}`}};
   }
+});
+
+// VC-ADR-092 PR 4: the thresholds of the applicant's warning badges at approval; audited before→after
+export const applicantWatchSettings = () => ({
+  keys: [APPLICANT_WATCH_KEY],
+  view: store => ({[APPLICANT_WATCH_KEY]: readApplicantWatch(store.one('vc_settings', {key: APPLICANT_WATCH_KEY}))}),
+  prepare(values, store) {
+    const next = parseApplicantWatch(values[APPLICANT_WATCH_KEY]), before = readApplicantWatch(store.one('vc_settings', {key: APPLICANT_WATCH_KEY}));
+    return {rows: [[APPLICANT_WATCH_KEY, JSON.stringify(next)]], audit: {action: 'APPLICANT_WATCH_UPDATED', summary: `APPLICANT_WATCH_UPDATED ${applicantWatchSummary(before)} -> ${applicantWatchSummary(next)}`}};
+  },
 });

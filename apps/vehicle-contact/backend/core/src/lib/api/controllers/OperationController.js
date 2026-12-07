@@ -24,7 +24,7 @@ const permissions={
  'organizations.list':'organizations.read','organizations.create':'organizations.manage','organizations.update':'organizations.manage','organizations.disable':'organizations.manage','organizations.enable':'organizations.manage',
  'campaigns.create':'campaigns.manage','campaigns.list':'campaigns.manage','campaigns.revoke':'campaigns.manage',
  'references.registration':'vehicle.registration.approve',
- 'registrations.listPending':'vehicle.registration.approve','registrations.detail':'vehicle.registration.approve','registrations.review':'vehicle.registration.approve','registrations.photo':'vehicle.registration.approve',
+ 'registrations.listPending':'vehicle.registration.approve','registrations.detail':'vehicle.registration.approve','registrations.applicantHistory':'vehicle.registration.approve','registrations.review':'vehicle.registration.approve','registrations.photo':'vehicle.registration.approve',
  'vehicles.lookup':'vehicle.lookup','vehicles.detail':'vehicle.lookup','vehicles.update':'vehicle.update','vehicles.cancel':'vehicle.update','vehicles.retire':'vehicle.change.submit','stickers.request':'vehicle.change.submit','owners.issueActivationCode':'vehicle.change.approve','vehicles.history':'vehicle.history.read','vehicles.listMine':'vehicle.own.read','vehicles.list':'vehicle.list',
  'contacts.read':'vehicle.contact.read','contacts.update':'vehicle.update',
  'changes.submit':'vehicle.change.submit','changes.listPending':'vehicle.change.approve','changes.review':'vehicle.change.approve','changes.listMine':'vehicle.own.read',
@@ -36,7 +36,7 @@ const permissions={
 const publicOps=new Set(['auth.login','auth.googleLogin','campaigns.validate','registrations.submit','photos.upload','system.mode','registrations.status','system.maintenance.status','owners.activate']);
 export const CORE_ONLY_OPERATIONS=Object.freeze(['system.mode','registrations.status','owners.activate','system.lifecycle.preview','system.lifecycle.requestCode','system.lifecycle.start',
  'system.lifecycle.status','system.ownerEmail.get','system.ownerEmail.requestChange','system.ownerEmail.confirmChange','system.backup.list','system.backup.compare','system.backup.restorePreview','system.backup.restoreRows','system.backup.now',
- 'system.maintenance.status','system.maintenance.set','system.maintenance.clear','audit.userActivity','audit.userActivityReport','audit.verifyActivityReport','audit.vehicleAccessReport','vehicles.retire','stickers.request','owners.issueActivationCode']);
+ 'system.maintenance.status','system.maintenance.set','system.maintenance.clear','audit.userActivity','audit.userActivityReport','audit.verifyActivityReport','audit.vehicleAccessReport','vehicles.retire','stickers.request','owners.issueActivationCode','registrations.applicantHistory']);
 export const OPERATION_PERMISSIONS=Object.freeze({...permissions});
 export const PUBLIC_OPERATIONS=Object.freeze([...publicOps]);
 const safeErrors=new Set([

@@ -41,3 +41,20 @@ export async function activationCodeChecks({test, request, denied, state}) {
   await test('OWNERS.ISSUE_ACTIVATION_CODE', 'owners.issueActivationCode', async () =>
     denied(await request('owners.issueActivationCode', {vehicleId}, state.tokens.reg), 'VEHICLE_NOT_ACTIVE'));
 }
+
+// registrations.applicantHistory (VC-ADR-092 PR 4): staff refused, no id refused, an unknown request NOT_FOUND, and the
+// registration admin reads the suite's own request (read only + one APPLICANT_HISTORY_VIEWED row, purged with the request).
+export async function applicantHistoryChecks({test, request, denied, state}) {
+  const requestId = state.registration && state.registration.requestId;
+  await test('REGISTRATIONS.APPLICANT_HISTORY.FORBIDDEN', 'registrations.applicantHistory', async () =>
+    denied(await request('registrations.applicantHistory', {requestId}, state.tokens.staff), 'FORBIDDEN'));
+  await test('REGISTRATIONS.APPLICANT_HISTORY.INVALID', 'registrations.applicantHistory', async () =>
+    denied(await request('registrations.applicantHistory', {}, state.tokens.reg), 'INVALID_REQUEST'));
+  await test('REGISTRATIONS.APPLICANT_HISTORY.NOT_FOUND', 'registrations.applicantHistory', async () =>
+    denied(await request('registrations.applicantHistory', {requestId: 'f'.repeat(64)}, state.tokens.reg), 'NOT_FOUND'));
+  await test('REGISTRATIONS.APPLICANT_HISTORY', 'registrations.applicantHistory', async () => {
+    const body = await request('registrations.applicantHistory', {requestId}, state.tokens.reg);
+    const d = body && body.ok === true ? body.data : null;
+    if (!d || d.subject.kind !== 'REGISTRATION' || !Array.isArray(d.badges) || !d.requests.some(r => r.requestId === requestId)) throw new Error('APPLICANT_HISTORY_SHAPE');
+  });
+}

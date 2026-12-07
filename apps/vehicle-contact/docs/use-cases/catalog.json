@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 89,
-    "sessionProtectedOperations": 79,
+    "operations": 90,
+    "sessionProtectedOperations": 80,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1317,6 +1317,49 @@
         "backend/core/tests/user-activity-report.test.mjs",
         "backend/core/tests/firestore-store.test.mjs"
       ]
+    },
+    {
+      "id": "UC-ADMIN-14",
+      "title": "The applicant's history and warning badges at approval",
+      "actor": "Registration admin deciding a registration, change or sticker request",
+      "ops": [
+        "registrations.applicantHistory"
+      ],
+      "tests": [
+        "AH-01",
+        "AH-02",
+        "AH-03",
+        "AH-04",
+        "AH-05",
+        "AH-06",
+        "AH-07",
+        "AH-08"
+      ],
+      "pre": "A signed-in registration admin; a registration or change / sticker request id; the indexes vc_registration_requests (contact_phone, _seq DESC) and vc_vehicle_contacts (phone, _seq DESC) READY.",
+      "success": "Read only (four rounds, capped): the applicant by phone, by the vehicles of that phone and by its owner account — his vehicles, requests, stickers, change / sticker requests, the names used with the phone, 13 badges against the applicant_watch thresholds; audit APPLICANT_HISTORY_VIEWED.",
+      "failure": "Unknown request NOT_FOUND; no id INVALID_REQUEST; staff / owner FORBIDDEN; a bad threshold INVALID_SETTING_VALUE.",
+      "tables": [
+        "vc_registration_requests",
+        "vc_change_requests",
+        "vc_vehicle_contacts",
+        "vc_vehicles",
+        "vc_qr_tokens",
+        "vc_change_audit",
+        "vc_users",
+        "vc_settings"
+      ],
+      "notes": "VC-ADR-092 PR 4 (backend 0.9.138; 2 indexes before the backend). The panel and the settings box are PR 5 (FE).",
+      "kind": "AS_IMPLEMENTED_OFFLINE",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "source": [
+        "backend/core/src/use-cases/applicant-history.mjs",
+        "backend/core/src/use-cases/applicant-history-parts.mjs",
+        "backend/core/src/lib/domain/policies/ApplicantWatchPolicy.js"
+      ],
+      "testSources": [
+        "backend/core/tests/applicant-history.test.mjs"
+      ],
+      "requirement": "VC-ADR-092 (owner 2026-12-07: \"ข้อ 1 เพิ่มตามเสนอ\", \"Merge + PR 4\", BRIEF_OWNER_REQUESTS_20261207)"
     },
     {
       "id": "UC-REG-04",

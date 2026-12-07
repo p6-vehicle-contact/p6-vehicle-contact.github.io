@@ -1,0 +1,69 @@
+# UC-ADMIN-14 — The applicant's history and warning badges at approval
+**Status:** BUILT; OFFLINE_VERIFIED; LIVE_PROOF_OPEN
+**Actor:** Registration admin (REGISTRATION_ADMIN / SYSTEM_ADMIN) deciding a registration, change or sticker request
+
+## 1. Authority and scope
+- Decision: VC-ADR-092 PR 4 (owner 2026-12-05: "บางคนมีพฤติกรรม … ระบบจึงต้องแสดงประวัติที่จำเป็น เพื่อประกอบการพิจารณา"; 2026-12-07 "ข้อ 1 เพิ่มตามเสนอ", "Merge + PR 4"; brief `docs/briefs/BRIEF_OWNER_REQUESTS_20261207.md`).
+- API operation: `registrations.applicantHistory` (session, permission `vehicle.registration.approve`; API v1 JSON envelope: POST to p6vc-core `/api/frontend`; core only). The thresholds: the `applicant_watch` setting through `system.config.get` / `system.config.update` (system admin).
+- Implementation: `backend/core/src/use-cases/applicant-history.mjs` (reads), `backend/core/src/use-cases/applicant-history-parts.mjs` (facts and rows), `backend/core/src/lib/domain/policies/ApplicantWatchPolicy.js` (setting + badges), `applicantWatchSettings` in `SettingsRegistry.js`.
+- Diagram source: [sequence.mmd](sequence.mmd).
+- Web: the panel (badges + four tabs) and the settings box come in VC-ADR-092 PR 5 (FE).
+
+## 2. Preconditions
+A signed-in registration admin; `requestId` is a registration request or a change / sticker request. The two indexes `vc_registration_requests (contact_phone, _seq DESC)` and `vc_vehicle_contacts (phone, _seq DESC)` are READY.
+
+## 3. Successful outcome / postconditions
+- The applicant = the request's contact phone (a change / sticker request: its vehicle's primary contact), found three ways: requests of that phone, vehicles carrying that phone, the owner account of that phone (its vehicles and its change requests).
+- The answer `{subject, badges, vehicles, requests, stickers, changes, names, watch, truncated}`:
+  - vehicles: plate, status, registered, ended (when, by OWNER / STAFF), days held, retire reason, stolen report, sticker count, print state;
+  - requests: status, reviewed when / by whom (name), reject reason code;
+  - stickers: every QR of his vehicles (issued / revoked, reasons, revoked by the owner);
+  - changes: change and sticker requests (type, status, reviewer, reason; for a change only the field names, never the values);
+  - names: the different names used with this phone (at most 10).
+- 13 badges (`ApplicantWatchPolicy.js`), RED: stolen reported, plate held by someone else; YELLOW: plate had someone else, plate ended under someone else lately, new stickers often, vehicles ended often, rejected often, many vehicles in use, one phone many names, many owner accounts, phone changes, a vehicle ended soon after registration, this vehicle's n-th sticker. Thresholds = `applicant_watch` (defaults: 12 months; 2; 2; 2; 3; 2; 2; 90 days; 30 days; 3; 2). A badge informs; nothing is blocked.
+- One audit row `APPLICANT_HISTORY_VIEWED` (actor = the admin, entity = the request). A threshold change: audit `APPLICANT_WATCH_UPDATED` before → after.
+
+## 4. Failure and alternate paths
+Unknown request → `NOT_FOUND`; no requestId → `INVALID_REQUEST`; staff / owner → `FORBIDDEN`; a bad threshold → `INVALID_SETTING_VALUE` (nothing saved). More than 200 rows a list or 50 vehicles → the newest are shown and `truncated: true`.
+
+## 5. Persistence / external side effects
+- Read: `vc_registration_requests`, `vc_change_requests`, `vc_vehicle_contacts`, `vc_vehicles`, `vc_qr_tokens`, `vc_change_audit`, `vc_users`, `vc_settings`.
+- Written: `vc_change_audit` (`APPLICANT_HISTORY_VIEWED`); `vc_settings` `applicant_watch` (by `system.config.update`).
+
+## 6. Acceptance trace
+- Test case IDs: `AH-01` … `AH-08` (`backend/core/tests/applicant-history.test.mjs`).
+- Live suite checks `REGISTRATIONS.APPLICANT_HISTORY.FORBIDDEN`, `.INVALID`, `.NOT_FOUND`, `REGISTRATIONS.APPLICANT_HISTORY` (the suite's own request; `backend/gas/scripts/live-owner-checks.mjs`).
+- Live evidence: open.
+
+## 7. Development notes / explicit gaps
+- The sticker pick-up at the unit is not recorded, so "picked up" is not shown; the print state is.
+- Rejections keep a reason code only (no free-text note exists).
+- Same name with a different phone is not searched (names are not unique; exact phone only).
+
+## 8. Approval conditions
+Traceability check PASS; read only apart from the audit row; field values of a change never shown; every list capped.
+
+## 9. GitHub Mermaid Preview
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Reg as Registration admin
+  participant FE as Web app (Vue) approval screen
+  participant Core as p6vc-core /api/frontend
+  participant DB as Firestore
+  Reg->>FE: open a registration / change / sticker request
+  FE->>Core: registrations.applicantHistory(requestId) — session, vehicle.registration.approve
+  Core->>DB: round 1: the request (registration or change), the applicant_watch thresholds
+  alt No such request
+    Core-->>FE: NOT_FOUND
+  else Found
+    Core->>DB: round 2: requests of this phone (newest 200), contacts of this phone (newest 200), the owner account of this phone, every vehicle of this plate
+    Core->>DB: round 3: his vehicles (by phone, requests, account) — each with its QR rows, change requests, audit (newest)
+    Core->>DB: round 4: the reviewers' names
+    Core->>Core: facts → 13 badges (RED / YELLOW) against the thresholds
+    Core->>DB: audit APPLICANT_HISTORY_VIEWED
+    Core-->>FE: {subject, badges, vehicles, requests, stickers, changes, names, watch, truncated}
+  end
+  FE-->>Reg: badges on top, four tabs below — the approver decides
+```

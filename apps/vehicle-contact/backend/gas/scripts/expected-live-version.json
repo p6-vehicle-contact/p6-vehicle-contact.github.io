@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.137",
+  "backendVersion": "0.9.138",
   "persistenceEngine": "firestore",
   "dualWrite": false,
   "updatedAt": "2026-12-04T00:00:00Z",
-  "note": "0.9.137 = an owner who remembers nothing gets a one-time activation code at the unit (owners.issueActivationCode, VC-ADR-092 PR 3): the registration admin issues it after the ID check (8 characters, 24 hours, only its digest kept on the vehicle); owners.activate takes it in place of the receipt with the primary phone and a new password, clears it, and may move the vehicle to the account of a new phone. 89 operations."
+  "note": "0.9.138 = the applicant's history at approval (registrations.applicantHistory, VC-ADR-092 PR 4, owner 2026-12-05/07): by phone, by the vehicles of that phone and by its owner account — his vehicles (held days, who ended them), requests (rejected + reason + reviewer), stickers, change / sticker requests, and 13 warning badges whose thresholds are the system-admin setting applicant_watch; viewing is audited. Two new indexes (contact_phone / phone, _seq DESC) before the backend. 90 operations."
 }

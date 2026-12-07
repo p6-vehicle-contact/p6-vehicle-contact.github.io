@@ -45,6 +45,7 @@ import {vehiclesUpdate, vehiclesCancel, contactsUpdate, changesSubmit, changesLi
 import {vehiclesRetire} from '../use-cases/vehicle-retire.mjs';
 import {stickersRequest} from '../use-cases/sticker-request.mjs';
 import {ownersIssueActivationCode} from '../use-cases/activation-code.mjs';
+import {registrationsApplicantHistory} from '../use-cases/applicant-history.mjs';
 import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs';
 import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
 import {backupRestorePreview, backupRestoreRows} from '../use-cases/backup-restore.mjs';
@@ -127,6 +128,7 @@ export const USE_CASES = Object.freeze({
   'registrations.status': registrationsStatus,
   // VC-ADR-086 (UC-OWNER-02): the owner opens his own account / sets a new password (public, receipt + phone, per-IP limited)
   'owners.activate': ownersActivate,
+  'registrations.applicantHistory': registrationsApplicantHistory, // VC-ADR-092 PR 4: the applicant's history + warning badges at approval
   'owners.issueActivationCode': ownersIssueActivationCode, // VC-ADR-092 PR 3: a one-time code from the unit, after the ID check
   'vehicles.lookup': vehiclesLookup, // BRIEF_SMART_VEHICLE_SEARCH_20261204: the plate lookup + the partial search
   'registrations.detail': registrationsDetail,
