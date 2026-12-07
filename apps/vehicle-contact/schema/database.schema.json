@@ -198,6 +198,38 @@
           "required": false,
           "classification": "internal",
           "notes": "Drive folder of the vehicle's photos (VC-ADR-050); empty until organized"
+        },
+        {
+          "name": "retire_reason",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-092: why the vehicle stopped being used — SOLD / NOT_USED / STOLEN / MOVED / OTHER (the owner via vehicles.retire)"
+        },
+        {
+          "name": "retire_note",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "restricted",
+          "notes": "VC-ADR-092: the owner's own words when stopping a vehicle (required for OTHER), at most 200 characters"
+        },
+        {
+          "name": "retired_by_owner",
+          "type": "boolean",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-092: true when the owner stopped using the vehicle himself (vehicles.retire), not staff (vehicles.cancel)"
+        },
+        {
+          "name": "stolen_reported_at",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-092: ISO time the owner reported the vehicle stolen; a scan of its sticker or a plate search then answers VEHICLE_REPORTED_STOLEN"
         }
       ]
     },

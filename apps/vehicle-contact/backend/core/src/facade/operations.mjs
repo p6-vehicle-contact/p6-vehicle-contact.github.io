@@ -42,6 +42,7 @@ import {registrationsListPending, registrationsDetail, registrationsReview, regi
   from '../use-cases/registration-review.mjs';
 import {vehiclesUpdate, vehiclesCancel, contactsUpdate, changesSubmit, changesListPending, changesReview, changesListMine}
   from '../use-cases/vehicle-admin.mjs';
+import {vehiclesRetire} from '../use-cases/vehicle-retire.mjs';
 import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs';
 import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
 import {backupRestorePreview, backupRestoreRows} from '../use-cases/backup-restore.mjs';
@@ -131,6 +132,7 @@ export const USE_CASES = Object.freeze({
   // N1b PR 4: vehicle administration + owner change requests (one commit per write path; change lists = window + COUNT)
   'vehicles.update': vehiclesUpdate,
   'vehicles.cancel': vehiclesCancel,
+  'vehicles.retire': vehiclesRetire, // VC-ADR-092: the owner stops using his own vehicle (at once, the reason kept)
   'contacts.update': contactsUpdate,
   'changes.submit': changesSubmit,
   'changes.listPending': changesListPending,

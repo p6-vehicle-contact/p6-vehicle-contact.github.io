@@ -291,6 +291,13 @@
       "enabled": false
     },
     {
+      "id": "VC-VEHICLES-009",
+      "operation": "vehicles.retire",
+      "requiredPermission": "vehicle.change.submit",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-CONTACTS-001",
       "operation": "contacts.read",
       "requiredPermission": "vehicle.contact.read",

@@ -9,7 +9,7 @@ export const LOOKUP_LABEL = Object.freeze({
 
 export const RESULT_LABEL = Object.freeze({
   FOUND: 'พบ', NOT_FOUND: 'ไม่พบ', SUCCESS: 'สำเร็จ', FAILED: 'ไม่สำเร็จ', QR_REVOKED: 'QR ถูกเพิกถอน',
-  VEHICLE_NOT_ACTIVE: 'รถไม่อยู่ในสถานะใช้งาน',
+  VEHICLE_NOT_ACTIVE: 'รถไม่อยู่ในสถานะใช้งาน', REPORTED_STOLEN: 'เจ้าของแจ้งว่ารถถูกขโมย',
 });
 
 // every action code the core writes to vc_change_audit (RPT-07 scans the source for new ones); an unknown code shows as itself
@@ -21,6 +21,7 @@ export const CHANGE_LABEL = Object.freeze({
   REGISTRATION_PHOTO_VIEWED: 'ดูรูปคำขอลงทะเบียน',
   VEHICLE_UPDATED: 'แก้ไขข้อมูลยานพาหนะ',
   VEHICLE_CANCELLED: 'ยกเลิกยานพาหนะ',
+  VEHICLE_RETIRED_BY_OWNER: 'เจ้าของแจ้งเลิกใช้รถ',
   CONTACT_UPDATED: 'แก้ไขผู้ประสานงาน',
   PHOTO_REPLACED: 'เปลี่ยนรูปประกอบ',
   CHANGE_SUBMITTED: 'ส่งคำขอเปลี่ยนแปลง',
