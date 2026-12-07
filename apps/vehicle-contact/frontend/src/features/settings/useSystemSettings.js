@@ -115,7 +115,18 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { publicFailure.value = failureOf(error); publicPhase.value = UNCERTAIN_FAILURES.has(publicFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
+  // VC-ADR-092: the approval warning thresholds (system admin)
+  const watchPhase = ref('idle'), watchFailure = ref(null)
+  async function saveApplicantWatch(value) {
+    watchFailure.value = null
+    if (!canManage.value || typeof source.updateApplicantWatch !== 'function') { watchPhase.value = 'forbidden'; return false }
+    watchPhase.value = 'submitting'
+    try { settings.value = (await source.updateApplicantWatch({ value })).settings; watchPhase.value = 'success'; return true }
+    catch (error) { watchFailure.value = failureOf(error); watchPhase.value = UNCERTAIN_FAILURES.has(watchFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
+
   return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
     logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays, lifecyclePhase, lifecycleFailure, saveDataLifecycle,
-    limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint, publicPhase, publicFailure, savePublicRegistration }
+    limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint, publicPhase, publicFailure, savePublicRegistration,
+    watchPhase, watchFailure, saveApplicantWatch }
 }
