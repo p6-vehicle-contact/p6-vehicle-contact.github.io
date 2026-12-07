@@ -618,6 +618,13 @@
       "requiredPermission": "vehicle.change.submit",
       "identitySource": "SERVER_VERIFIED_SESSION",
       "enabled": false
+    },
+    {
+      "id": "VC-OWNERS-002",
+      "operation": "owners.issueActivationCode",
+      "requiredPermission": "vehicle.change.approve",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
     }
   ]
 }

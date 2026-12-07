@@ -1248,6 +1248,20 @@
       "implementationVerified": false,
       "integrationVerified": false,
       "liveVerified": false
+    },
+    {
+      "id": "VC-OWNERS-002",
+      "group": "owners",
+      "action": "issueActivationCode",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/owners.issueActivationCode",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
     }
   ],
   "definitions": {

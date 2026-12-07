@@ -27,3 +27,17 @@ export async function ownerStickerChecks({test, request, denied, state}) {
   await test('STICKERS.REQUEST', 'stickers.request', async () =>
     denied(await request('stickers.request', {vehicleId, reason: 'DAMAGED'}, state.tokens.owner), 'VEHICLE_NOT_ACTIVE'));
 }
+
+// owners.issueActivationCode (VC-ADR-092 PR 3), after the same cancel: staff and the owner are refused, a missing vehicle id
+// is refused, the cancelled vehicle answers VEHICLE_NOT_ACTIVE (issuing and using a code are ACT-C-01..07; no code is made live).
+export async function activationCodeChecks({test, request, denied, state}) {
+  const vehicleId = state.approved && state.approved.vehicleId;
+  await test('OWNERS.ISSUE_ACTIVATION_CODE.FORBIDDEN', 'owners.issueActivationCode', async () =>
+    denied(await request('owners.issueActivationCode', {vehicleId}, state.tokens.staff), 'FORBIDDEN'));
+  await test('OWNERS.ISSUE_ACTIVATION_CODE.OWNER_FORBIDDEN', 'owners.issueActivationCode', async () =>
+    denied(await request('owners.issueActivationCode', {vehicleId}, state.tokens.owner), 'FORBIDDEN'));
+  await test('OWNERS.ISSUE_ACTIVATION_CODE.INVALID', 'owners.issueActivationCode', async () =>
+    denied(await request('owners.issueActivationCode', {}, state.tokens.reg), 'INVALID_REQUEST'));
+  await test('OWNERS.ISSUE_ACTIVATION_CODE', 'owners.issueActivationCode', async () =>
+    denied(await request('owners.issueActivationCode', {vehicleId}, state.tokens.reg), 'VEHICLE_NOT_ACTIVE'));
+}

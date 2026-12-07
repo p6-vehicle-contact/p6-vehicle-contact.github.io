@@ -22,6 +22,7 @@ export const CHANGE_LABEL = Object.freeze({
   VEHICLE_UPDATED: 'แก้ไขข้อมูลยานพาหนะ',
   VEHICLE_CANCELLED: 'ยกเลิกยานพาหนะ',
   VEHICLE_RETIRED_BY_OWNER: 'เจ้าของแจ้งเลิกใช้รถ', STICKER_REQUESTED: 'เจ้าของขอสติกเกอร์ใหม่',
+  ACTIVATION_CODE_ISSUED: 'ออกรหัสเปิดใช้บัญชีให้เจ้าของรถ', ACTIVATION_CODE_USED: 'เจ้าของรถใช้รหัสเปิดใช้บัญชี',
   CONTACT_UPDATED: 'แก้ไขผู้ประสานงาน',
   PHOTO_REPLACED: 'เปลี่ยนรูปประกอบ',
   CHANGE_SUBMITTED: 'ส่งคำขอเปลี่ยนแปลง',
