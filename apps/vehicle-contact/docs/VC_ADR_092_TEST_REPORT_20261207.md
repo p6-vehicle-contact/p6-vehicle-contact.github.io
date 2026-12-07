@@ -11,7 +11,7 @@ Live suites wrote only synthetic rows, and the suite purge removed them (0 left 
 | 1 (#531) | `vehicles.retire` — the owner stops using his vehicle; "stolen" told to a scan / plate search | 0.9.135, GAS @190 | RET 6/6, core 398/398 | suite 143/143, DATA_PROOF 7/7 | **PASS — live** |
 | 2 (#533) | `stickers.request` — the owner asks for a new sticker; LOST / STOLEN revoked at once | 0.9.136, GAS @191 | STK 7/7, core 405/405 | suite 147/147, DATA_PROOF 7/7 | **PASS — live** |
 | 3 (#535) | `owners.issueActivationCode` — a one-time code from the unit; `owners.activate` takes it | 0.9.137, GAS @192 | ACT-C 7/7 + OA-* unchanged, core 412/412 | suite 151/151, DATA_PROOF 7/7 | **PASS — live** |
-| 4 (#537) | `registrations.applicantHistory` — history + 13 warning badges; setting `applicant_watch` | 0.9.138 | AH 8/8, core 420/420 | not deployed yet | **PASS offline — awaiting merge + deploy** |
+| 4 (#537) | `registrations.applicantHistory` — history + 13 warning badges; setting `applicant_watch` | 0.9.138, GAS @193 | AH 8/8, core 420/420 | suite 155/155, DATA_PROOF 7/7 | **PASS — live** |
 
 Every PR also passed GAS `npm run check`, web unit tests (vitest 471/471), the use-case SSOT check, the generated maps
 check, the file-size check, and CI ("SSOT, frontend, Worker and GAS contracts") before it was merged.
@@ -72,7 +72,9 @@ check, the file-size check, and CI ("SSOT, frontend, Worker and GAS contracts") 
 | OWNERS.ACTIVATE.SUCCESS | live: the receipt path still opens an account after the change | PASS |
 | Read-back | 0 vehicles with a code, 0 `ACTIVATION_CODE_ISSUED` / `_USED` rows (no live code made) | PASS |
 
-## PR 4 — `registrations.applicantHistory` (UC-ADMIN-14) — offline only so far
+## PR 4 — `registrations.applicantHistory` (UC-ADMIN-14)
+
+Goal (owner 2026-12-07): "ต้องการให้การพิจารณามีเหตุผลประกอบครบทุกด้านเท่าที่เป็นไปได้".
 
 | ID | Case | Result |
 |---|---|---|
@@ -85,7 +87,9 @@ check, the file-size check, and CI ("SSOT, frontend, Worker and GAS contracts") 
 | AH-07 | Who may read: registration admin yes; staff and owner FORBIDDEN; unknown request NOT_FOUND | PASS |
 | AH-08 | The badge rule: a count reaches its threshold; every other badge stays off | PASS |
 | T2-08 | Every ordered query has its index (the 2 new indexes declared) | PASS |
-| Live, after deploy | REGISTRATIONS.APPLICANT_HISTORY.FORBIDDEN / .INVALID / .NOT_FOUND / success on the suite's own request | **open** |
+| REGISTRATIONS.APPLICANT_HISTORY.FORBIDDEN / .INVALID / .NOT_FOUND / REGISTRATIONS.APPLICANT_HISTORY | live: `FORBIDDEN` / `INVALID_REQUEST` / `NOT_FOUND` / a real read of the suite's own request (subject, badges, the request listed) | PASS ×4 |
+| Indexes | the 2 new indexes created by the deploy and READY before the backend (declared 48, live 46 → 48) | PASS |
+| Read-back | no `applicant_watch` row (defaults in force); 1 `APPLICANT_HISTORY_VIEWED` row = the suite's own view (audit rows are kept by design, like every suite run's audit) | PASS |
 
 ## Defects found and fixed while testing
 
@@ -101,7 +105,6 @@ check, the file-size check, and CI ("SSOT, frontend, Worker and GAS contracts") 
 - The success paths that change data: the owner stopping a vehicle, a sticker request + approval, issuing and using a code. The
   live suite runs them on the suite's vehicle after it is cancelled, so it proves the guards and the wiring; the success is
   proven offline (RET / STK / ACT-C). They will be seen live when PR 5 (the web screens) is tried with synthetic data.
-- PR 4 has no live result yet (not merged / deployed).
 - The sticker pick-up at the unit is not recorded by the system, so it cannot be tested.
 
 ## Evidence locations

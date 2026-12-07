@@ -43,7 +43,7 @@ export async function activationCodeChecks({test, request, denied, state}) {
 }
 
 // registrations.applicantHistory (VC-ADR-092 PR 4): staff refused, no id refused, an unknown request NOT_FOUND, and the
-// registration admin reads the suite's own request (read only + one APPLICANT_HISTORY_VIEWED row, purged with the request).
+// registration admin reads the suite's own request (read only + one APPLICANT_HISTORY_VIEWED row, kept: the suite purge keeps audit tables).
 export async function applicantHistoryChecks({test, request, denied, state}) {
   const requestId = state.registration && state.registration.requestId;
   await test('REGISTRATIONS.APPLICANT_HISTORY.FORBIDDEN', 'registrations.applicantHistory', async () =>
