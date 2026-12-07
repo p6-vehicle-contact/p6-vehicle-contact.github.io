@@ -1,0 +1,25 @@
+sequenceDiagram
+  autonumber
+  actor Owner as Vehicle owner (signed in, OWNER role)
+  participant FE as Web app (Vue) รถของฉัน
+  participant Core as p6vc-core /api/frontend
+  participant DB as Firestore
+  actor Reg as Registration admin
+  Owner->>FE: ขอสติกเกอร์ใหม่ + reason (LOST / DAMAGED / STOLEN / OTHER + note)
+  FE->>Core: stickers.request(vehicleId, reason, note?) — session
+  Core->>DB: One round: the vehicle, its PENDING requests, its QR tokens
+  alt Not his vehicle or no such vehicle
+    Core-->>FE: OWNERSHIP_NOT_VERIFIED (nothing written)
+  else Not ACTIVE / a sticker request already pending
+    Core-->>FE: VEHICLE_NOT_ACTIVE / STICKER_REQUEST_PENDING
+  else His ACTIVE vehicle
+    Core->>DB: ONE commit: vc_change_requests PENDING (request_type STICKER), LOST / STOLEN: every ACTIVE QR REVOKED at once + audit QR_REVOKED, audit STICKER_REQUESTED
+    Core-->>FE: {requestId, status PENDING, revoked}
+  end
+  Reg->>Core: changes.listPending → the request (requestType STICKER), then changes.review(requestId, APPROVE / REJECT)
+  alt APPROVE
+    Core->>DB: ONE commit: any ACTIVE QR REVOKED, one new ACTIVE QR (the reason, replaces the last), the vehicle back to NOT_PRINTED, request APPROVED, audit QR_REPLACED + CHANGE_APPROVE
+    Core-->>Reg: {requestId, status APPROVE} — the sticker is printed and picked up at the unit
+  else REJECT
+    Core->>DB: request REJECTED (+ reason code), no new QR; a LOST / STOLEN sticker stays revoked
+  end

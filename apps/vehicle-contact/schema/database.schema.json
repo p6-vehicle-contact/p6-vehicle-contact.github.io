@@ -1324,6 +1324,14 @@
           "key": null,
           "classification": "internal",
           "notes": "UAT 2026-12-01 F4: a rejection reason CODE from RejectReasons.js (never free text); empty when approved or not given"
+        },
+        {
+          "name": "request_type",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-092 PR 2: STICKER = a new-sticker request (stickers.request; proposed_delta {reason, note}); absent = a change request as before"
         }
       ]
     },

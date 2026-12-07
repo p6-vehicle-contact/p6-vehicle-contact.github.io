@@ -13,3 +13,17 @@ export async function ownerRetireChecks({test, request, denied, state}) {
   await test('VEHICLES.RETIRE', 'vehicles.retire', async () =>
     denied(await request('vehicles.retire', {vehicleId, reason: 'NOT_USED'}, state.tokens.owner), 'VEHICLE_NOT_ACTIVE'));
 }
+
+// stickers.request (VC-ADR-092 PR 2), after the same cancel: staff refused, bad reason refused, not-his refused like a
+// missing vehicle, his own cancelled vehicle reaches VEHICLE_NOT_ACTIVE (the success paths are STK-01..07).
+export async function ownerStickerChecks({test, request, denied, state}) {
+  const vehicleId = state.approved && state.approved.vehicleId;
+  await test('STICKERS.REQUEST.FORBIDDEN', 'stickers.request', async () =>
+    denied(await request('stickers.request', {vehicleId, reason: 'LOST'}, state.tokens.staff), 'FORBIDDEN'));
+  await test('STICKERS.REQUEST.INVALID', 'stickers.request', async () =>
+    denied(await request('stickers.request', {vehicleId, reason: 'GONE'}, state.tokens.owner), 'INVALID_REQUEST'));
+  await test('STICKERS.REQUEST.NOT_OWNER', 'stickers.request', async () =>
+    denied(await request('stickers.request', {vehicleId: 'f'.repeat(64), reason: 'LOST'}, state.tokens.owner), 'OWNERSHIP_NOT_VERIFIED'));
+  await test('STICKERS.REQUEST', 'stickers.request', async () =>
+    denied(await request('stickers.request', {vehicleId, reason: 'DAMAGED'}, state.tokens.owner), 'VEHICLE_NOT_ACTIVE'));
+}

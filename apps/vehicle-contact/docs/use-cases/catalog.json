@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 87,
-    "sessionProtectedOperations": 77,
+    "operations": 88,
+    "sessionProtectedOperations": 78,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1447,6 +1447,43 @@
         "backend/core/tests/vehicle-retire.test.mjs"
       ],
       "requirement": "VC-ADR-092 (owner 2026-12-07: \"Approve, start PR 1\", BRIEF_OWNER_REQUESTS_20261207)"
+    },
+    {
+      "id": "UC-OWNER-04",
+      "title": "Vehicle owner asks for a new sticker",
+      "actor": "Vehicle owner (signed in, OWNER role); the registration admin approves",
+      "ops": [
+        "stickers.request"
+      ],
+      "tests": [
+        "STK-01",
+        "STK-02",
+        "STK-03",
+        "STK-04",
+        "STK-05",
+        "STK-06",
+        "STK-07"
+      ],
+      "pre": "A signed-in OWNER linked to the ACTIVE vehicle; no sticker request of it PENDING; reason LOST / DAMAGED / STOLEN / OTHER (OTHER needs a note, at most 200 characters).",
+      "success": "One commit: vc_change_requests PENDING (request_type STICKER, proposed_delta {reason, note}) + audit STICKER_REQUESTED; LOST / STOLEN also revoke every ACTIVE QR at once (+ QR_REVOKED). changes.review APPROVE: one commit — any ACTIVE QR revoked, one new ACTIVE QR (replaces the last), NOT_PRINTED, request APPROVED, QR_REPLACED + CHANGE_APPROVE; picked up at the unit.",
+      "failure": "Not his or no such vehicle OWNERSHIP_NOT_VERIFIED (alike); not ACTIVE VEHICLE_NOT_ACTIVE; one pending STICKER_REQUEST_PENDING; bad reason or note INVALID_REQUEST; staff FORBIDDEN.",
+      "tables": [
+        "vc_change_requests",
+        "vc_qr_tokens",
+        "vc_vehicles",
+        "vc_change_audit"
+      ],
+      "notes": "VC-ADR-092 PR 2 (backend 0.9.136). The button in รถของฉัน and the queue badge are PR 5 (FE). Sticker expiry is PR 6.",
+      "kind": "AS_IMPLEMENTED_OFFLINE",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "source": [
+        "backend/core/src/use-cases/sticker-request.mjs",
+        "backend/core/src/use-cases/vehicle-admin.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/sticker-request.test.mjs"
+      ],
+      "requirement": "VC-ADR-092 (owner 2026-12-07: \"ข้อ 2 ยกเลิกทันที\", \"Merge + เริ่ม PR 2\", BRIEF_OWNER_REQUESTS_20261207)"
     }
   ]
 }
