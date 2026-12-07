@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 88,
-    "sessionProtectedOperations": 78,
+    "operations": 89,
+    "sessionProtectedOperations": 79,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1484,6 +1484,45 @@
         "backend/core/tests/sticker-request.test.mjs"
       ],
       "requirement": "VC-ADR-092 (owner 2026-12-07: \"ข้อ 2 ยกเลิกทันที\", \"Merge + เริ่ม PR 2\", BRIEF_OWNER_REQUESTS_20261207)"
+    },
+    {
+      "id": "UC-OWNER-05",
+      "title": "The unit gives an owner who remembers nothing a one-time activation code",
+      "actor": "Registration admin (after the ID check); vehicle owner uses it in owners.activate",
+      "ops": [
+        "owners.issueActivationCode"
+      ],
+      "tests": [
+        "ACT-C-01",
+        "ACT-C-02",
+        "ACT-C-03",
+        "ACT-C-04",
+        "ACT-C-05",
+        "ACT-C-06",
+        "ACT-C-07"
+      ],
+      "pre": "A signed-in registration admin; the vehicle ACTIVE; the owner's ID card checked and the phone fixed first if it changed.",
+      "success": "One commit: activation_code_digest + activation_code_expires_at (+24 h) + activation_code_issued_by on the vehicle, audit ACTIVATION_CODE_ISSUED; the code XXXX-XXXX answered once. owners.activate with the code + the primary phone + a new password: account created or password set, the vehicle to this account, the code cleared, ACTIVATION_CODE_USED.",
+      "failure": "Staff / owner FORBIDDEN; missing or not ACTIVE VEHICLE_NOT_ACTIVE; no vehicleId INVALID_REQUEST. Use: unknown / expired / used code or wrong phone ACTIVATION_NOT_MATCHED (one answer); guessing RATE_LIMITED.",
+      "tables": [
+        "vc_vehicles",
+        "vc_vehicle_contacts",
+        "vc_users",
+        "vc_user_roles",
+        "vc_change_audit",
+        "vc_rate_limits"
+      ],
+      "notes": "VC-ADR-092 PR 3 (backend 0.9.137). The button and the activation page field are PR 5 (FE).",
+      "kind": "AS_IMPLEMENTED_OFFLINE",
+      "status": "BUILT_OFFLINE_VERIFIED_LIVE_OPEN",
+      "source": [
+        "backend/core/src/use-cases/activation-code.mjs",
+        "backend/core/src/use-cases/owner-activate.mjs"
+      ],
+      "testSources": [
+        "backend/core/tests/activation-code.test.mjs"
+      ],
+      "requirement": "VC-ADR-092 (owner 2026-12-07: \"Merge + PR 3\", BRIEF_OWNER_REQUESTS_20261207)"
     }
   ]
 }

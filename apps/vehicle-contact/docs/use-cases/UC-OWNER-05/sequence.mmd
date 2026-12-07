@@ -1,0 +1,29 @@
+sequenceDiagram
+  autonumber
+  actor Owner as Vehicle owner (at the unit, then on his phone)
+  actor Reg as Registration admin
+  participant FE as Web app (Vue)
+  participant Core as p6vc-core /api/frontend
+  participant DB as Firestore
+  Owner->>Reg: ลืมทุกอย่าง (no receipt, maybe a new phone) + ID card
+  Reg->>Reg: check the ID card against the vehicle
+  opt The phone changed
+    Reg->>Core: contacts.update(vehicleId, contactPhone)
+  end
+  Reg->>Core: owners.issueActivationCode(vehicleId) — session, vehicle.change.approve
+  alt Vehicle missing / not ACTIVE
+    Core-->>Reg: VEHICLE_NOT_ACTIVE
+  else ACTIVE
+    Core->>DB: ONE commit: vehicle activation_code_digest + expires_at (24 h) + issued_by, audit ACTIVATION_CODE_ISSUED
+    Core-->>Reg: {code XXXX-XXXX (shown once), expiresAt}
+  end
+  Reg->>Owner: the code (on paper / read out)
+  Owner->>FE: เปิดใช้บัญชี: the code + the primary phone + a new password
+  FE->>Core: owners.activate(receiptCode = the code, phone, newPassword) — public, rate limited
+  Core->>DB: the vehicle of this code digest, its contacts, the account of this phone
+  alt Unknown / expired / used code or wrong phone
+    Core-->>FE: ACTIVATION_NOT_MATCHED (one answer for every miss)
+  else Matches
+    Core->>DB: ONE commit: account (+ OWNER role) or new password, the vehicle → this account, the code cleared, audit ACTIVATION_CODE_USED (+ OWNER_VEHICLE_LINKED)
+    Core-->>FE: {username, created, linked}
+  end

@@ -230,6 +230,30 @@
           "key": null,
           "classification": "internal",
           "notes": "VC-ADR-092: ISO time the owner reported the vehicle stolen; a scan of its sticker or a plate search then answers VEHICLE_REPORTED_STOLEN"
+        },
+        {
+          "name": "activation_code_digest",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "restricted",
+          "notes": "VC-ADR-092 PR 3: sha256 of the one-time activation code the unit issued (owners.issueActivationCode); never the code; cleared when used"
+        },
+        {
+          "name": "activation_code_expires_at",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-092 PR 3: ISO time the activation code stops working (issued + 24 hours); cleared when used"
+        },
+        {
+          "name": "activation_code_issued_by",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-092 PR 3: the registration admin who issued the activation code after the ID check; cleared when used"
         }
       ]
     },

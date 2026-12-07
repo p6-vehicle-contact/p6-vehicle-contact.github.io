@@ -66,6 +66,7 @@ const SCHEMAS={
  'vehicles.cancel':[{vehicleId:'s'},{}],
  'vehicles.retire':[{vehicleId:'s',reason:'s'},{note:'s'}],
  'stickers.request':[{vehicleId:'s',reason:'s'},{note:'s'}], // VC-ADR-092 PR 2
+ 'owners.issueActivationCode':[{vehicleId:'s'},{}], // VC-ADR-092 PR 3
  'vehicles.history':[{vehicleId:'s'},{}],
  'vehicles.listMine':[{}, {limit:'n',page:'n',pageSize:'n'}],
  'vehicles.list':[{}, {limit:'n',page:'n',pageSize:'n',organizationId:'s',stickerCategory:'s',printState:'s',plate:'s',withFilterOptions:'b'}],
