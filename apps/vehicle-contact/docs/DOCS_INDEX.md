@@ -1,6 +1,6 @@
 # P6 Vehicle Contact — Docs Index
 
-**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-04 (Asia/Bangkok)
+**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-07 (Asia/Bangkok)
 **Purpose:** จุดเดียวที่บอกว่าเอกสารไหนคือ "ความจริงปัจจุบัน", เอกสารไหนเป็นหลักฐาน ณ วันที่, และเล่มไหนถูกแทนที่แล้ว — ลดความเสี่ยงเอกสารเก่าขัดกับสถานะจริง (handoff acceptance review PR #143)
 
 **กติกาการใช้ (ตาม [PROJECT_HANDOVER](PROJECT_HANDOVER.md) §2):** ลำดับความน่าเชื่อถือ = โค้ดจริงบน `main` + owner decision → `CURRENT_DELIVERY_STATUS.md` → แผนงาน → ADR/ข้อกำหนด → เอกสารหลักฐานตามวันที่. เอกสารหลักฐาน **พิสูจน์เฉพาะวันที่/ขอบเขตที่ระบุ**; ตัวเลขปัจจุบันชนะตัวเลขเก่าเสมอ
@@ -24,17 +24,17 @@
 | [MAINTENANCE_RUNBOOK.md](MAINTENANCE_RUNBOOK.md) | คู่มือดูแลระบบสำหรับผู้ดูแลที่ไม่ใช่สายเทคนิค: ระบบทำอะไรเอง, เห็นคำเตือนแล้วทำอะไร (VC-ADR-089) |
 | [SECURITY_ASSESSMENT_20261204.md](SECURITY_ASSESSMENT_20261204.md) | ผลประเมินความปลอดภัย + วิธีรัน live security probe ซ้ำ (VC-ADR-088) |
 
-## 2. เอกสารทั้งหมด (170 ไฟล์)
+## 2. เอกสารทั้งหมด (171 ไฟล์)
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
-| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-04 | 2026-12-04 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
-| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-04 | 2026-12-04 |  |
+| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-07 | 2026-12-07 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
+| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-07 | 2026-12-07 |  |
+| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-07 | 2026-12-07 |  |
 | [MAINTENANCE_RUNBOOK.md](MAINTENANCE_RUNBOOK.md) — คู่มือดูแลระบบสำหรับผู้ดูแลที่ไม่ใช่สายเทคนิค (VC-ADR-089) | Runbook | 2026-12-04 | 2026-12-04 |  |
 | [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) — P6 Vehicle Contact — Project Handover / Next AI | Navigation / current | 2026-12-04 | 2026-12-04 | current. Read CURRENT_DELIVERY_STATUS.md (what runs, last proof) with this page (how to wo |
 | [SECURITY_ASSESSMENT_20261204.md](SECURITY_ASSESSMENT_20261204.md) — Security assessment — 2026-12-04 (VC-ADR-088) | Compliance | 2026-12-04 | 2026-12-04 |  |
 | [SHEETS_DATA_AUDIT_EVIDENCE_20261122.md](SHEETS_DATA_AUDIT_EVIDENCE_20261122.md) — P6 Vehicle Contact — Independent Sheets SSOT Data Audit | Evidence | 2026-12-04 | 2026-11-26 |  |
-| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-04 | 2026-12-04 |  |
 | [BACKUP_B2_DRILL_TEST_REPORT_20261203.md](BACKUP_B2_DRILL_TEST_REPORT_20261203.md) — Backup test plan + B2 restore drill — report (2026-12-03) | Engineering reference | 2026-12-03 | 2026-12-03 |  |
 | [GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md) — เช็กลิสต์ก่อนใช้งานจริง (Go-live) — P6 Vehicle Contact | Reference | 2026-12-03 | 2026-12-03 |  |
 | [SCRIPT_PROPERTIES.md](SCRIPT_PROPERTIES.md) — P6VC — GAS Script Properties catalog | Reference | 2026-12-03 | **⚠ ไม่ระบุ** |  |
@@ -198,6 +198,7 @@
 | [SYSTEM_ANALYSIS_V2.md](SYSTEM_ANALYSIS_V2.md) — P6 Vehicle Contact — System Analysis & Design v2.0 | Reference | 2026-11-16 | 2026-10-31 |  |
 | [TEAM_UPSKILL_RESEARCH_2026-10-31.md](TEAM_UPSKILL_RESEARCH_2026-10-31.md) — MT Vehicle Contact — Team Upskill / Reskill Research | Engineering reference | 2026-11-16 | 2026-10-31 | **Research date:** 31 ตุลาคม 2569 |
 | [WORKFLOW_AND_MEDIA_PIPELINE.md](WORKFLOW_AND_MEDIA_PIPELINE.md) — MT Vehicle Contact v1.0 — Workflow & Photo Pipeline | Plan / process | 2026-11-16 | 2026-10-30 | PROPOSED / Implementation-ready design draft |
+| [VC_ADR_092_TEST_REPORT_20261207.md](VC_ADR_092_TEST_REPORT_20261207.md) — VC-ADR-092 owner requests + applicant history — test report (2026-12-07) | Engineering reference | — | 2026-12-07 |  |
 
 ## 3. กติกาความสด (freshness rules)
 
