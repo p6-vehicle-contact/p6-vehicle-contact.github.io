@@ -15,6 +15,7 @@ import { searchHandlers } from './mock-api-search.js'
 import { activityHandlers } from './mock-api-activity.js'
 import { ownerHandlers } from './mock-api-owner.js'
 import { reviewHandlers } from './mock-api-review.js'
+import { APPLICANT_WATCH_DEFAULTS, parseApplicantWatch } from '../../backend/core/src/lib/domain/policies/ApplicantWatchPolicy.js'
 import { createMaintenance, maintenanceBlocks, maintenanceHandlers } from './mock-api-maintenance.js'
 export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
@@ -39,6 +40,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   let stickerPrint = STICKER_PRINT_DEFAULTS
   let publicRegistration = { ...PUBLIC_DEFAULTS }
   const publicRequests = []
+  let applicantWatch = { ...APPLICANT_WATCH_DEFAULTS } // VC-ADR-092: the server's own rule
   let dataLifecycle = { pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30, cancelledDeleteEnabled: false }
   let uploads = 0
   const PUBLIC_REFERENCES = { mode: 'ADVISORY', version: 'ref-e2e', organizations: [{ code: 'org-1', label: 'สภ.เมืองนครราชสีมา' }],
@@ -115,6 +117,8 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
 
   const owned = ownerHandlers({ page, roles, at }) // VC-ADR-092 PR 5a
   const reviewing = reviewHandlers({ page, at }) // VC-ADR-092 PR 5b
+  // system.config.get and the answer of system.config.update (the core answers update with the same view)
+  const configView = () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle, applicant_watch: applicantWatch })
   const handlers = {
     ...owned.handlers,
     ...reviewing.handlers,
@@ -141,7 +145,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       else if (p.state) rows = rows.filter((c) => c.state === p.state)
       return page(rows, p)
     },
-    'system.config.get': () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle }),
+    'system.config.get': () => configView(),
     'system.config.update': (p) => {
       if (p.values?.sticker_categories) stickerConfig = p.values.sticker_categories.map((c) => ({ ...c, hex: c.hex.toLowerCase() }))
       if (p.values?.log_policy) { try { logPolicy = parseLogPolicy(p.values.log_policy) } catch (e) { return { error: e.message } } }
@@ -150,6 +154,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       // VC-ADR-065: the server's own rule for the days a rejected request is kept
       // VC-ADR-068: the server's own rule for the Init press limits
       if (p.values && 'lifecycle_limits' in p.values) { try { lifecycleLimits = { ...parseLimits(p.values.lifecycle_limits) } } catch { return { error: 'INVALID_REQUEST' } } }
+      if (p.values && 'applicant_watch' in p.values) { try { applicantWatch = parseApplicantWatch(p.values.applicant_watch) } catch { return { error: 'INVALID_SETTING_VALUE' } } }
       if (p.values && 'public_registration' in p.values) { try { publicRegistration = { ...parsePublicRegistration(p.values.public_registration) } } catch { return { error: 'INVALID_REQUEST' } } }
       if (p.values && 'sticker_print' in p.values) { try { stickerPrint = parseStickerPrint(p.values.sticker_print, [...new Set(stickerConfig.filter((c) => c.active).map((c) => c.size))]) } catch { return { error: 'INVALID_REQUEST' } } }
       // VC-ADR-073: the data lifecycle (pending requests expire), same ranges as the server
@@ -158,7 +163,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
         if (!v || typeof w.pendingExpireEnabled !== 'boolean' || typeof w.approvedTrimEnabled !== 'boolean' || typeof w.cancelledDeleteEnabled !== 'boolean' || ![w.pendingExpireDays, w.approvedTrimDays].every((d) => Number.isSafeInteger(d) && d >= 7 && d <= 365) || Object.keys(w).length !== 5) return { error: 'INVALID_REQUEST' }
         dataLifecycle = w }
       if (p.values && 'rejected_request_days' in p.values) { try { rejectedDays = parseRejectedDays(p.values.rejected_request_days) } catch { return { error: 'INVALID_REQUEST' } } }
-      return { idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle }
+      return configView()
     },
     // VC-ADR-039 system reset (mock: counts from the mock data; execute empties the vehicle list)
     'system.mode': () => ({ mode: life.mode }),

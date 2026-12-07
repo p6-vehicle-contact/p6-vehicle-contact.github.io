@@ -8,6 +8,7 @@ import { DATA_LIFECYCLE_KEY, toDataLifecycle } from '../../domain/settings/data-
 import { LIFECYCLE_LIMITS_KEY, toLifecycleLimits } from '../../domain/settings/lifecycle-limits.js'
 import { STICKER_PRINT_KEY, stickerPrintPayload, toStickerPrint } from '../../domain/qr/sticker-print.js'
 import { PUBLIC_REGISTRATION_KEY, toPublicRegistration } from '../../domain/settings/public-registration.js'
+import { APPLICANT_WATCH_KEY, WATCH_DEFAULTS, toApplicantWatch } from '../../domain/settings/applicant-watch.js'
 
 const MAX_RESET_CALLS = 60 // 60 x ~35 s of deleting: far beyond any DEV data set
 export class SystemSettingsContractError extends Error {
@@ -51,6 +52,8 @@ function mapSettings(value) {
     publicRegistration: toPublicRegistration(value[PUBLIC_REGISTRATION_KEY]),
     // VC-ADR-089 M2: when the nightly job last ran (backend >= 0.9.129; null before that → nothing shown)
     nightlyRun: toNightlyRun(value.nightlyRun),
+    // VC-ADR-092: the approval warning thresholds (backend >= 0.9.138; null before that → the card is hidden)
+    applicantWatch: toApplicantWatch(value[APPLICANT_WATCH_KEY]),
   })
 }
 
@@ -116,6 +119,11 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     async updateDataLifecycle({ value, signal }) {
       const { pendingExpireEnabled, pendingExpireDays, approvedTrimEnabled, approvedTrimDays, cancelledDeleteEnabled } = value
       const response = await callOperation('system.config.update', { values: { [DATA_LIFECYCLE_KEY]: { pendingExpireEnabled, pendingExpireDays, approvedTrimEnabled, approvedTrimDays, cancelledDeleteEnabled } } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updateApplicantWatch({ value, signal }) {
+      const thresholds = Object.fromEntries(Object.keys(WATCH_DEFAULTS).map((k) => [k, value[k]]))
+      const response = await callOperation('system.config.update', { values: { [APPLICANT_WATCH_KEY]: thresholds } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {
