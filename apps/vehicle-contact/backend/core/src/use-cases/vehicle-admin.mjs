@@ -13,6 +13,7 @@ import {STICKER_SETTING_KEY, stickerCategoriesFrom, stickerCategory, stickerCode
 import {REJECTED_DAYS_KEY, REJECTED_STATUS, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
 import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
 import {needThaiPhone, phoneE164} from '../lib/domain/policies/PhonePolicy.js';
+import {STICKER_REQUEST, stickerApprovalWrites} from './sticker-request.mjs';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const need = (v, name, max = 200) => {
@@ -142,7 +143,7 @@ async function changePage(store, filter, p, map) {
 }
 export async function changesListPending(p, _a, {store}) {
   const page = await changePage(store, {status: 'PENDING'}, p,
-    r => ({requestId: r.change_id, vehicleId: r.vehicle_id, submittedAt: r.submitted_at, proposedDelta: JSON.parse(r.proposed_delta)}));
+    r => ({requestId: r.change_id, vehicleId: r.vehicle_id, requestType: r.request_type || 'CHANGE', submittedAt: r.submitted_at, proposedDelta: JSON.parse(r.proposed_delta)}));
   // UAT F5: the queue shows the plate + province code — the vehicles of this page in ONE read round
   const list = Array.isArray(page) ? page : page.items; // the legacy window answers a plain array
   const ids = [...new Set(list.map(i => String(i.vehicleId)))];
@@ -152,11 +153,11 @@ export async function changesListPending(p, _a, {store}) {
   return Array.isArray(page) ? withPlate : {...page, items: withPlate};
 }
 export const changesListMine = (p, a, {store}) => changePage(store, {submitted_by: String(a.userId)}, p,
-  r => ({requestId: r.change_id, vehicleId: r.vehicle_id, status: r.status, submittedAt: r.submitted_at,
+  r => ({requestId: r.change_id, vehicleId: r.vehicle_id, requestType: r.request_type || 'CHANGE', status: r.status, submittedAt: r.submitted_at,
     reviewedAt: r.reviewed_at, proposedDelta: JSON.parse(r.proposed_delta)}));
 
-// changes.review (C6): ONE version-guarded commit; on conflict re-read: same decision applied → replay, other → refused
-export async function changesReview(p, a, {store, now, id}) {
+// changes.review (C6; a sticker request = the new QR, VC-ADR-092): ONE version-guarded commit; on conflict re-read: same decision applied → replay, other → refused
+export async function changesReview(p, a, {store, now, id, sha256}) {
   const requestId = need(p.requestId, 'REQUEST_ID');
   if (!['APPROVE', 'REJECT'].includes(p.decision)) throw new Error('INVALID_DECISION');
   const target = p.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED', reason = p.decision === 'REJECT' ? parseRejectReason(p.reason) : '';
@@ -167,7 +168,8 @@ export async function changesReview(p, a, {store, now, id}) {
     if (r.status === target) return {requestId, status: p.decision, replayed: true};
     if (r.status !== 'PENDING') throw new Error('INVALID_REQUEST_STATE');
     const at = now(), writes = [];
-    if (p.decision === 'APPROVE') {
+    if (p.decision === 'APPROVE' && r.request_type === STICKER_REQUEST) writes.push(...await stickerApprovalWrites(r, a, {store, id, sha256}, at)); // VC-ADR-092
+    else if (p.decision === 'APPROVE') {
       const delta = JSON.parse(r.proposed_delta), wantsContact = delta.contactName !== undefined || delta.contactPhone !== undefined;
       const [vehicle, contacts] = await store.readMany([{kind: 'versioned', name: 'vc_vehicles', filter: {vehicle_id: r.vehicle_id}},
         ...(wantsContact ? [{kind: 'list', name: 'vc_vehicle_contacts', filter: {vehicle_id: r.vehicle_id}}] : [])]);

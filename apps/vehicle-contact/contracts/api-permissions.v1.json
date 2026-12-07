@@ -611,6 +611,13 @@
       "requiredPermission": null,
       "identitySource": "SERVER_VERIFIED_RECEIPT",
       "enabled": false
+    },
+    {
+      "id": "VC-STICKERS-001",
+      "operation": "stickers.request",
+      "requiredPermission": "vehicle.change.submit",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
     }
   ]
 }

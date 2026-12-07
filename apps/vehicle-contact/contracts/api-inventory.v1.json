@@ -1234,6 +1234,20 @@
       "implementationVerified": false,
       "integrationVerified": false,
       "liveVerified": false
+    },
+    {
+      "id": "VC-STICKERS-001",
+      "group": "stickers",
+      "action": "request",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/stickers.request",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
     }
   ],
   "definitions": {

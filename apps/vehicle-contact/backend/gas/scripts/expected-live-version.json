@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.135",
+  "backendVersion": "0.9.136",
   "persistenceEngine": "firestore",
   "dualWrite": false,
   "updatedAt": "2026-12-04T00:00:00Z",
-  "note": "0.9.135 = the owner stops using his own vehicle (vehicles.retire, VC-ADR-092 PR 1, owner 2026-12-05): at once, the reason kept on the vehicle, the QR revoked as VEHICLE_SOLD / STOLEN / VEHICLE_CANCELLED; a vehicle reported stolen answers VEHICLE_REPORTED_STOLEN to a sticker scan or a plate search. 87 operations."
+  "note": "0.9.136 = the owner asks for a new sticker (stickers.request, VC-ADR-092 PR 2, owner 2026-12-05/07): LOST / STOLEN revoke the old sticker at once, DAMAGED / OTHER keep it until approval; the request waits in the change queue (request_type STICKER) and changes.review APPROVE issues the new QR into the print queue in the same commit. 88 operations."
 }

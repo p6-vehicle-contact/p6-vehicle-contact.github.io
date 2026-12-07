@@ -16,7 +16,8 @@ const GROUPS=Object.freeze({
  photos:Object.freeze(['upload','list','replace']),
  retention:Object.freeze(['listDue','listExecutable','approve','execute','jobStatus']),
  audit:Object.freeze(['query','export','userActivity','userActivityReport','verifyActivityReport','vehicleAccessReport']),
- owners:Object.freeze(['activate']) // VC-ADR-086 (UC-OWNER-02): public self-activation
+ owners:Object.freeze(['activate']), // VC-ADR-086 (UC-OWNER-02): public self-activation
+ stickers:Object.freeze(['request']) // VC-ADR-092 PR 2: the owner asks for a new sticker
 });
 export const API_GROUPS=GROUPS;
 export function isDeclaredRoute(group,action) {
