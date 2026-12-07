@@ -8,6 +8,8 @@ import OperationalContextStrip from '../components/page/OperationalContextStrip.
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import { formatBangkokDateTime } from '../domain/time/bangkok-date-time.js'
 import { useMyVehicles } from '../features/vehicle-changes/useMyVehicles.js'
+import MyVehicleActions from '../features/vehicle-changes/components/MyVehicleActions.vue'
+import { RETIRE_REASON_LABELS, STICKER_REASON_LABELS } from '../domain/vehicles/owner-actions.js'
 import { useSessionStore } from '../stores/session.js'
 import { provinceLabel } from '../domain/reference/provinces.js'
 import { formatThaiPhone, toE164 } from '../domain/reference/vehicle-presentation.js'
@@ -18,6 +20,8 @@ const work = useMyVehicles({ repository: inject(myVehiclesRepositoryKey), permis
 const form = ref({ brand: '', model: '', color: '', contactName: '', contactPhone: '' })
 const confirming = ref(false)
 const phoneError = ref('')
+const retired = ref(null) // VC-ADR-092 PR 5a: the vehicle just retired (it leaves the list)
+const stickerSent = ref(null) // the sticker request just sent (kept here: the reload re-mounts the actions)
 // R6: owners read province names, Thai phone numbers and see what each request changes.
 const provinceText = (code) => provinceLabel(code) || code
 const showValue = (field, value) => (field === 'contactPhone' ? formatThaiPhone(value) : value)
@@ -40,6 +44,18 @@ function shortId(value) {
   return typeof value === 'string' && value.length > 8 ? `${value.slice(0, 8)}…` : value
 }
 
+function requestSummary(item) {
+  return item.requestType === 'STICKER' ? `ขอสติกเกอร์ใหม่: ${STICKER_REASON_LABELS[item.stickerReason] || '-'}` : deltaSummary(item.proposedDelta)
+}
+
+async function actionDone(done) {
+  if (done.kind === 'RETIRE') {
+    retired.value = { plate: done.plate, reason: RETIRE_REASON_LABELS[done.reason] || done.reason }
+    work.clearSelection()
+  } else stickerSent.value = { requestId: done.requestId, revoked: done.revoked }
+  await work.load()
+}
+
 function deltaSummary(delta) {
   return Object.entries(delta || {}).map(([field, value]) => `${fieldLabels[field] || field}: ${showValue(field, value)}`).join(' · ')
 }
@@ -47,6 +63,8 @@ function deltaSummary(delta) {
 function openVehicle(vehicle) {
   form.value = { brand: '', model: '', color: '', contactName: '', contactPhone: '' }
   work.selectVehicle(vehicle)
+  retired.value = null
+  stickerSent.value = null
   phoneError.value = ''
   // On phones the detail panel sits below the list: bring it into view.
   nextTick(() => document.getElementById('my-vehicle-detail-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -73,6 +91,7 @@ async function confirmSubmit() {
     <template #breadcrumbs><RouterLink class="link" :to="{ name: 'dashboard' }">ภาพรวม</RouterLink><span> / ยานพาหนะของฉัน</span></template>
     <template #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
 
+    <div v-if="retired" class="alert alert-success mb-4" role="status" data-owner-retired>แจ้งเลิกใช้รถ {{ retired.plate }} แล้ว ({{ retired.reason }}) — สติกเกอร์ของรถคันนี้ใช้ไม่ได้แล้ว</div>
     <div v-if="work.phase.value === 'loading'" class="flex min-h-32 items-center justify-center" role="status"><span class="loading loading-spinner"></span><span class="sr-only">กำลังโหลดรายการ</span></div>
     <div v-else-if="work.phase.value === 'forbidden'" class="alert alert-warning">เซสชันนี้ไม่มีสิทธิ์ดูยานพาหนะของตนเอง</div>
     <div v-else-if="work.phase.value === 'unauthenticated'" class="alert alert-warning">เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง</div>
@@ -119,14 +138,17 @@ async function confirmSubmit() {
               <p v-if="!work.canSubmit.value" class="mt-2 text-sm text-base-content/80">เซสชันนี้ไม่มีสิทธิ์ส่งคำขอเปลี่ยนแปลง</p>
             </fieldset>
 
+            <div v-if="stickerSent" class="alert alert-success mt-4" role="status" data-owner-action-result="STICKER"><span>ส่งคำขอสติกเกอร์ใหม่แล้ว เลขที่ <span class="font-mono">{{ stickerSent.requestId }}</span> — รอหน่วยตรวจสอบ แล้วไปรับสติกเกอร์ที่หน่วย<template v-if="stickerSent.revoked"> · สติกเกอร์ใบเดิมใช้ไม่ได้แล้ว</template></span></div>
+            <MyVehicleActions :vehicle="work.selectedVehicle.value" :permissions="permissions" :changes="work.selectedChanges.value" @done="actionDone" />
+
             <div class="mt-5">
               <h3 class="mb-3 font-semibold">คำขอของฉัน {{ work.selectedChanges.value.length }} รายการ</h3>
               <div v-if="!work.selectedChanges.value.length" class="text-sm text-base-content/80">ยังไม่มีคำขอเปลี่ยนแปลงสำหรับยานพาหนะนี้</div>
               <ul v-else class="list rounded-box border border-base-300">
                 <li v-for="item in work.selectedChanges.value" :key="item.requestId" class="list-row grid-cols-1 gap-2">
                   <div class="min-w-0">
-                    <p class="flex flex-wrap items-center gap-2"><span class="badge" :class="statusBadge[item.status] || 'badge-ghost'">{{ statusLabels[item.status] || item.status }}</span></p>
-                    <p class="mt-1 text-sm text-base-content/80">{{ deltaSummary(item.proposedDelta) }}</p>
+                    <p class="flex flex-wrap items-center gap-2"><span class="badge" :class="statusBadge[item.status] || 'badge-ghost'">{{ statusLabels[item.status] || item.status }}</span><span v-if="item.requestType === 'STICKER'" class="badge badge-outline">สติกเกอร์</span></p>
+                    <p class="mt-1 text-sm text-base-content/80">{{ requestSummary(item) }}</p>
                     <p class="mt-1 text-sm text-base-content/80">ส่งเมื่อ {{ formatBangkokDateTime(item.submittedAt, '-') }}<template v-if="item.reviewedAt"> · ตรวจเมื่อ {{ formatBangkokDateTime(item.reviewedAt, '-') }}</template></p>
                   </div>
                 </li>

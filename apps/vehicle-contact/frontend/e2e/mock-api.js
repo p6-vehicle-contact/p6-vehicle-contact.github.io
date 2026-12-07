@@ -13,6 +13,7 @@ import { PUBLIC_DEFAULTS, parsePublicRegistration } from '../../backend/core/src
 import { backupHandlers } from './mock-api-backup.js'
 import { searchHandlers } from './mock-api-search.js'
 import { activityHandlers } from './mock-api-activity.js'
+import { ownerHandlers } from './mock-api-owner.js'
 import { createMaintenance, maintenanceBlocks, maintenanceHandlers } from './mock-api-maintenance.js'
 export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
@@ -111,7 +112,9 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     } : {}),
   })
 
+  const owned = ownerHandlers({ page, roles, at }) // VC-ADR-092 PR 5a
   const handlers = {
+    ...owned.handlers,
     'auth.login': (p) => (p.username && p.password ? { sessionToken: 'e'.repeat(64), expiresAt: at(480), mustChangePassword: false } : { error: 'INVALID_CREDENTIALS' }),
     'auth.session': () => ({ userId: 'u-admin', displayName: 'ผู้ดูแลระบบทดสอบ', organizationId: '', roles, permissions, expiresAt: at(480), mustChangePassword: false }),
     'auth.logout': () => ({ loggedOut: true }),
@@ -292,5 +295,5 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
   return { handle, calls, state, setPublic: (v) => { publicRegistration = { ...publicRegistration, ...v } },
-    addPending: (x) => { publicRequests.push({ requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), ...x }) }, data: { maint, users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
+    addPending: (x) => { publicRequests.push({ requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), ...x }) }, data: { owned: owned.mine, maint, users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
 }
