@@ -97,6 +97,7 @@ const SCHEMAS={
  'audit.userActivity':[{userId:'s'}, {kinds:'a',limit:'n',page:'n',pageSize:'n'}],
  'audit.userActivityReport':[{userId:'s'}, {kinds:'a',from:'s',to:'s',reference:'s'}],
  'audit.vehicleAccessReport':[{plate:'s',province:'s'}, {from:'s',to:'s',reference:'s'}],
+ 'audit.phoneHistory':[{phone:'s'},{}], // VC-ADR-094
  'audit.verifyActivityReport':[{sha256:'s'}, {}],
  'audit.export':[{}, {vehicleId:'s',limit:'n'}]
 };

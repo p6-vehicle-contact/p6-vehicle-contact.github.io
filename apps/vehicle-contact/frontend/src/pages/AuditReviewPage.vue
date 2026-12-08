@@ -5,6 +5,7 @@ import { auditRepositoryKey } from '../application/audit/audit-port.js'
 import { userActivityRepositoryKey } from '../application/audit/user-activity-port.js'
 import VehicleAccessReportCard from '../features/user-activity/components/VehicleAccessReportCard.vue'
 import { useVehicleAccessReport } from '../features/user-activity/useVehicleAccessReport.js'
+import PhoneHistoryCard from '../features/registrations/components/PhoneHistoryCard.vue'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import PaginationControl from '../components/common/PaginationControl.vue'
@@ -21,6 +22,7 @@ async function download() { const rows = await work.exportRows({ ...filters(), l
 <template><PageTemplateComponent eyebrow="การตรวจสอบ" title="ตรวจสอบ Audit" description="ค้นหาเหตุการณ์ที่ได้รับอนุญาตและส่งออก JSON โดยไม่เก็บผลใน browser storage">
   <template #breadcrumbs><RouterLink class="link" :to="{ name: 'dashboard' }">ภาพรวม</RouterLink><span> / ตรวจสอบ Audit</span></template><template #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
   <VehicleAccessReportCard v-if="vehicleReport && vehicleReport.canRead.value" class="mb-5" :work="vehicleReport" />
+  <PhoneHistoryCard v-if="permissions.includes('audit.read')" class="mb-5" :permissions="permissions" />
   <form class="card card-border bg-base-100" @submit.prevent="search"><div class="card-body grid gap-4 sm:grid-cols-[1fr_auto]"><label class="field-stack"><span class="label-text font-semibold">รหัสยานพาหนะ (ไม่บังคับ)</span><input v-model.trim="vehicleId" class="input input-bordered w-full" /></label><button class="btn btn-primary self-end">ค้นหา</button></div></form>
   <div class="mt-5 flex flex-wrap items-center justify-end gap-3"><span class="text-sm text-base-content/65">ส่งออกตามตัวกรอง สูงสุด 100 รายการ</span><button class="btn" type="button" :disabled="work.phase.value !== 'success'" @click="download">ส่งออก JSON</button></div>
   <div v-if="work.phase.value === 'empty'" class="alert alert-info mt-5">ไม่พบเหตุการณ์ตามเงื่อนไข</div><div v-else-if="work.phase.value === 'error'" class="alert alert-error mt-5">อ่าน Audit ไม่สำเร็จ ({{ work.failure.value?.code }})</div>

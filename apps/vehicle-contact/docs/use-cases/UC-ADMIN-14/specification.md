@@ -6,6 +6,7 @@
 - Decision: VC-ADR-092 PR 4 (owner 2026-12-05: "บางคนมีพฤติกรรม … ระบบจึงต้องแสดงประวัติที่จำเป็น เพื่อประกอบการพิจารณา"; 2026-12-07 "ข้อ 1 เพิ่มตามเสนอ", "Merge + PR 4"; brief `docs/briefs/BRIEF_OWNER_REQUESTS_20261207.md`).
 - API operation: `registrations.applicantHistory` (session, permission `vehicle.registration.approve`; API v1 JSON envelope: POST to p6vc-core `/api/frontend`; core only). The thresholds: the `applicant_watch` setting through `system.config.get` / `system.config.update` (system admin).
 - Implementation: `backend/core/src/use-cases/applicant-history.mjs` (reads), `backend/core/src/use-cases/applicant-history-parts.mjs` (facts and rows), `backend/core/src/lib/domain/policies/ApplicantWatchPolicy.js` (setting + badges), `applicantWatchSettings` in `SettingsRegistry.js`.
+- VC-ADR-094 (owner 2026-12-08 "ให้ systemadmin มีสิทธิ์นี้เท่านั้น"): API operation `audit.phoneHistory` {phone} (session, permission `audit.read` = SYSTEM_ADMIN only; core only) — the same answer with a mobile number as the subject, no request and no plate (so no plate badge); audit `PHONE_HISTORY_VIEWED` naming the phone. Implementation `backend/core/src/use-cases/phone-history.mjs` (calls `historyOf` of applicant-history.mjs). Tests PH-01..PH-04 (`backend/core/tests/phone-history.test.mjs`). Web: the card "ค้นประวัติด้วยเบอร์มือถือ" on the audit page.
 - Diagram source: [sequence.mmd](sequence.mmd).
 - Web (VC-ADR-092 PR 5b, FE 0.9.84): the panel "ประวัติผู้ยื่น" on the registration review and the change queue — badges first (red before yellow), four tabs (รถ / คำขอลงทะเบียน / สติกเกอร์ / คำขอแก้ไข), numbers right-aligned, shown only with vehicle.registration.approve (`frontend/src/features/registrations/components/ApplicantHistoryPanel.vue`; tests `tests/applicant-history.test.js`, `e2e/applicant-history.e2e.js` AH-E2E-01..03). Settings (FE 0.9.85): the card "เกณฑ์ข้อสังเกตในการอนุมัติ" on settings → ทั่วไป sets the 11 thresholds (system admin; AW-E2E-01).
 
@@ -66,4 +67,11 @@ sequenceDiagram
     Core-->>FE: {subject, badges, vehicles, requests, stickers, changes, names, watch, truncated}
   end
   FE-->>Reg: badges on top, four tabs below — the approver decides
+  opt VC-ADR-094: the system admin starts from a mobile number (audit page)
+    Reg->>FE: type a mobile number (any Thai form)
+    FE->>Core: audit.phoneHistory(phone) — session, audit.read (SYSTEM_ADMIN only)
+    Core->>DB: the applicant_watch thresholds; then rounds 2–4 with the phone as the subject (no plate)
+    Core->>DB: audit PHONE_HISTORY_VIEWED (who, which phone)
+    Core-->>FE: the same answer (subject kind PHONE)
+  end
 ```

@@ -101,6 +101,7 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 | `audit.userActivityReport` | `VC-AUDIT-004` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | RPT-01..RPT-07, STORE-04 | LIVE (backend 0.9.131, VC-ADR-090 PR 2; AUDIT.USERACTIVITYREPORT 2026-12-04) |
 | `audit.verifyActivityReport` | `VC-AUDIT-005` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | RPT-01, RPT-03, VAR-02, VAR-04 | LIVE (backend 0.9.131, VC-ADR-090 PR 2; AUDIT.VERIFYACTIVITYREPORT 2026-12-04) |
 | `audit.vehicleAccessReport` | `VC-AUDIT-006` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | VAR-01..VAR-06 | BUILT (backend 0.9.133, VC-ADR-090; owner's question 1), not yet live |
+| `audit.phoneHistory` | `VC-AUDIT-007` | [UC-ADMIN-14](use-cases/UC-ADMIN-14/specification.md) | `audit.read` | PH-01..PH-04 | BUILT (backend 0.9.140, VC-ADR-094; SYSTEM_ADMIN only), not yet live |
 
 ### Jobs without an API operation
 | Job | Owning UC / specification | Trigger | Status |

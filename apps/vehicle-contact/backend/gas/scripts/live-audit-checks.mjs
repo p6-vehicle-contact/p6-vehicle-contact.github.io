@@ -57,4 +57,12 @@ export async function auditChecks({test, request, ok, denied, adminToken, state}
     assert.deepEqual([v.match, v.reportKind, v.reportId], [true, 'VEHICLE', r.reportId]);
     denied(await request('audit.vehicleAccessReport', {plate: state.plate, province: 'TH-10'}, state.tokens.staff), 'FORBIDDEN');
   });
+  await test('AUDIT.PHONEHISTORY', 'audit.phoneHistory', async () => {
+    // VC-ADR-094: the system admin looks up the suite's synthetic phone (its registration request is there); others may not
+    const r = ok(await request('audit.phoneHistory', {phone: '+66810000002'}, adminToken));
+    assert.deepEqual([r.subject.kind, r.subject.phone], ['PHONE', '0810000002']);
+    assert.ok(r.requests.length > 0, 'the suite request of this phone');
+    denied(await request('audit.phoneHistory', {phone: '+66810000002'}, state.tokens.reg), 'FORBIDDEN');
+    denied(await request('audit.phoneHistory', {phone: '+66810000002'}, state.tokens.staff), 'FORBIDDEN');
+  });
 }

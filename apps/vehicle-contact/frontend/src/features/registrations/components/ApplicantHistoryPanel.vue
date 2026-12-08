@@ -12,8 +12,9 @@ import { badgeText, changeFieldsLabel, endedByLabel, requestStatusLabel, retireR
   stickerStatusLabel, vehicleStatusLabel } from '../../../domain/review/applicant-history.js'
 import { useApplicantHistory } from '../useApplicantHistory.js'
 
-const props = defineProps({ requestId: { type: String, required: true }, permissions: { type: Array, default: () => [] } })
-const work = useApplicantHistory({ repository: inject(applicantHistoryRepositoryKey), permissions: computed(() => props.permissions) })
+// VC-ADR-094: phone instead of requestId = the system admin's lookup from a mobile number (audit page)
+const props = defineProps({ requestId: { type: String, default: '' }, phone: { type: String, default: '' }, permissions: { type: Array, default: () => [] } })
+const work = useApplicantHistory({ repository: inject(applicantHistoryRepositoryKey), permissions: computed(() => props.permissions), byPhone: Boolean(props.phone) })
 const tab = ref('vehicles')
 const h = computed(() => work.history.value)
 const tabs = computed(() => [
@@ -23,15 +24,15 @@ const tabs = computed(() => [
   { id: 'changes', label: 'คำขอแก้ไข / สติกเกอร์', n: h.value?.changes.length || 0 }])
 const when = (v) => formatBangkokDateTime(v, '—')
 const plateOf = (plate, province) => [plate, provinceLabel(province) || province].filter(Boolean).join(' ') || '—'
-watch(() => props.requestId, (id) => { tab.value = 'vehicles'; work.load(id) }, { immediate: true })
+watch(() => props.phone || props.requestId, (key) => { tab.value = 'vehicles'; work.load(key) }, { immediate: true })
 </script>
 
 <template>
   <section v-if="work.phase.value !== 'hidden' && work.phase.value !== 'idle'" class="mt-3 rounded-box border border-base-300 p-3" aria-labelledby="applicant-history-title" data-applicant-history>
-    <h3 id="applicant-history-title" class="text-sm font-semibold">ประวัติผู้ยื่น<template v-if="h"> · {{ h.subject.name || '—' }} <span class="font-mono">{{ formatThaiPhone(h.subject.phone) }}</span></template></h3>
+    <h3 id="applicant-history-title" class="text-sm font-semibold">{{ phone ? 'ประวัติของเบอร์นี้' : 'ประวัติผู้ยื่น' }}<template v-if="h"> · {{ h.subject.name || '—' }} <span class="font-mono">{{ formatThaiPhone(h.subject.phone) }}</span></template></h3>
     <div v-if="work.phase.value === 'loading'" class="mt-2 flex items-center gap-2 text-sm" role="status"><span class="loading loading-spinner loading-sm"></span>กำลังโหลดประวัติ</div>
     <div v-else-if="work.phase.value === 'forbidden'" class="mt-2 text-sm text-base-content/80">เซสชันนี้ไม่มีสิทธิ์ดูประวัติผู้ยื่น</div>
-    <div v-else-if="work.phase.value === 'error'" class="alert alert-error mt-2 py-2"><span>โหลดประวัติไม่สำเร็จ ({{ work.failure.value?.code }})</span><button class="btn btn-sm" type="button" @click="work.load(requestId)">ลองอีกครั้ง</button></div>
+    <div v-else-if="work.phase.value === 'error'" class="alert alert-error mt-2 py-2"><span>{{ phone && work.failure.value?.code === 'INVALID_REQUEST' ? 'เบอร์มือถือไม่ถูกต้อง กรุณาตรวจแล้วพิมพ์ใหม่' : `โหลดประวัติไม่สำเร็จ (${work.failure.value?.code})` }}</span><button class="btn btn-sm" type="button" @click="work.load(requestId)">ลองอีกครั้ง</button></div>
     <template v-else-if="h">
       <ul v-if="h.badges.length" class="mt-2 flex flex-wrap gap-1.5" aria-label="ข้อสังเกต" data-applicant-badges>
         <li v-for="b in h.badges" :key="b.code" class="badge h-auto min-h-6 py-1" :class="b.level === 'RED' ? 'badge-error' : 'badge-warning'" :data-badge="b.code">{{ b.level === 'RED' ? '⚠ ' : '' }}{{ badgeText(b, h.watch) }}</li>
@@ -55,9 +56,9 @@ watch(() => props.requestId, (id) => { tab.value = 'vehicles'; work.load(id) }, 
         </table>
         <table v-else-if="tab === 'requests'" class="p6-table" aria-label="คำขอลงทะเบียนของผู้ยื่น">
           <thead><tr><th>ส่งเมื่อ</th><th>ทะเบียน</th><th>สถานะ</th><th>ตรวจเมื่อ</th><th>ผู้ตรวจ</th><th>เหตุผล</th></tr></thead>
-          <tbody><tr v-for="r in h.requests" :key="r.requestId" :class="{ 'font-semibold': r.requestId === requestId }">
+          <tbody><tr v-for="r in h.requests" :key="r.requestId" :class="{ 'font-semibold': requestId && r.requestId === requestId }">
             <td class="p6-col-date">{{ when(r.submittedAt) }}</td><td class="p6-col-nowrap">{{ plateOf(r.plate, r.provinceCode) }}</td>
-            <td class="p6-col-status">{{ requestStatusLabel(r.status) }}{{ r.requestId === requestId ? ' (คำขอนี้)' : '' }}</td>
+            <td class="p6-col-status">{{ requestStatusLabel(r.status) }}{{ requestId && r.requestId === requestId ? ' (คำขอนี้)' : '' }}</td>
             <td class="p6-col-date">{{ r.reviewedAt ? when(r.reviewedAt) : '—' }}</td><td class="p6-col-name">{{ r.reviewedBy || '—' }}</td><td class="p6-col-text">{{ reviewReasonLabel(r.reviewReason) || '—' }}</td>
           </tr></tbody>
         </table>

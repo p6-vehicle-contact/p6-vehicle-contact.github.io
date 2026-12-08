@@ -47,6 +47,7 @@ import {vehiclesRetire} from '../use-cases/vehicle-retire.mjs';
 import {stickersRequest} from '../use-cases/sticker-request.mjs';
 import {ownersIssueActivationCode} from '../use-cases/activation-code.mjs';
 import {registrationsApplicantHistory} from '../use-cases/applicant-history.mjs';
+import {auditPhoneHistory} from '../use-cases/phone-history.mjs';
 import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs';
 import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
 import {backupRestorePreview, backupRestoreRows} from '../use-cases/backup-restore.mjs';
@@ -164,6 +165,7 @@ export const USE_CASES = Object.freeze({
   'audit.userActivityReport': auditUserActivityReport, // UC-ADMIN-13 PR 2: the complete report as a PDF, its SHA-256 recorded
   'audit.verifyActivityReport': auditVerifyActivityReport, // UC-ADMIN-13 PR 2: is this file one the system issued?
   'audit.vehicleAccessReport': auditVehicleAccessReport, // UC-ADMIN-13: who opened this vehicle in a range, as a PDF
+  'audit.phoneHistory': auditPhoneHistory, // VC-ADR-094: the system admin looks up one mobile number's history
   // N3: users (core password port, shared session revoke), organizations, campaigns
   'users.create': usersCreate,
   'users.list': usersList,
