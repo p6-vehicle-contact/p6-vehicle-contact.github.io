@@ -14,6 +14,7 @@ import {REJECTED_DAYS_KEY, REJECTED_STATUS, readRejectedDays, rejectedExpireAt} 
 import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
 import {needThaiPhone, phoneE164} from '../lib/domain/policies/PhonePolicy.js';
 import {STICKER_REQUEST, stickerApprovalWrites} from './sticker-request.mjs';
+import {residenceMove} from './residence-move.mjs';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const need = (v, name, max = 200) => {
@@ -59,9 +60,14 @@ export async function vehiclesUpdate(p, a, {store, now, id}) {
     if (same.some(x => x.vehicle_id !== vehicleId)) throw new Error('DUPLICATE_VEHICLE');
     patch.plate_normalized = plate; patch.province_code = province;
   }
+  // VC-ADR-095: a move = new building / room (N per room; over N needs quotaReason), in the same commit
+  const move = await residenceMove(p, v, a, {store, now: () => at, id});
+  Object.assign(patch, move.patch);
+  const audit = auditRow({id, at}, a, 'vehicle', vehicleId, 'VEHICLE_UPDATED');
+  audit.data.redacted_summary += move.summary;
   try {
     await store.writeMany([{op: 'update', table: 'vc_vehicles', key: {vehicle_id: vehicleId}, fields: patch, ...versionGuard(read)},
-      auditRow({id, at}, a, 'vehicle', vehicleId, 'VEHICLE_UPDATED')]);
+      audit, ...move.writes]);
   } catch (error) { if (error && error.message === 'WRITE_CONFLICT') throw new Error('VERSION_CONFLICT'); throw error; }
   return {vehicleId, version: version + 1};
 }

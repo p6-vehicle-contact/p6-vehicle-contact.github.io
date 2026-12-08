@@ -14,6 +14,8 @@ Public health may be checked without credentials; settings require a server-veri
 ## 3. Successful outcome / postconditions
 Health returns minimal status; settings allow idle_timeout_minutes (1–480) and retention_days (1–3650), audit writes.
 
+VC-ADR-095 (backend 0.9.141): the setting `residence` = {enabled (default OFF), perRoom 1..20 (default 2), buildings [{code, label, active}]}. ON needs at least one active building; a building is never deleted, only made inactive. Audit `RESIDENCE_UPDATED`.
+
 ## 4. Failure and alternate paths
 Unauthorized get/update, unsupported keys, invalid integer ranges are denied; health must not disclose secrets.
 

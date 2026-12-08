@@ -1,4 +1,5 @@
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
+import { toResidence } from '../../domain/settings/residence.js'
 
 export class RegistrationIntakeContractError extends Error {
   constructor() {
@@ -32,7 +33,8 @@ export function createCoreRegistrationIntakeRepository({ callPublicOperation }) 
         references: { mode: String(refs.mode || 'LEGACY'), version: typeof refs.version === 'string' ? refs.version : '', lists: refs.lists && typeof refs.lists === 'object' ? refs.lists : {},
           organizations: Array.isArray(refs.organizations) ? refs.organizations : [] },
       } : {}
-      return { campaignId: text(response.data.campaignId), valid: true, publicIntake: d.publicIntake === true, stickerCategories, photoPolicy: toPhotoPolicy(response.data.photoPolicy), requestId: response.requestId, ...publicPart }
+      return { campaignId: text(response.data.campaignId), valid: true, publicIntake: d.publicIntake === true, stickerCategories, photoPolicy: toPhotoPolicy(response.data.photoPolicy),
+        residence: toResidence(d.residence), requestId: response.requestId, ...publicPart } // VC-ADR-095: null from an older backend
     },
     async uploadPhoto({ campaignToken, slot, base64Image, mimeType }) {
       const response = await callPublicOperation('photos.upload', { campaignToken, slot, base64Image, mimeType })

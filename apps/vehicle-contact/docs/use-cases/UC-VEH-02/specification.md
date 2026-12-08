@@ -14,6 +14,8 @@ Vehicle ACTIVE, Registration Admin has vehicle.update, expectedVersion equals pe
 ## 3. Successful outcome / postconditions
 Apply permitted vehicle fields or primary contact changes; version increment and change audit; ownership can be assigned only to ACTIVE user.
 
+VC-ADR-095 (backend 0.9.141): a move to another room is `vehicles.update` with `residenceBuilding` + `residenceRoom` (or `residenceNone`), under the same `expectedVersion`. The new room is counted (this vehicle not counted); over N needs `quotaReason` (`ROOM_FULL` otherwise; audit `ROOM_QUOTA_OVERRIDDEN`). The room's guard row is written in the vehicle's own commit. A cancel or retire frees a place by itself (only ACTIVE vehicles count).
+
 ## 4. Failure and alternate paths
 Stale version, duplicate plate+province, nonexistent owner, missing single primary contact or missing permission are rejected.
 
@@ -22,6 +24,7 @@ Stale version, duplicate plate+province, nonexistent owner, missing single prima
 - `vc_users`
 - `vc_vehicle_contacts`
 - `vc_change_audit`
+- `vc_room_guards` (VC-ADR-095: one row per room, written in the same commit when a vehicle goes into a room)
 
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-04`, `GAS-FLOW.REGISTER_OWNER`.

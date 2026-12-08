@@ -135,8 +135,18 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { captchaFailure.value = failureOf(error); captchaPhase.value = UNCERTAIN_FAILURES.has(captchaFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
+  // VC-ADR-095: buildings + N per room (system admin)
+  const residencePhase = ref('idle'), residenceFailure = ref(null)
+  async function saveResidence(value) {
+    residenceFailure.value = null
+    if (!canManage.value || typeof source.updateResidence !== 'function') { residencePhase.value = 'forbidden'; return false }
+    residencePhase.value = 'submitting'
+    try { settings.value = (await source.updateResidence({ value })).settings; residencePhase.value = 'success'; return true }
+    catch (error) { residenceFailure.value = failureOf(error); residencePhase.value = UNCERTAIN_FAILURES.has(residenceFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
+
   return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
     logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays, lifecyclePhase, lifecycleFailure, saveDataLifecycle,
     limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint, publicPhase, publicFailure, savePublicRegistration,
-    watchPhase, watchFailure, saveApplicantWatch, captchaPhase, captchaFailure, saveCaptcha }
+    watchPhase, watchFailure, saveApplicantWatch, captchaPhase, captchaFailure, saveCaptcha, residencePhase, residenceFailure, saveResidence }
 }

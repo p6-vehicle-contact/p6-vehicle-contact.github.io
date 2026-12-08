@@ -9,6 +9,7 @@ import {thaiPhone} from '../../domain/policies/PhonePolicy.js';
 import {photoPolicyRead, readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
 import {vehicleBusinessKey} from '../../domain/policies/VehicleLifecycle.js';
 import {STICKER_SETTING_KEY, DEFAULT_STICKER_CATEGORIES, parseStickerCategories, resolveSticker, stickerInk} from '../../domain/policies/StickerCategoryPolicy.js';
+import {residenceRead, readResidence, residenceChoices} from '../../domain/policies/ResidencePolicy.js';
 
 // the phone as stored (0991546895, PhonePolicy); a row not yet backfilled answers the same; a non-Thai one as it is
 const storedPhone = c => c.phone || thaiPhone(c.phone_e164) || String(c.phone_e164 || '');
@@ -141,15 +142,19 @@ export function* vehicleLookupFlow(p, actor, deps) {
 // vehicles.detail: the view + Vehicle 360 dimensions + the resolved sticker and the active person types
 // (the sticker list is read in the SAME round as the vehicle: detail = 2 rounds, was 3 with the old outer decorator)
 export function* vehicleDetailFlow(p, actor, deps) {
-  const [v, stickerRow] = yield {reads: [{kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: need(p.vehicleId, 'VEHICLE_ID')}},
-    {kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}}]};
+  const [v, stickerRow, residenceRow] = yield {reads: [{kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: need(p.vehicleId, 'VEHICLE_ID')}},
+    {kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}}, residenceRead]};
   if (!v || v.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
   const view = yield* vehicleViewFlow(v, actor, 'DETAIL', deps);
   const out = view ? Object.assign(view, yield* vehicle360Flow(v, actor)) : view;
   if (!out) return out;
   const l = stickerRow && stickerRow.value ? parseStickerCategories(stickerRow.value) : DEFAULT_STICKER_CATEGORIES;
   const choices = l.map(c => ({...c, ink: stickerInk(c.hex)})).filter(c => c.active);
-  return {...out, sticker: resolveSticker(out.stickerCategory, l), stickerCategories: choices};
+  // VC-ADR-095: where the vehicle is kept (building + room) and the buildings one may move it to
+  const home = readResidence(residenceRow), code = String(v.building_code || '');
+  const residence = {...residenceChoices(home), buildingCode: code, room: String(v.room || ''),
+    buildingLabel: code ? ((home.buildings.find(b => b.code === code) || {}).label || code) : ''};
+  return {...out, sticker: resolveSticker(out.stickerCategory, l), stickerCategories: choices, residence};
 }
 
 // vehicles.history: the vehicle's change-audit trail, the last 100 entries in insertion order

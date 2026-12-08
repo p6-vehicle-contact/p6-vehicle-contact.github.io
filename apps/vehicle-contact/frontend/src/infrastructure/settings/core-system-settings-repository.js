@@ -10,6 +10,7 @@ import { STICKER_PRINT_KEY, stickerPrintPayload, toStickerPrint } from '../../do
 import { PUBLIC_REGISTRATION_KEY, toPublicRegistration } from '../../domain/settings/public-registration.js'
 import { APPLICANT_WATCH_KEY, WATCH_DEFAULTS, toApplicantWatch } from '../../domain/settings/applicant-watch.js'
 import { CAPTCHA_KEY, toCaptcha } from '../../domain/settings/captcha.js'
+import { RESIDENCE_KEY, toResidence } from '../../domain/settings/residence.js'
 
 const MAX_RESET_CALLS = 60 // 60 x ~35 s of deleting: far beyond any DEV data set
 export class SystemSettingsContractError extends Error {
@@ -57,6 +58,8 @@ function mapSettings(value) {
     applicantWatch: toApplicantWatch(value[APPLICANT_WATCH_KEY]),
     // VC-ADR-093: the CAPTCHA switch (backend >= 0.9.139; null before that → the card is hidden)
     captcha: toCaptcha(value[CAPTCHA_KEY]),
+    // VC-ADR-095: buildings + N per room (backend >= 0.9.141; null before that → the card is hidden)
+    residence: toResidence(value[RESIDENCE_KEY]),
   })
 }
 
@@ -131,6 +134,11 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     },
     async updateCaptcha({ value, signal }) {
       const response = await callOperation('system.config.update', { values: { [CAPTCHA_KEY]: { enabled: value.enabled === true } } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updateResidence({ value, signal }) {
+      const residence = { enabled: value.enabled === true, perRoom: value.perRoom, buildings: value.buildings.map(({ code, label, active }) => ({ code, label: label.trim(), active: active !== false })) }
+      const response = await callOperation('system.config.update', { values: { [RESIDENCE_KEY]: residence } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {

@@ -7,7 +7,8 @@ export class VehicleMaintenanceContractError extends Error {
   }
 }
 
-const VEHICLE_FIELDS = ['plate', 'province', 'plateType', 'vehicleType', 'brand', 'model', 'color', 'ownerUserId', 'stickerCategory']
+// VC-ADR-095: residenceBuilding + residenceRoom = move to that room (quotaReason when it is full); residenceNone = not a resident
+const VEHICLE_FIELDS = ['plate', 'province', 'plateType', 'vehicleType', 'brand', 'model', 'color', 'ownerUserId', 'stickerCategory', 'residenceBuilding', 'residenceRoom', 'quotaReason']
 const PHOTO_SLOTS = ['FRONT', 'REAR', 'LEFT', 'RIGHT', 'FRONT_ANGLE']
 
 function id(value) {
@@ -27,6 +28,7 @@ export function createCoreVehicleMaintenanceRepository({ callOperation }) {
         const value = filled(fields?.[field])
         if (value !== undefined) payload[field] = value
       }
+      if (fields?.residenceNone === true) payload.residenceNone = true
       const response = await callOperation('vehicles.update', payload)
       if (!response.data || response.data.vehicleId !== payload.vehicleId || !Number.isSafeInteger(response.data.version)) {
         throw new VehicleMaintenanceContractError()

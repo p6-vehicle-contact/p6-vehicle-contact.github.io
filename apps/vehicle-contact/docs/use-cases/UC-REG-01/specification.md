@@ -15,6 +15,8 @@ Assisted intake may load canonical reference data with a verified session holdin
 ## 3. Successful outcome / postconditions
 Store PENDING_APPROVAL registration, claim media, increment quota once, persist idempotency response and operation journal.
 
+VC-ADR-095 (backend 0.9.141): while the system admin has the `residence` switch ON, the form asks "พักในอาคารบ้านพัก / ไม่ได้พัก"; a resident sends `residenceBuilding` + `residenceRoom` (stored on the request, checked for shape only; the building is checked at approval). A non-resident sends neither and the request is unchanged.
+
 ## 4. Failure and alternate paths
 - VC-ADR-088 bot check: a request without a session carries a one-time proof of work (`backend/core/src/lib/domain/policies/BotProof.js`, checked in `backend/core/src/use-cases/bot-check.mjs`; about a second in the browser, nothing for the person to do). Missing, reused, for another operation or more than 24 h off → `BOT_CHECK_FAILED` before anything runs or is counted (the web app tries once more with a new proof). Staff intake with a session is not checked. Tests `BC-01`…`BC-05`, `BOT-W-01`…`BOT-W-03`.
 **Public path (VC-ADR-071, no session):** refused with `CAMPAIGN_INVALID` unless the system setting `public_registration` is ON and the campaign has `public_intake`; over the per-IP limit (`perIpPerHour` / `perIpPerDay`, IP kept only as an HMAC digest in `vc_rate_limits`, TTL 2 days) → `RATE_LIMITED`, nothing written; a plate that already exists is NOT refused (no disclosure) — the request is stored with `possible_duplicate = true` for the reviewer; the submitter gets a random receipt code. Staff intake (the session) keeps every rule below.

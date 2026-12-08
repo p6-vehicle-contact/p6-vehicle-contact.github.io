@@ -11,6 +11,7 @@ import {referencesFlow, assertRegistrationAgainst, campaignRead, checkCampaign} 
 import {publicRegistrationRead, readPublicRegistration, assertPublicOpen, rateBuckets, rateReads, rateCheck, receiptCode, SOURCES}
   from '../../domain/policies/PublicRegistrationPolicy.js';
 import {needThaiPhone, phoneE164} from '../../domain/policies/PhonePolicy.js';
+import {residenceShape} from '../../domain/policies/ResidencePolicy.js';
 
 const SUBMIT = 'registrations.submit';
 const stickerRead = {kind: 'one', name: 'vc_settings', filter: {key: STICKER_SETTING_KEY}};
@@ -26,7 +27,14 @@ export function registrationBody(p) {
     plate_type: needText(p.plateType, 'PLATE_TYPE'), vehicle_type: needText(p.vehicleType, 'VEHICLE_TYPE'),
     make: needText(p.brand, 'BRAND'), model: needText(p.model, 'MODEL'), color: needText(p.color, 'COLOR'),
     organization_id: needText(p.organizationId, 'ORGANIZATION_ID'), relationship: needText(p.relationship, 'RELATIONSHIP'),
-    contactName: needText(p.contactName, 'CONTACT_NAME'), contactPhone: contactPhoneOf(p.contactPhone), sticker_category: p.stickerCategory || ''};
+    contactName: needText(p.contactName, 'CONTACT_NAME'), contactPhone: contactPhoneOf(p.contactPhone), sticker_category: p.stickerCategory || '',
+    ...residenceOf(p)};
+}
+// VC-ADR-095: building + room as asked (shape only; the reviewer checks the building against the list at approval).
+// Left out entirely for a non-resident, so such a request (and its idempotency digest) is exactly as before.
+function residenceOf(p) {
+  const r = residenceShape(p.residenceBuilding, p.residenceRoom);
+  return r ? {residence_building: r.building_code, residence_room: r.room} : {};
 }
 
 // A previous attempt may have died (GAS timeout/restart) after PREPARED but before the idempotency commit, leaving an orphan

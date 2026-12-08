@@ -17,6 +17,7 @@ import { useSessionStore } from '../stores/session.js'
 import { useOneTimeSecretGuard } from '../features/common/useOneTimeSecretGuard.js'
 import VehicleQrImage from '../features/qr-governance/components/VehicleQrImage.vue'
 import ApplicantHistoryPanel from '../features/registrations/components/ApplicantHistoryPanel.vue'
+import ResidenceReviewCard from '../features/registrations/components/ResidenceReviewCard.vue'
 import { REJECT_REASONS, rejectReasonLabel } from '../domain/review/reject-reasons.js'
 import { reviewFailureText } from '../domain/review/review-failure.js'
 
@@ -35,7 +36,12 @@ watch(() => work.selected.value?.requestId, () => {
   const declared = work.selected.value?.application?.stickerCategory || ''
   stickerChoice.value = stickerChoices.value.some((c) => c.code === declared) ? declared : ''
 }, { immediate: true })
-const canApprove = computed(() => platePhotoVerified.value && (!stickerChoices.value.length || Boolean(chosenSticker.value)))
+// VC-ADR-095: building / room (only the fields the reviewer changed) + a reason when the room is full
+const residenceInfo = computed(() => { const r = work.selected.value?.residence; return r && (r.enabled || r.asked) ? r : null })
+const residenceFields = ref({})
+const residenceCard = ref(null)
+const residenceOk = computed(() => !residenceInfo.value || !residenceCard.value || (residenceCard.value.ready && !residenceCard.value.reasonMissing))
+const canApprove = computed(() => platePhotoVerified.value && residenceOk.value && (!stickerChoices.value.length || Boolean(chosenSticker.value)))
 const copied = ref(false)
 const qrCopied = ref(false)
 const { lists } = storeToRefs(useRegistrationReferenceStore())
@@ -93,7 +99,7 @@ async function confirmDecision() {
   const pending = pendingDecision.value
   pendingDecision.value = null
   if (!pending) return
-  await work.review({ ...pending, platePhotoVerified: pending.decision === 'APPROVE' && platePhotoVerified.value, stickerCategory: pending.decision === 'APPROVE' ? stickerChoice.value : '', reason: pending.decision === 'REJECT' ? rejectReason.value : '' })
+  await work.review({ ...pending, platePhotoVerified: pending.decision === 'APPROVE' && platePhotoVerified.value, stickerCategory: pending.decision === 'APPROVE' ? stickerChoice.value : '', reason: pending.decision === 'REJECT' ? rejectReason.value : '', residence: pending.decision === 'APPROVE' ? residenceFields.value : {} })
   platePhotoVerified.value = false
   rejectReason.value = ''
 }
@@ -202,6 +208,7 @@ async function confirmDecision() {
               <p class="mt-2 flex items-center gap-2 text-sm"><span v-if="chosenSticker" class="inline-block size-4 rounded" :style="{ background: chosenSticker.hex }" aria-hidden="true"></span>
                 <span>ผู้ลงทะเบียนเลือก: <strong>{{ work.selected.value?.sticker?.label || 'ไม่ได้ระบุ' }}</strong> · ต้องกำหนดก่อนอนุมัติ</span></p>
             </div>
+            <ResidenceReviewCard v-if="residenceInfo" :key="work.selected.value.requestId" ref="residenceCard" v-model="residenceFields" :info="residenceInfo" :failure-code="work.actionPhase.value === 'error' ? work.failure.value?.code || '' : ''" :disabled="work.actionPhase.value === 'submitting'" />
             <label class="mt-3 flex min-h-11 cursor-pointer items-start gap-2 rounded-box border border-base-300 p-3"><input v-model="platePhotoVerified" class="checkbox checkbox-primary mt-0.5" type="checkbox" /><span><strong class="block">ตรวจสอบภาพป้ายทะเบียนแล้ว</strong><small class="text-base-content/80">ต้องยืนยันก่อนอนุมัติ ระบบจะสร้างยานพาหนะ ผู้ประสานงาน และ QR</small></span></label>
             <div class="sticky bottom-0 z-10 mt-3 flex flex-col-reverse gap-2 border-t border-base-300 bg-base-100 py-2 sm:static sm:flex-row sm:justify-end sm:border-0 sm:py-0"><label class="flex min-w-0 items-center gap-2 sm:mr-auto"><span class="label-text whitespace-nowrap text-sm">เหตุผลถ้าปฏิเสธ</span><select v-model="rejectReason" class="select select-bordered select-sm min-h-11 min-w-0" data-reject-reason><option value="">เลือกเหตุผล</option><option v-for="r in REJECT_REASONS" :key="r.code" :value="r.code">{{ r.label }}</option></select></label><button class="btn" type="button" :disabled="!rejectReason" @click="requestDecision('REJECT')">ปฏิเสธคำขอ</button><button class="btn btn-primary" type="button" :disabled="!canApprove" @click="requestDecision('APPROVE')">อนุมัติการลงทะเบียน</button></div>
           </template>

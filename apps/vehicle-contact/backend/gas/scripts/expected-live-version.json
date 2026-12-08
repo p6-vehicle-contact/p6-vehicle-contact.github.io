@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.140",
+  "backendVersion": "0.9.141",
   "persistenceEngine": "firestore",
   "dualWrite": false,
-  "updatedAt": "2026-12-08T00:00:00Z",
-  "note": "0.9.140 = the system admin looks up a mobile number (VC-ADR-094, owner 2026-12-08 \"ให้ systemadmin มีสิทธิ์นี้เท่านั้น\"): new read operation audit.phoneHistory {phone}, permission audit.read (SYSTEM_ADMIN only), the same answer as registrations.applicantHistory with the phone as the subject, one audit row PHONE_HISTORY_VIEWED. No table or index. 91 operations."
+  "updatedAt": "2026-12-09T00:00:00Z",
+  "note": "0.9.141 = building + room and at most N vehicles per room (VC-ADR-095 PR 1, owner 2026-12-08 \"อนุมัติ เริ่ม PR 1\"; N = 2, a full room may be approved with a reason): setting residence (switch OFF by default), optional residenceBuilding/residenceRoom on registrations.submit, registrations.review and vehicles.update (residenceNone, quotaReason), vc_vehicles building_code + room, new table vc_room_guards (one row per room, written in the same commit), audit ROOM_QUOTA_OVERRIDDEN / RESIDENCE_UPDATED. New index vc_vehicles (building_code, room, status, _seq): deploy with --indexes. 91 operations."
 }
