@@ -2,7 +2,7 @@
 // permissions come from the backend's own ROLE_PERMISSIONS so roles never drift. Data is synthetic and
 // deliberately includes long Thai names and 64-char ids to exercise the table rules.
 import { ROLE_PERMISSIONS } from '../../backend/core/src/lib/application/security/SessionService.js'
-import { BOT_PROOF_OPS } from '../../backend/core/src/lib/domain/policies/BotProof.js'
+import { refusedByBotCheck } from './mock-api-bot.js'
 import { DEFAULT_STICKER_CATEGORIES, resolveSticker, stickerInk } from '../../backend/core/src/lib/domain/policies/StickerCategoryPolicy.js'
 import { defaultLogPolicy, logPolicyList, parseLogPolicy } from '../../backend/core/src/lib/domain/policies/LogPolicy.js'
 import { DEFAULT_PHOTO_POLICY, parsePhotoPolicy } from '../../backend/core/src/lib/domain/policies/PhotoPolicy.js'
@@ -16,6 +16,7 @@ import { activityHandlers } from './mock-api-activity.js'
 import { ownerHandlers } from './mock-api-owner.js'
 import { reviewHandlers } from './mock-api-review.js'
 import { APPLICANT_WATCH_DEFAULTS, parseApplicantWatch } from '../../backend/core/src/lib/domain/policies/ApplicantWatchPolicy.js'
+import { parseCaptcha } from '../../backend/core/src/lib/domain/policies/CaptchaPolicy.js'
 import { createMaintenance, maintenanceBlocks, maintenanceHandlers } from './mock-api-maintenance.js'
 export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
@@ -41,6 +42,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   let publicRegistration = { ...PUBLIC_DEFAULTS }
   const publicRequests = []
   let applicantWatch = { ...APPLICANT_WATCH_DEFAULTS } // VC-ADR-092: the server's own rule
+  let captcha = { enabled: false } // VC-ADR-093
   let dataLifecycle = { pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30, cancelledDeleteEnabled: false }
   let uploads = 0
   const PUBLIC_REFERENCES = { mode: 'ADVISORY', version: 'ref-e2e', organizations: [{ code: 'org-1', label: 'สภ.เมืองนครราชสีมา' }],
@@ -118,7 +120,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   const owned = ownerHandlers({ page, roles, at, vehicles }) // VC-ADR-092 PR 5a
   const reviewing = reviewHandlers({ page, at }) // VC-ADR-092 PR 5b
   // system.config.get and the answer of system.config.update (the core answers update with the same view)
-  const configView = () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle, applicant_watch: applicantWatch })
+  const configView = () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle, applicant_watch: applicantWatch, captcha })
   const handlers = {
     ...owned.handlers,
     ...reviewing.handlers,
@@ -154,6 +156,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       // VC-ADR-065: the server's own rule for the days a rejected request is kept
       // VC-ADR-068: the server's own rule for the Init press limits
       if (p.values && 'lifecycle_limits' in p.values) { try { lifecycleLimits = { ...parseLimits(p.values.lifecycle_limits) } } catch { return { error: 'INVALID_REQUEST' } } }
+      if (p.values && 'captcha' in p.values) { try { captcha = parseCaptcha(p.values.captcha) } catch { return { error: 'INVALID_SETTING_VALUE' } } }
       if (p.values && 'applicant_watch' in p.values) { try { applicantWatch = parseApplicantWatch(p.values.applicant_watch) } catch { return { error: 'INVALID_SETTING_VALUE' } } }
       if (p.values && 'public_registration' in p.values) { try { publicRegistration = { ...parsePublicRegistration(p.values.public_registration) } } catch { return { error: 'INVALID_REQUEST' } } }
       if (p.values && 'sticker_print' in p.values) { try { stickerPrint = parseStickerPrint(p.values.sticker_print, [...new Set(stickerConfig.filter((c) => c.active).map((c) => c.size))]) } catch { return { error: 'INVALID_REQUEST' } } }
@@ -288,9 +291,8 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   async function handle(route) {
     const body = JSON.parse(route.request().postData() || '{}')
     const op = `${body.group}.${body.action}`
-    calls.push({ op, payload: body.payload || {}, hasSession: Boolean(body.sessionToken) })
-    // VC-ADR-088: like the core, a public bot-checked request without a proof is refused
-    const noProof = BOT_PROOF_OPS.includes(op) && !body.sessionToken && !/^\d+\.[0-9a-z]+$/.test(body.botProof || '')
+    calls.push({ op, payload: body.payload || {}, hasSession: Boolean(body.sessionToken), captchaToken: body.captchaToken || '' })
+    const noProof = refusedByBotCheck(op, body, captcha) // VC-ADR-088 / 093, like the core
     const fn = noProof ? () => ({ error: 'BOT_CHECK_FAILED' }) : maintenanceBlocks(maint, op) ? () => ({ error: 'MAINTENANCE_MODE' }) : handlers[op]
     // F12: from here on the server refuses every session (idle expiry)
     const out = state.sessionExpired && body.sessionToken ? { error: 'SESSION_IDLE_EXPIRED' } : fn ? fn(body.payload || {}, body) : { error: 'E2E_UNMOCKED' }
@@ -299,6 +301,6 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       : { ok: false, data: null, error: { code: out.error, message: 'e2e' }, requestId: body.requestId || 'e2e' }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
-  return { handle, calls, state, setPublic: (v) => { publicRegistration = { ...publicRegistration, ...v } },
+  return { handle, calls, state, setPublic: (v) => { publicRegistration = { ...publicRegistration, ...v } }, setCaptcha: (enabled) => { captcha = { enabled } }, captcha: () => captcha,
     addPending: (x) => { publicRequests.push({ requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), ...x }) }, data: { owned: owned.mine, review: reviewing.review, maint, users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
 }

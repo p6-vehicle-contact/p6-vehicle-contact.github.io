@@ -24,15 +24,20 @@ describe('BOT-W-01..03 bot proof on the public requests', () => {
     expect(sent(fetchImpl, 2)).not.toHaveProperty('botProof')
   })
 
-  it('BOT-W-02 BOT_CHECK_FAILED → one more try with a NEW proof', async () => {
+  it('BOT-W-02 BOT_CHECK_FAILED → one more try with a NEW proof and (VC-ADR-093) a CAPTCHA token; the first try asks for none', async () => {
     const fetchImpl = vi.fn()
       .mockResolvedValueOnce(reply({ ok: false, requestId: 'r', data: null, error: { code: 'BOT_CHECK_FAILED', message: 'x' } }))
       .mockResolvedValueOnce(okReply)
     let n = 0
-    const client = new CoreApiClient({ endpoint, fetchImpl, sleep: async () => {}, solveProof: async () => `1764835200.${(n++).toString(36)}` })
+    const captchaToken = vi.fn(async () => 'tok.EN_1-x')
+    const client = new CoreApiClient({ endpoint, fetchImpl, sleep: async () => {}, solveProof: async () => `1764835200.${(n++).toString(36)}`, captchaToken })
     await client.call('owners.activate', { receiptCode: 'P6-AAAA-AA', phone: '0812345678', newPassword: 'x'.repeat(12) })
     expect(fetchImpl).toHaveBeenCalledTimes(2)
     expect([sent(fetchImpl, 0).botProof, sent(fetchImpl, 1).botProof]).toEqual(['1764835200.0', '1764835200.1'])
+    expect(sent(fetchImpl, 0)).not.toHaveProperty('captchaToken')
+    expect(sent(fetchImpl, 1).captchaToken).toBe('tok.EN_1-x')
+    expect(captchaToken).toHaveBeenCalledTimes(1)
+    expect(captchaToken).toHaveBeenCalledWith('owners.activate')
   })
 
   it('BOT-W-03 the browser-side solve yields to the page while it works (it awaits the pause)', async () => {

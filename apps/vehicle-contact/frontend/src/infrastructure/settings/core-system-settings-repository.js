@@ -9,6 +9,7 @@ import { LIFECYCLE_LIMITS_KEY, toLifecycleLimits } from '../../domain/settings/l
 import { STICKER_PRINT_KEY, stickerPrintPayload, toStickerPrint } from '../../domain/qr/sticker-print.js'
 import { PUBLIC_REGISTRATION_KEY, toPublicRegistration } from '../../domain/settings/public-registration.js'
 import { APPLICANT_WATCH_KEY, WATCH_DEFAULTS, toApplicantWatch } from '../../domain/settings/applicant-watch.js'
+import { CAPTCHA_KEY, toCaptcha } from '../../domain/settings/captcha.js'
 
 const MAX_RESET_CALLS = 60 // 60 x ~35 s of deleting: far beyond any DEV data set
 export class SystemSettingsContractError extends Error {
@@ -54,6 +55,8 @@ function mapSettings(value) {
     nightlyRun: toNightlyRun(value.nightlyRun),
     // VC-ADR-092: the approval warning thresholds (backend >= 0.9.138; null before that → the card is hidden)
     applicantWatch: toApplicantWatch(value[APPLICANT_WATCH_KEY]),
+    // VC-ADR-093: the CAPTCHA switch (backend >= 0.9.139; null before that → the card is hidden)
+    captcha: toCaptcha(value[CAPTCHA_KEY]),
   })
 }
 
@@ -124,6 +127,10 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     async updateApplicantWatch({ value, signal }) {
       const thresholds = Object.fromEntries(Object.keys(WATCH_DEFAULTS).map((k) => [k, value[k]]))
       const response = await callOperation('system.config.update', { values: { [APPLICANT_WATCH_KEY]: thresholds } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updateCaptcha({ value, signal }) {
+      const response = await callOperation('system.config.update', { values: { [CAPTCHA_KEY]: { enabled: value.enabled === true } } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {

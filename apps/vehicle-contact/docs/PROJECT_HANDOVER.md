@@ -130,6 +130,15 @@ The AI never sees the password. Workflow **P6 Vehicle Contact admin tools (manua
    The admin must change the password at the next sign-in; all its sessions are revoked; an audit row is written.
 4. Owner deletes the secret right after. A failed APPLY leaves `RECOVERY_REQUIRED` for that run label: investigate, then use a new label.
 
+## 5c. CAPTCHA (Cloudflare Turnstile, VC-ADR-093) — what a maintainer needs
+- **What it is:** a second bot check on the 3 public requests (submit / status / activate), on top of the proof of work. Staff who are signed in never see it. Free plan.
+- **On / off:** settings page → tab ทั่วไป → card "แคปชาหน้าสาธารณะ" (system admin; audited CAPTCHA_UPDATED). OFF by default. If the public pages start refusing everyone, switch it OFF: that fixes it within 10 s.
+- **Site key** (public): `frontend/src/infrastructure/captcha/turnstile.js`. Change = edit + merge (Pages rebuilds).
+- **Secret key** (never in the repo, never in chat): Secret Manager `p6vc-turnstile-secret`. Store / replace it with `bash apps/vehicle-contact/ops/turnstile-secret-setup.sh` in Cloud Shell (hidden input), then redeploy the backend (the deploy mounts it only if it exists; its log says `Turnstile secret mounted: yes/no`). Switch ON only after that.
+- **Cloudflare dashboard:** Turnstile → widget `P6 Vehicle Contact`, hostname `p6-vehicle-contact.github.io`, mode Managed. A new site address must be added there AND to `P6VC_ALLOWED_ORIGINS`.
+- **How it works (for a fix):** the web app sends a public request as before; only if the core answers BOT_CHECK_FAILED it gets a Turnstile token and tries once more (`core-api-client.js`). So with the switch OFF nothing loads from Cloudflare. The core checks the token with Cloudflare (`backend/core/src/adapters/outbound/gateways/turnstile.mjs`, rule in `CaptchaPolicy.js`).
+- **Live suite:** scripts cannot solve a CAPTCHA, so run the live suite with the switch OFF.
+
 ## 6. Next actions
 
 Plan approved 2026-11-28 (VC-ADR-056), in this order — status on [KANBAN_BOARD.md](KANBAN_BOARD.md):

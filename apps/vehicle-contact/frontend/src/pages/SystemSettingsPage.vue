@@ -17,6 +17,7 @@ import SystemLifecyclePanel from '../features/settings/components/SystemLifecycl
 import BackupReviewPanel from '../features/settings/components/BackupReviewPanel.vue'
 import LifecycleLimitsSettings from '../features/settings/components/LifecycleLimitsSettings.vue'
 import ApplicantWatchSettings from '../features/settings/components/ApplicantWatchSettings.vue'
+import CaptchaSettings from '../features/settings/components/CaptchaSettings.vue'
 import StickerPrintSettings from '../features/settings/components/StickerPrintSettings.vue'
 import PublicRegistrationSettings from '../features/settings/components/PublicRegistrationSettings.vue'
 import MaintenanceSettings from '../features/settings/components/MaintenanceSettings.vue'
@@ -83,6 +84,8 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
       <SystemSettingsForm :settings="systemSettings.settings.value" :can-manage="systemSettings.canManage.value" :busy="systemSettings.savePhase.value === 'submitting'" @save="systemSettings.save" />
       <PublicRegistrationSettings v-if="systemSettings.settings.value?.publicRegistration" class="mt-6" :value="systemSettings.settings.value.publicRegistration"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.publicPhase.value" :failure-code="systemSettings.publicFailure.value?.code || ''" @save="systemSettings.savePublicRegistration" />
+      <CaptchaSettings v-if="systemSettings.settings.value?.captcha" class="mt-6" :value="systemSettings.settings.value.captcha"
+        :can-manage="systemSettings.canManage.value" :phase="systemSettings.captchaPhase.value" :failure-code="systemSettings.captchaFailure.value?.code || ''" @save="systemSettings.saveCaptcha" />
       <ApplicantWatchSettings v-if="systemSettings.settings.value?.applicantWatch" class="mt-6" :value="systemSettings.settings.value.applicantWatch"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.watchPhase.value" :failure-code="systemSettings.watchFailure.value?.code || ''" @save="systemSettings.saveApplicantWatch" />
       <MaintenanceSettings v-if="isSystemAdmin" class="mt-6" />
