@@ -5,6 +5,7 @@
 // Every refusal is the one code BOT_CHECK_FAILED (the web app solves a new proof and sends again once).
 import {BOT_PROOF_OPS, checkBotProof} from '../lib/domain/policies/BotProof.js';
 import {RATE_TABLE} from '../lib/domain/policies/PublicRegistrationPolicy.js';
+import {CAPTCHA_TOKEN, captchaActionOf} from '../lib/domain/policies/CaptchaPolicy.js';
 
 const OPS = new Set(BOT_PROOF_OPS);
 export const needsBotCheck = (op, staffIntake) => OPS.has(op) && !staffIntake;
@@ -18,4 +19,18 @@ export async function botCheckGate({store, op, proof, now, sha256}) {
     if (e && e.message === 'DUPLICATE_KEY') throw new Error('BOT_CHECK_FAILED'); // used before
     throw e;
   }
+}
+
+// VC-ADR-093: the CAPTCHA (Turnstile), after the proof of work, on the same public calls — only while the system admin has
+// switched it ON (setting 'captcha'). The token must be confirmed by Cloudflare for this site (hostnames = the web app's) and
+// this operation (action). Every refusal = BOT_CHECK_FAILED; a refusal that is not the visitor's fault (no secret configured,
+// Cloudflare unreachable) is also logged as a code, so an outage can be seen (and the admin can switch it off).
+export async function captchaGate({op, token, setting, verifier, hostnames, log = () => {}}) {
+  if (!setting || setting.enabled !== true) return;
+  if (typeof token !== 'string' || !CAPTCHA_TOKEN.test(token)) throw new Error('BOT_CHECK_FAILED');
+  if (!verifier) { log({event: 'captcha-refused', op, cause: 'CAPTCHA_NOT_CONFIGURED'}); throw new Error('BOT_CHECK_FAILED'); }
+  let answer;
+  try { answer = await verifier.verify(token); }
+  catch (e) { log({event: 'captcha-refused', op, cause: String((e && e.code) || 'CAPTCHA_UNAVAILABLE')}); throw new Error('BOT_CHECK_FAILED'); }
+  if (!answer || answer.success !== true || !hostnames.includes(answer.hostname) || answer.action !== captchaActionOf(op)) throw new Error('BOT_CHECK_FAILED');
 }

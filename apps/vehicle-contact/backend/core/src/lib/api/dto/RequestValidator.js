@@ -6,4 +6,5 @@ export function validateApiRequest(req) {
  if(req.payload!==undefined&&(!req.payload||typeof req.payload!=='object'||Array.isArray(req.payload)))throw new Error('BAD_REQUEST');
  if(req.sessionToken!==undefined&&(typeof req.sessionToken!=='string'||req.sessionToken.length>128))throw new Error('BAD_REQUEST');
  if(req.botProof!==undefined&&(typeof req.botProof!=='string'||req.botProof.length>40))throw new Error('BAD_REQUEST'); // VC-ADR-088
+ if(req.captchaToken!==undefined&&(typeof req.captchaToken!=='string'||req.captchaToken.length>2048))throw new Error('BAD_REQUEST'); // VC-ADR-093
 }

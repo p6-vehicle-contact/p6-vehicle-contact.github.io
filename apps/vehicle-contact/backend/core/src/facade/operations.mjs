@@ -31,7 +31,8 @@ import {LOG_SETTING_KEY, defaultLogPolicy, readLogPolicy} from '../lib/domain/po
 import {withPrintState} from '../use-cases/print-state.mjs';
 import {withPlateParts} from '../use-cases/plate-parts.mjs';
 import {withPhoneNumbers} from '../use-cases/phone-number.mjs';
-import {needsBotCheck, botCheckGate} from '../use-cases/bot-check.mjs';
+import {needsBotCheck, botCheckGate, captchaGate} from '../use-cases/bot-check.mjs';
+import {CAPTCHA_KEY, CAPTCHA_DEFAULTS, readCaptcha} from '../lib/domain/policies/CaptchaPolicy.js';
 import {vehiclesLookup} from '../use-cases/vehicle-search.mjs';
 import {vehiclesList, qrMarkPrinted} from '../use-cases/vehicle-list.mjs';
 import {configGet, configUpdate} from '../use-cases/settings.mjs';
@@ -215,6 +216,7 @@ export const causeOf = e => {
 };
 export function createCoreFacade({store, media = null, passwords = null, google = null, resetEnabled = false, deriveSecret = null, retentionExecuteEnabled = false, health = true,
   dataOwnerUserId = '', lifecycleRunner = null, reports = null, clientIp = () => '', // VC-ADR-071: the HTTP entry passes the request's client IP
+  captcha = null, captchaHostnames = ['p6-vehicle-contact.github.io'], // VC-ADR-093: the Turnstile verifier (null = no secret) + the web app's hosts
   memo = createMemo(), now = () => new Date().toISOString(), sha256 = sha256Hex, id = randomId, flows = FLOWS, useCases = USE_CASES,
   errorLog = entry => console.log(JSON.stringify(entry))}) {
   const overlap = Object.keys(useCases).filter(op => Object.prototype.hasOwnProperty.call(flows, op));
@@ -242,6 +244,12 @@ export function createCoreFacade({store, media = null, passwords = null, google 
     try { maint.value = await readWindow(s); } catch { /* keep the last window */ }
     maint.at = Date.now();
   }
+  // VC-ADR-093: the CAPTCHA switch, re-read at most every 10 s per instance (a settings update refreshes its own instance at once)
+  const cap = {value: CAPTCHA_DEFAULTS, at: -Infinity};
+  async function captchaSetting(s) {
+    if (Date.now() - cap.at >= MAINTENANCE_MEMO_MS) { try { cap.value = readCaptcha(await s.one('vc_settings', {key: CAPTCHA_KEY})); } catch { /* keep the last */ } cap.at = Date.now(); }
+    return cap.value;
+  }
   const maintenanceActive = () => maintenanceState(maint.value, Date.parse(now())).state === 'ACTIVE';
   return Object.freeze({
     operations: Object.freeze([...Object.keys(flows), ...Object.keys(useCases), ...(health ? [HEALTH_OP] : [])]),
@@ -262,7 +270,10 @@ export function createCoreFacade({store, media = null, passwords = null, google 
         // VC-ADR-071: a registration-intake op with a session = staff intake (vehicle.registration.approve); without = the public path
         const staffIntake = OPTIONAL_SESSION_OPS.has(op) && typeof request.sessionToken === 'string' && request.sessionToken !== '';
         // VC-ADR-088: a public request carries a one-time proof of work (bot-check.mjs); only staff intake skips it — its session IS checked
-        if (needsBotCheck(op, staffIntake)) await botCheckGate({store: s, op, proof: request.botProof, now, sha256});
+        if (needsBotCheck(op, staffIntake)) {
+          await botCheckGate({store: s, op, proof: request.botProof, now, sha256});
+          await captchaGate({op, token: request.captchaToken, setting: await captchaSetting(raw), verifier: captcha, hostnames: captchaHostnames, log: errorLog});
+        }
         const principal = PUBLIC_OPERATIONS.includes(op) && !staffIntake ? null
           : staffIntake ? await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: 'vehicle.registration.approve', ...authOptionsFor(op)}, {sha256, now}), {store: s})
           : await runFlowAsync(sessionAuthorizeFlow({token: request.sessionToken, permission: OPERATION_PERMISSIONS[op], ...authOptionsFor(op)}, {sha256, now}), {store: s});
@@ -272,7 +283,7 @@ export function createCoreFacade({store, media = null, passwords = null, google 
         const media = MEDIA_OPERATIONS.has(op) && (op !== 'system.reset.execute' || resetEnabled) ? mediaOf() : null;
         const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs, backupStage: DISK_STAGE,
             passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, reports, refreshLogPolicy: () => { policy.at = -Infinity; },
-            refreshMaintenance: () => { maint.at = -Infinity; },
+            refreshMaintenance: () => { maint.at = -Infinity; }, refreshCaptcha: () => { cap.at = -Infinity; },
             ipDigest: IP_LIMITED_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''})
           : await runFlowAsync(flows[op](payload, principal, {now, id, sha256, ipDigest: OPTIONAL_SESSION_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : '',
             loginAllowed: roles => !maintenanceActive() || exempt(roles)}), {store: s, passwords, google, memo, media});

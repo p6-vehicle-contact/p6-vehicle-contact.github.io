@@ -7,7 +7,7 @@
 //           entry; the planned writes go out in ONE batch (all or nothing); this instance's log-policy memo is refreshed;
 //           the answer is a fresh get (round 2)
 // Unlike the legacy view, log_policy is read from the row itself, not from the one-minute memo (never older).
-import {createSettingsOperations, lifecycleLimitsSettings, numericSettings, photoPolicySettings, rejectedRetentionSettings, stickerPrintSettings, publicRegistrationSettings, dataLifecycleSettings, vehicleSearchSettings, applicantWatchSettings} from '../lib/application/settings/SettingsRegistry.js';
+import {createSettingsOperations, lifecycleLimitsSettings, numericSettings, photoPolicySettings, rejectedRetentionSettings, stickerPrintSettings, publicRegistrationSettings, dataLifecycleSettings, vehicleSearchSettings, applicantWatchSettings, captchaSettings} from '../lib/application/settings/SettingsRegistry.js';
 import {LIMITS_KEY} from '../lib/domain/policies/LifecyclePolicy.js';
 import {stickerSettings} from '../lib/application/use-cases/StickerCategoryOperations.js';
 import {logPolicySettings} from '../lib/application/use-cases/LogPolicyOperations.js';
@@ -69,7 +69,7 @@ async function readRound(store, logs) {
 function registryOver(snapshot, counts, {now, id, refreshLogPolicy}) {
   const policy = () => { const row = snapshot.one(SETTINGS, {key: LOG_SETTING_KEY}); return readLogPolicy(row && row.value); };
   return createSettingsOperations({store: snapshot, security: {now, secretToken: id}, entries: [numericSettings(), stickerSettings(),
-    logPolicySettings({policy, manager: {counts: () => counts}, memo: {clear: () => refreshLogPolicy && refreshLogPolicy()}}), photoPolicySettings(), rejectedRetentionSettings(), lifecycleLimitsSettings(), stickerPrintSettings(), publicRegistrationSettings(), dataLifecycleSettings(), vehicleSearchSettings(), applicantWatchSettings()]});
+    logPolicySettings({policy, manager: {counts: () => counts}, memo: {clear: () => refreshLogPolicy && refreshLogPolicy()}}), photoPolicySettings(), rejectedRetentionSettings(), lifecycleLimitsSettings(), stickerPrintSettings(), publicRegistrationSettings(), dataLifecycleSettings(), vehicleSearchSettings(), applicantWatchSettings(), captchaSettings()]});
 }
 
 export async function configGet(_p, _principal, ctx) {
@@ -96,5 +96,6 @@ export async function configUpdate(p, principal, ctx) {
   if (Object.prototype.hasOwnProperty.call(values, REJECTED_DAYS_KEY) && values[REJECTED_DAYS_KEY] !== daysBefore)
     await recomputeRejectedExpiry(ctx.store, values[REJECTED_DAYS_KEY]);
   if (ctx.refreshLogPolicy) ctx.refreshLogPolicy(); // this instance writes logs by the new policy from the next request
+  if (ctx.refreshCaptcha) ctx.refreshCaptcha(); // VC-ADR-093: this instance applies the CAPTCHA switch from the next request
   return configGet(p, principal, ctx);
 }
