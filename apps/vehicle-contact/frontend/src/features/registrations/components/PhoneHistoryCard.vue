@@ -21,7 +21,7 @@ function search() { phone.value = typed.value.trim() }
       <form class="grid gap-3 sm:grid-cols-[1fr_auto]" @submit.prevent="search">
         <label class="field-stack"><span class="label-text font-semibold">เบอร์มือถือ</span>
           <input v-model="typed" class="input input-bordered w-full" type="tel" inputmode="tel" maxlength="20" placeholder="08x-xxx-xxxx" autocomplete="off" data-phone-history-input /></label>
-        <button class="btn btn-primary self-end" type="submit" :disabled="!typed.trim()" data-phone-history-search>ค้นหา</button>
+        <button class="btn btn-primary self-end" type="submit" :disabled="!typed.trim()" data-phone-history-search>ค้นด้วยเบอร์</button>
       </form>
       <ApplicantHistoryPanel v-if="phone" :key="phone" :phone="phone" :permissions="permissions" />
     </div>
