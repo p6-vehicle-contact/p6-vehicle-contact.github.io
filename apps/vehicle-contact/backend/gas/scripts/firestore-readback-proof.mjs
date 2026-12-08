@@ -119,12 +119,13 @@ await check('RB-07.QR_HISTORY', async () => {
   assert.ok(vehicleId, 'no vehicle from RB-01');
   const rows = (await db.collection('vc_qr_tokens').where('vehicle_id', '==', vehicleId).get()).docs.map(d => d.data())
     .sort((a, b) => String(a.issued_at).localeCompare(String(b.issued_at)));
-  assert.equal(rows.length, 3, 'expected 3 QR rows, got ' + rows.length);
-  assert.deepEqual(rows.map(r => r.reason), ['REGISTRATION_APPROVED', 'NEW', 'DAMAGED']);
-  assert.deepEqual(rows.map(r => r.revoke_reason), ['STOLEN', 'DAMAGED', 'VEHICLE_CANCELLED']);
+  assert.equal(rows.length, 4, 'expected 4 QR rows, got ' + rows.length); // + the approved sticker request (VC-ADR-092)
+  assert.deepEqual(rows.map(r => r.reason), ['REGISTRATION_APPROVED', 'NEW', 'DAMAGED', 'LOST']);
+  assert.deepEqual(rows.map(r => r.revoke_reason), ['STOLEN', 'DAMAGED', 'LOST', 'VEHICLE_CANCELLED']);
   assert.ok(rows.every(r => r.status === 'REVOKED' && r.revoked_by && r.revoked_at), 'every row revoked with who/when');
   assert.equal(rows[2].replaces_qr_id, rows[1].qr_id, 'replacement chain');
-  return 'rows=3 reasons=' + rows.map(r => r.reason + '>' + r.revoke_reason).join(',');
+  assert.equal(rows[3].replaces_qr_id, rows[2].qr_id, 'sticker chain');
+  return 'rows=4 reasons=' + rows.map(r => r.reason + '>' + r.revoke_reason).join(',');
 });
 
 await check('RB-06.NO_NEW_DIVERGENCE', async () => {

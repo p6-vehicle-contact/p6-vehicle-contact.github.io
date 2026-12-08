@@ -58,3 +58,8 @@ export async function applicantHistoryChecks({test, request, denied, state}) {
     if (!d || d.subject.kind !== 'REGISTRATION' || !Array.isArray(d.badges) || !d.requests.some(r => r.requestId === requestId)) throw new Error('APPLICANT_HISTORY_SHAPE');
   });
 }
+
+// the four refusal groups above, in the order the runner calls them after the staff cancel
+export async function ownerAfterCancelChecks(ctx) {
+  await ownerRetireChecks(ctx); await ownerStickerChecks(ctx); await activationCodeChecks(ctx); await applicantHistoryChecks(ctx);
+}
