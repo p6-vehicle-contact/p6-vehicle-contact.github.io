@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { vehicleMaintenanceRepositoryKey } from '../application/vehicles/vehicle-maintenance-port.js'
 import { vehicleDetailRepositoryKey } from '../application/vehicles/vehicle-detail-port.js'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
+import ActivationCodeIssuer from '../features/vehicle-maintenance/components/ActivationCodeIssuer.vue'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import { useVehicleMaintenance } from '../features/vehicle-maintenance/useVehicleMaintenance.js'
@@ -35,7 +36,9 @@ const photoFiles = ref({})
 const confirmingCancel = ref(false)
 // R7 (owner: "ใช้ tabs"): one task at a time instead of four long sections.
 const mTab = ref('vehicle')
-const mTabs = [['vehicle', 'ข้อมูลรถ'], ['contact', 'ผู้ประสานงาน'], ['photos', 'รูปประกอบ'], ['cancel', 'ยกเลิกรถ']]
+// VC-ADR-092 PR 5c: the activation-code tab only for a session that may issue one (vehicle.change.approve)
+const canIssueCode = computed(() => (permissions.value || []).includes('vehicle.change.approve'))
+const mTabs = computed(() => [['vehicle', 'ข้อมูลรถ'], ['contact', 'ผู้ประสานงาน'], ['photos', 'รูปประกอบ'], ...(canIssueCode.value ? [['code', 'รหัสเปิดใช้']] : []), ['cancel', 'ยกเลิกรถ']])
 // P1.4 (E2E 2026-11-24): codes were edited as free text and a save showed no confirmation.
 const { lists } = storeToRefs(useRegistrationReferenceStore())
 const listFor = (key) => (key === 'provinces' ? PROVINCES : (lists.value?.[key] || []))
@@ -168,6 +171,11 @@ async function confirmCancel() {
               <p v-if="replacedSlot === slot && work.actionPhase.value === 'success'" class="mt-1 text-sm font-medium text-success" role="status" data-photo-replaced>✓ แทนที่รูปแล้ว</p>
             </li>
           </ul>
+        </fieldset>
+
+        <fieldset v-if="canIssueCode" v-show="mTab === 'code'" id="mp-code" role="tabpanel" aria-labelledby="mt-code" class="fieldset rounded-box border border-base-300 bg-base-100 p-5">
+          <legend class="fieldset-legend text-lg font-semibold">รหัสเปิดใช้บัญชีเจ้าของรถ</legend>
+          <ActivationCodeIssuer :vehicle-id="work.vehicleId.value" :plate="work.vehicle.value.plate" :active="!work.cancelled.value && work.vehicle.value.status === 'ACTIVE'" />
         </fieldset>
 
         <fieldset v-show="mTab === 'cancel'" id="mp-cancel" role="tabpanel" aria-labelledby="mt-cancel" class="fieldset rounded-box border border-error/40 bg-base-100 p-5">

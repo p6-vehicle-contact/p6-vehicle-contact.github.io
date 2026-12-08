@@ -4,7 +4,10 @@ const RETIRE = ['SOLD', 'NOT_USED', 'STOLEN', 'MOVED', 'OTHER']
 const STICKER = ['LOST', 'DAMAGED', 'STOLEN', 'OTHER']
 const noteBad = (reason, note) => (note !== undefined && (typeof note !== 'string' || note.length > 200 || /^[=+@]/.test(note.trim()))) || (reason === 'OTHER' && !String(note || '').trim())
 
-export function ownerHandlers({ page, roles, at }) {
+// VC-ADR-092 PR 5c: owners.activate takes the receipt P6-7K3Q-AP or the last code issued (one use); the phone 0812345678
+export function ownerHandlers({ page, roles, at, vehicles = [] }) {
+  let code = ''
+  const staff = () => roles.some((r) => ['REGISTRATION_ADMIN', 'SYSTEM_ADMIN'].includes(r))
   const isOwner = () => roles.includes('OWNER')
   const mine = [
     { vehicleId: 'ov1', plate: 'กท5521', province: '30', status: 'ACTIVE', vehicleType: 'RY01', brand: 'TOYOTA', model: 'Vios', color: 'WHITE', colorLabel: 'ขาว', version: 2, qrActive: true },
@@ -15,6 +18,19 @@ export function ownerHandlers({ page, roles, at }) {
   const guard = (fn) => (p) => (isOwner() ? fn(p) : { error: 'FORBIDDEN' })
   const view = ({ qrActive, ...v }) => v
   const handlers = {
+    'owners.activate': (p) => {
+      const byCode = Boolean(code) && p.receiptCode === code
+      if (!(p.receiptCode === 'P6-7K3Q-AP' || byCode) || p.phone !== '0812345678' || !(p.newPassword.length >= 12)) return { error: 'ACTIVATION_NOT_MATCHED' }
+      if (byCode) code = ''
+      return { username: '0812345678', created: true, linked: true }
+    },
+    'owners.issueActivationCode': (p) => {
+      if (!staff()) return { error: 'FORBIDDEN' }
+      const v = vehicles.find((x) => x.vehicleId === p.vehicleId)
+      if (!v || v.status !== 'ACTIVE') return { error: 'VEHICLE_NOT_ACTIVE' }
+      code = code === 'K7M2-P9QX' ? 'H3RT-W8ZD' : 'K7M2-P9QX' // a new code replaces the old one
+      return { vehicleId: v.vehicleId, code, expiresAt: at(24 * 60) }
+    },
     'vehicles.listMine': guard((p) => page(mine.filter((v) => v.status === 'ACTIVE').map(view), p)),
     'changes.listMine': guard((p) => page([...changes].reverse(), p)),
     'changes.submit': guard((p) => {

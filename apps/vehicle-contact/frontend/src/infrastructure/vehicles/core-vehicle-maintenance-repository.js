@@ -56,6 +56,16 @@ export function createCoreVehicleMaintenanceRepository({ callOperation }) {
       }
       return { vehicleId: response.data.vehicleId, slot: response.data.slot, replaced: true, responseRequestId: response.requestId }
     },
+    // VC-ADR-092 PR 5c: a one-time activation code for an owner who remembers nothing (shown once; only its digest is kept)
+    async issueActivationCode({ vehicleId }) {
+      const vehicle = id(vehicleId)
+      const response = await callOperation('owners.issueActivationCode', { vehicleId: vehicle })
+      const d = response.data
+      if (!d || d.vehicleId !== vehicle || typeof d.code !== 'string' || !/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/.test(d.code) || typeof d.expiresAt !== 'string') {
+        throw new VehicleMaintenanceContractError()
+      }
+      return { vehicleId: vehicle, code: d.code, expiresAt: d.expiresAt, responseRequestId: response.requestId }
+    },
     async cancelVehicle({ vehicleId }) {
       const vehicle = id(vehicleId)
       const response = await callOperation('vehicles.cancel', { vehicleId: vehicle })
