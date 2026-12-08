@@ -3,9 +3,11 @@ import { computed, inject, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { publicRegistrationRepositoryKey } from '../application/registrations/registration-intake-port.js'
 import { formatThaiPhone, storedPhone } from '../domain/reference/vehicle-presentation.js'
+import { activationKeyOf } from '../domain/identity/activation-key.js'
 
 // VC-ADR-086 PR 2 (UC-OWNER-02): the vehicle owner opens his own account, or sets a new password, with no system admin —
 // the receipt of an APPROVED request + the contact phone given in it + a password he chooses. Username = the phone.
+// VC-ADR-092 PR 5c: or, instead of the receipt, a one-time code the unit gave him after an ID check (UC-OWNER-05).
 // Every miss reads the same (the server gives no hint which part was wrong); the message says what to do next.
 const repository = inject(publicRegistrationRepositoryKey)
 const route = useRoute()
@@ -17,18 +19,18 @@ const showPassword = ref(false)
 const phase = ref('idle') // idle | sending | done | error
 const result = ref(null)
 const failure = ref('')
-const RECEIPT = /^P6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$/
 const phoneDigits = computed(() => storedPhone(phone.value)) // any typed form → 0812345678 (the account username; every backend version takes it)
-const receiptOk = computed(() => RECEIPT.test(receipt.value.trim().toUpperCase()))
+const key = computed(() => activationKeyOf(receipt.value))
+const receiptOk = computed(() => Boolean(key.value))
 const phoneOk = computed(() => Boolean(phoneDigits.value))
 const lengthOk = computed(() => password.value.length >= 12 && password.value.length <= 128)
 const sameOk = computed(() => password.value === confirm.value)
 const valid = computed(() => receiptOk.value && phoneOk.value && lengthOk.value && sameOk.value)
 const ERROR_TEXT = Object.freeze({
-  ACTIVATION_NOT_MATCHED: 'ข้อมูลไม่ตรง หรือคำขอยังไม่อนุมัติ — ตรวจเลขรับคำขอและเบอร์โทร (ต้องเป็นเบอร์ผู้ติดต่อหลักที่กรอกในคำขอ) ตรวจสถานะคำขอก่อน หรือติดต่อหน่วยงานที่ลงทะเบียน',
+  ACTIVATION_NOT_MATCHED: 'ข้อมูลไม่ตรง หรือคำขอยังไม่อนุมัติ — ตรวจเลขรับคำขอ (หรือรหัสเปิดใช้จากหน่วย ซึ่งใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง) และเบอร์โทร (ต้องเป็นเบอร์ผู้ติดต่อหลักของรถ) ตรวจสถานะคำขอก่อน หรือติดต่อหน่วยงานที่ลงทะเบียน',
   RATE_LIMITED: 'ลองหลายครั้งเกินไป กรุณารอ 1 ชั่วโมงแล้วลองใหม่',
   INVALID_PASSWORD: 'รหัสผ่านต้องยาว 12–128 ตัวอักษร',
-  INVALID_REQUEST: 'รูปแบบเลขรับคำขอหรือเบอร์โทรไม่ถูกต้อง',
+  INVALID_REQUEST: 'รูปแบบเลขรับคำขอ / รหัสเปิดใช้ หรือเบอร์โทรไม่ถูกต้อง',
   BUSY: 'ระบบกำลังทำรายการของเบอร์นี้อยู่ กรุณาลองใหม่อีกครั้ง',
 })
 // the username = the phone in the stored form (0812345678); shown 08-1234-5678 (PhonePolicy, one rule with the core)
@@ -36,7 +38,7 @@ async function activate() {
   if (!valid.value || phase.value === 'sending') return
   phase.value = 'sending'; failure.value = ''; result.value = null
   try {
-    result.value = await repository.activateOwner({ receiptCode: receipt.value.trim().toUpperCase(), phone: phoneDigits.value, newPassword: password.value })
+    result.value = await repository.activateOwner({ receiptCode: key.value.value, phone: phoneDigits.value, newPassword: password.value })
     password.value = ''; confirm.value = ''; phase.value = 'done'
   } catch (error) { failure.value = ERROR_TEXT[error?.code] || `ทำรายการไม่สำเร็จ (${error?.code || 'ERROR'})`; phase.value = 'error' }
 }
@@ -56,8 +58,10 @@ async function activate() {
         <p class="text-sm font-semibold text-base-content/80">ตำรวจภูธรภาค 6</p>
         <h1 id="activate-title" class="card-title text-2xl">เปิดใช้บัญชีเจ้าของรถ / ลืมรหัสผ่าน</h1>
         <p class="text-sm leading-6 text-base-content/80">ใช้ได้เมื่อคำขอลงทะเบียนได้รับอนุมัติแล้ว ชื่อผู้ใช้คือเบอร์มือถือ ถ้าลืมรหัสผ่าน กรอกแบบเดียวกันเพื่อตั้งรหัสใหม่</p>
-        <label class="field-stack"><span class="label-text font-semibold">เลขรับคำขอ</span>
-          <input v-model="receipt" class="input input-bordered w-full font-mono uppercase" maxlength="10" placeholder="P6-XXXX-XX" autocomplete="off" required data-activate-receipt /></label>
+        <label class="field-stack"><span class="label-text font-semibold">เลขรับคำขอ หรือ รหัสเปิดใช้จากหน่วย</span>
+          <input v-model="receipt" class="input input-bordered w-full font-mono uppercase" maxlength="12" placeholder="P6-XXXX-XX หรือ XXXX-XXXX" autocomplete="off" required data-activate-receipt />
+          <small class="text-base-content/80">จำเลขรับคำขอไม่ได้: ไปที่หน่วยที่ลงทะเบียนพร้อมบัตรประชาชน เพื่อขอรหัสเปิดใช้ (ใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง)</small>
+          <small v-if="receipt && !receiptOk" class="text-error">รูปแบบไม่ถูกต้อง</small></label>
         <label class="field-stack"><span class="label-text font-semibold">เบอร์มือถือผู้ติดต่อหลัก (ที่กรอกในคำขอ)</span>
           <input v-model="phone" class="input input-bordered w-full" type="tel" inputmode="tel" maxlength="16" placeholder="08-xxxx-xxxx" autocomplete="tel" required data-activate-phone />
           <small v-if="phone && !phoneOk" class="text-error">เบอร์โทรไม่ถูกต้อง</small></label>
@@ -72,7 +76,7 @@ async function activate() {
           <small v-if="confirm && !sameOk" class="text-error">รหัสผ่านทั้งสองช่องไม่ตรงกัน</small></label>
         <button class="btn btn-primary min-h-11" type="submit" :disabled="!valid || phase === 'sending'" data-activate-submit><span v-if="phase === 'sending'" class="loading loading-spinner loading-sm"></span>เปิดใช้บัญชี</button>
         <div v-if="phase === 'error'" class="alert alert-error" role="alert" data-activate-error><span>{{ failure }}</span></div>
-        <p class="text-sm"><RouterLink class="link link-primary" :to="{ name: 'registration-status', query: receiptOk ? { r: receipt.trim().toUpperCase() } : {} }">ตรวจสถานะคำขอ</RouterLink> · <RouterLink class="link link-primary" :to="{ name: 'sign-in' }">เข้าสู่ระบบ</RouterLink></p>
+        <p class="text-sm"><RouterLink class="link link-primary" :to="{ name: 'registration-status', query: key?.kind === 'RECEIPT' ? { r: key.value } : {} }">ตรวจสถานะคำขอ</RouterLink> · <RouterLink class="link link-primary" :to="{ name: 'sign-in' }">เข้าสู่ระบบ</RouterLink></p>
       </form>
     </section>
   </main>

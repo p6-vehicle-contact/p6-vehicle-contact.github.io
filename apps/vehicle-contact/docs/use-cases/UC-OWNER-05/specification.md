@@ -7,7 +7,7 @@
 - API operation: `owners.issueActivationCode` (session, permission `vehicle.change.approve` = REGISTRATION_ADMIN / SYSTEM_ADMIN; API v1 JSON envelope: POST to p6vc-core `/api/frontend`; core only). The code is used by the existing public `owners.activate` (its `receiptCode` field takes a receipt or a code).
 - Implementation: `backend/core/src/use-cases/activation-code.mjs` (issue, code shape, digest); the code path in `backend/core/src/use-cases/owner-activate.mjs`.
 - Diagram source: [sequence.mmd](sequence.mmd).
-- Web: the "ออกรหัสเปิดใช้ใหม่" button and the activation page field come in VC-ADR-092 PR 5 (FE).
+- Web (VC-ADR-092 PR 5c, FE 0.9.86): vehicle maintenance → tab "รหัสเปิดใช้" (registration admin): ID-check box, confirm, the code shown once and cleared when closed; the activation page field "เลขรับคำขอ หรือ รหัสเปิดใช้จากหน่วย" (`frontend/src/features/vehicle-maintenance/components/ActivationCodeIssuer.vue`, `frontend/src/domain/identity/activation-key.js`; tests `tests/activation-code.test.js`, `e2e/activation-code.e2e.js` ACT-E2E-01..02).
 
 ## 2. Preconditions
 Issue: a signed-in registration admin; the vehicle is ACTIVE; the admin checked the owner's ID card and, if the phone changed, set the new phone first (`contacts.update`). Use: the code is unexpired and unused; the phone is the vehicle's ACTIVE primary contact; a new password of 12–128 characters.

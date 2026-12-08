@@ -115,7 +115,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     } : {}),
   })
 
-  const owned = ownerHandlers({ page, roles, at }) // VC-ADR-092 PR 5a
+  const owned = ownerHandlers({ page, roles, at, vehicles }) // VC-ADR-092 PR 5a
   const reviewing = reviewHandlers({ page, at }) // VC-ADR-092 PR 5b
   // system.config.get and the answer of system.config.update (the core answers update with the same view)
   const configView = () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle, applicant_watch: applicantWatch })
@@ -275,8 +275,6 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       return { receiptCode: p.receiptCode, status: publicRequests[n].status || 'PENDING', submittedAt: at(0).slice(0, 10), reviewedAt: publicRequests[n].status ? at(0).slice(0, 10) : '' }
     },
     // VC-ADR-086 PR 2: one approved receipt + its contact phone opens the owner account; any miss reads the same
-    'owners.activate': (p) => (p.receiptCode === 'P6-7K3Q-AP' && p.phone === '0812345678' && p.newPassword.length >= 12
-      ? { username: '0812345678', created: true, linked: true } : { error: 'ACTIVATION_NOT_MATCHED' }),
     'registrations.submit': (p, b) => {
       if (!b.sessionToken && !publicRegistration.enabled) return { error: 'CAMPAIGN_INVALID' }
       const x = { requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), plate: p.plate, province: p.province }
