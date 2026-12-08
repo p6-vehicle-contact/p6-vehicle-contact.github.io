@@ -50,7 +50,13 @@ else
 fi
 until RID=$(gh run list --workflow deploy-vehicle-gas.yml --limit 1 --json databaseId,headSha -q ".[0] | select(.headSha|startswith(\"$SHA\")) | .databaseId") && [ -n "$RID" ]; do sleep 3; done
 watch "$RID" "GAS"
-V=$(gh run view "$RID" --log 2>/dev/null | grep -o 'Created version [0-9]*' | tail -1 | grep -o '[0-9]*$')
+# GitHub publishes a finished run's log a little later (2026-12-08: `gh run view --log` gave 59 lines and no version, the
+# job-log API had it): read the job log through the API, up to 12 tries 10 s apart.
+V=""; for _ in $(seq 12); do
+  JID=$(gh api "repos/{owner}/{repo}/actions/runs/$RID/jobs" -q '.jobs[0].id' 2>/dev/null)
+  V=$(gh api "repos/{owner}/{repo}/actions/jobs/$JID/logs" 2>/dev/null | grep -o 'Created version [0-9]*' | tail -1 | grep -o '[0-9]*$')
+  [ -n "$V" ] && break; sleep 10
+done
 [ -n "$V" ] || { echo "FAILED: no 'Created version N' in the GAS run log"; exit 1; }
 echo "V=$V"
 (cd apps/vehicle-contact/backend/gas && npx -y @google/clasp@3.4.1 -u p6vc update-deployment "$DEPLOYMENT" -V "$V" -d "$DESC" 2>&1 | tail -1)
