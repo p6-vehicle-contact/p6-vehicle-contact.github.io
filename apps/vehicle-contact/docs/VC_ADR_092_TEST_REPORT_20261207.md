@@ -102,9 +102,15 @@ Goal (owner 2026-12-07): "ต้องการให้การพิจาร
 
 ## Not proven live (stated, not hidden)
 
-- The success paths that change data: the owner stopping a vehicle, a sticker request + approval, issuing and using a code. The
-  live suite runs them on the suite's vehicle after it is cancelled, so it proves the guards and the wiring; the success is
-  proven offline (RET / STK / ACT-C). They will be seen live when PR 5 (the web screens) is tried with synthetic data.
+- ~~A sticker request + approval, issuing and using a code~~ — **proven live 2026-12-08** (#544): STICKERS.REQUEST.SUCCESS,
+  OWNERS.ISSUE_ACTIVATION_CODE.SUCCESS, VEHICLES.UPDATE.OWNER_BACK on the suite's synthetic vehicle before the cancel; live
+  suite 158/158 through the core (Cloud Run, sourceCommit 22fea92, started 2026-12-08T01:01Z), DATA_PROOF 7/7 in the same run
+  (RB-07: 4 QR rows REGISTRATION_APPROVED>STOLEN, NEW>DAMAGED, DAMAGED>LOST, LOST>VEHICLE_CANCELLED, both chains), purge 40
+  rows, 0 left.
+- The owner stopping a vehicle: no separate live success — it is the same commit as the staff cancel (proven live every run);
+  the owner path is proven offline (RET-01..06).
+- The web screens behind sign-in were not driven on the hosted site (no password is typed into the hosted app); they are proven
+  by e2e (OWN / AH / AW / ACT-E2E) and the hosted public activation page (FE 0.9.86) was checked read only.
 - The sticker pick-up at the unit is not recorded by the system, so it cannot be tested.
 
 ## Evidence locations
