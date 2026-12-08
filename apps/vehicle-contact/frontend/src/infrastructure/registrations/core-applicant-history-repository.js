@@ -46,5 +46,10 @@ export function createCoreApplicantHistoryRepository({ callOperation }) {
       const response = await callOperation('registrations.applicantHistory', { requestId: String(requestId || '') })
       return { history: mapApplicantHistory(response.data), requestId: response.requestId }
     },
+    // VC-ADR-094: the same history from a mobile number (audit.phoneHistory, system admin only)
+    async loadByPhone(phone) {
+      const response = await callOperation('audit.phoneHistory', { phone: String(phone || '') })
+      return { history: mapApplicantHistory(response.data), requestId: response.requestId }
+    },
   })
 }

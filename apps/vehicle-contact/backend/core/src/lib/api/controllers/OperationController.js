@@ -31,12 +31,12 @@ const permissions={
  'qr.resolve':'vehicle.lookup','qr.issue':'qr.manage','qr.revoke':'qr.manage','qr.replace':'qr.manage','qr.history':'qr.manage','qr.export':'qr.manage','qr.markPrinted':'qr.manage',
  'photos.list':'vehicle.photos.read','vehicles.photo':'vehicle.photos.read','photos.replace':'vehicle.update',
  'retention.listDue':'retention.read','retention.listExecutable':'retention.worker','retention.approve':'retention.delete.approve','retention.execute':'retention.worker','retention.jobStatus':'retention.read',
- 'audit.query':'audit.read','audit.export':'audit.read','audit.userActivity':'audit.read','audit.userActivityReport':'audit.read','audit.verifyActivityReport':'audit.read','audit.vehicleAccessReport':'audit.read'
+ 'audit.query':'audit.read','audit.export':'audit.read','audit.userActivity':'audit.read','audit.phoneHistory':'audit.read','audit.userActivityReport':'audit.read','audit.verifyActivityReport':'audit.read','audit.vehicleAccessReport':'audit.read'
 };
 const publicOps=new Set(['auth.login','auth.googleLogin','campaigns.validate','registrations.submit','photos.upload','system.mode','registrations.status','system.maintenance.status','owners.activate']);
 export const CORE_ONLY_OPERATIONS=Object.freeze(['system.mode','registrations.status','owners.activate','system.lifecycle.preview','system.lifecycle.requestCode','system.lifecycle.start',
  'system.lifecycle.status','system.ownerEmail.get','system.ownerEmail.requestChange','system.ownerEmail.confirmChange','system.backup.list','system.backup.compare','system.backup.restorePreview','system.backup.restoreRows','system.backup.now',
- 'system.maintenance.status','system.maintenance.set','system.maintenance.clear','audit.userActivity','audit.userActivityReport','audit.verifyActivityReport','audit.vehicleAccessReport','vehicles.retire','stickers.request','owners.issueActivationCode','registrations.applicantHistory']);
+ 'system.maintenance.status','system.maintenance.set','system.maintenance.clear','audit.userActivity','audit.userActivityReport','audit.verifyActivityReport','audit.vehicleAccessReport','vehicles.retire','stickers.request','owners.issueActivationCode','registrations.applicantHistory','audit.phoneHistory']);
 export const OPERATION_PERMISSIONS=Object.freeze({...permissions});
 export const PUBLIC_OPERATIONS=Object.freeze([...publicOps]);
 const safeErrors=new Set([

@@ -28,6 +28,8 @@ export function reviewHandlers({ page, at }) {
   }
   const handlers = {
     'registrations.applicantHistory': (p) => (p.requestId ? history(p.requestId) : { error: 'INVALID_REQUEST' }),
+    // VC-ADR-094: the same history from a mobile number (the core checks the number and that the caller is a system admin)
+    'audit.phoneHistory': (p) => { const d = String(p.phone || '').replace(/\D/g, ''); return /^0[689]\d{8}$/.test(d) ? { ...history(''), subject: { kind: 'PHONE', requestId: '', vehicleId: '', name: '', phone: d, plate: '', provinceCode: '' } } : { error: 'INVALID_REQUEST' } },
     'changes.listPending': (p) => page(review.pending, p),
     'changes.review': (p) => {
       const i = review.pending.findIndex((c) => c.requestId === p.requestId)

@@ -37,7 +37,14 @@ export async function registrationsApplicantHistory(p, a, {store, now, id}) {
       name: String(primary.display_name || ''), phone: thaiPhone(primary.phone || primary.phone_e164) || '',
       plate: String(vehicle && vehicle.plate_normalized || ''), provinceCode: String(vehicle && vehicle.province_code || '')};
   }
+  return historyOf(subject, watch, {store, now, id},
+    {actor: a.userId, entityType: 'registration', entityId: requestId, action: 'APPLICANT_HISTORY_VIEWED'});
+}
 
+// rounds 2–4 + the answer, for a subject {kind, requestId, vehicleId, name, phone, plate, provinceCode}; also used by
+// audit.phoneHistory (VC-ADR-094: the system admin starts from a phone, no request, no plate). One audit row per call.
+export async function historyOf(subject, watch, {store, now, id}, audit) {
+  const requestId = subject.requestId;
   // round 2: by phone (requests, contacts, the owner account) and by plate (every vehicle of this plate)
   const ph = subject.phone;
   const [requests, phoneContacts, account, samePlate] = await store.readMany([
@@ -72,8 +79,8 @@ export async function registrationsApplicantHistory(p, a, {store, now, id}) {
 
   const at = now(), nowMs = Date.parse(at);
   const facts = applicantFacts({subject, mine, samePlate: samePlate || [], reqs, contactsOfPhone, changeRows, ownerId, watch, nowMs});
-  await store.writeMany([{op: 'insert', table: 'vc_change_audit', data: {audit_id: id(), actor_id: a.userId, entity_type: 'registration',
-    entity_id: requestId, action: 'APPLICANT_HISTORY_VIEWED', redacted_summary: 'APPLICANT_HISTORY_VIEWED', correlation_id: id().slice(0, 16), created_at: at}}]);
+  await store.writeMany([{op: 'insert', table: 'vc_change_audit', data: {audit_id: id(), actor_id: audit.actor, entity_type: audit.entityType,
+    entity_id: audit.entityId, action: audit.action, redacted_summary: audit.action, correlation_id: id().slice(0, 16), created_at: at}}]);
   const byVehicle = new Map(mine.map(x => [String(x.vehicle.vehicle_id), x.vehicle]));
   return {
     subject: {kind: subject.kind, requestId, vehicleId: subject.vehicleId, name: subject.name, phone: subject.phone, plate: subject.plate, provinceCode: subject.provinceCode},

@@ -15,7 +15,7 @@ const GROUPS=Object.freeze({
  qr:Object.freeze(['resolve','issue','revoke','replace','history','export','markPrinted']),
  photos:Object.freeze(['upload','list','replace']),
  retention:Object.freeze(['listDue','listExecutable','approve','execute','jobStatus']),
- audit:Object.freeze(['query','export','userActivity','userActivityReport','verifyActivityReport','vehicleAccessReport']),
+ audit:Object.freeze(['query','export','userActivity','userActivityReport','verifyActivityReport','vehicleAccessReport','phoneHistory']),
  owners:Object.freeze(['activate','issueActivationCode']), // VC-ADR-086 (UC-OWNER-02) public self-activation; VC-ADR-092 PR 3 the unit's code
  stickers:Object.freeze(['request']) // VC-ADR-092 PR 2: the owner asks for a new sticker
 });

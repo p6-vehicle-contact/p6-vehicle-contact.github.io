@@ -18,3 +18,10 @@ sequenceDiagram
     Core-->>FE: {subject, badges, vehicles, requests, stickers, changes, names, watch, truncated}
   end
   FE-->>Reg: badges on top, four tabs below — the approver decides
+  opt VC-ADR-094: the system admin starts from a mobile number (audit page)
+    Reg->>FE: type a mobile number (any Thai form)
+    FE->>Core: audit.phoneHistory(phone) — session, audit.read (SYSTEM_ADMIN only)
+    Core->>DB: the applicant_watch thresholds; then rounds 2–4 with the phone as the subject (no plate)
+    Core->>DB: audit PHONE_HISTORY_VIEWED (who, which phone)
+    Core-->>FE: the same answer (subject kind PHONE)
+  end

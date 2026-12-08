@@ -984,6 +984,20 @@
       "liveVerified": false
     },
     {
+      "id": "VC-AUDIT-007",
+      "group": "audit",
+      "action": "phoneHistory",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/audit.phoneHistory",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
+    },
+    {
       "id": "VC-SYSTEM-006",
       "group": "system",
       "action": "mode",

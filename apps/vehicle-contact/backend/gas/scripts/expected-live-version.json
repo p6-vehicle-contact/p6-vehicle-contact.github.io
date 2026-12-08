@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.139",
+  "backendVersion": "0.9.140",
   "persistenceEngine": "firestore",
   "dualWrite": false,
   "updatedAt": "2026-12-08T00:00:00Z",
-  "note": "0.9.139 = the CAPTCHA (Cloudflare Turnstile, VC-ADR-093 PR 1, owner 2026-12-08): the 3 public operations accept captchaToken; while the system admin setting captcha is ON the core asks Cloudflare siteverify (this site + this operation), else BOT_CHECK_FAILED; OFF by default; the proof of work stays. No new operation, table or index. 90 operations."
+  "note": "0.9.140 = the system admin looks up a mobile number (VC-ADR-094, owner 2026-12-08 \"ให้ systemadmin มีสิทธิ์นี้เท่านั้น\"): new read operation audit.phoneHistory {phone}, permission audit.read (SYSTEM_ADMIN only), the same answer as registrations.applicantHistory with the phone as the subject, one audit row PHONE_HISTORY_VIEWED. No table or index. 91 operations."
 }
