@@ -6,8 +6,9 @@
 import {GATE_PROBES, gateAnswerOk} from './owner-only-probes.mjs';
 import {systemChecks} from './live-system-checks.mjs';
 import {auditChecks} from './live-audit-checks.mjs';
-import {ownerRetireChecks,ownerStickerChecks,activationCodeChecks,applicantHistoryChecks} from './live-owner-checks.mjs';
+import {ownerAfterCancelChecks} from './live-owner-checks.mjs';
 import {publicReceiptChecks,vehicleLookupChecks,botProofFor} from './live-public-checks.mjs';
+import {ownerSuccessChecks} from './live-owner-success-checks.mjs';
 import './load-env.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -324,10 +325,11 @@ export function createRegressionCases({request:rawRequest,username,testPassword,
    assert.equal(ok(await request('photos.replace',{vehicleId:state.approved.vehicleId,slot:'FRONT',base64Image:png,mimeType:'image/png'},state.tokens.reg)).replaced,true);
   });
   await auditChecks({test,request,ok,denied,adminToken,state});
+  if(state.approved)await ownerSuccessChecks({test,request,ok,denied,state,adminToken,phone:'+66810000003'}); // VC-ADR-092
   await test('VEHICLES.CANCEL','vehicles.cancel',async()=>{
    assert.equal(ok(await request('vehicles.cancel',{vehicleId:state.approved.vehicleId},state.tokens.reg)).status,'INACTIVE');state.cancelled=true;
   });
-  await ownerRetireChecks({test,request,denied,state}); await ownerStickerChecks({test,request,denied,state}); await activationCodeChecks({test,request,denied,state}); await applicantHistoryChecks({test,request,denied,state}); // VC-ADR-092
+  await ownerAfterCancelChecks({test,request,denied,state}); // VC-ADR-092 refusals
   // Cold index builds can stretch wall-clock time past the idle timeout between actor
   // login and this block; refresh the worker session so idle expiry cannot mask the case.
   if(state.users.worker)state.tokens.worker=await login(state.users.worker.username,actorActive);
