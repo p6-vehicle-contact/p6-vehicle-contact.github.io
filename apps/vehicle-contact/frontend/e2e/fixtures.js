@@ -28,6 +28,10 @@ export const test = base.extend({
   }, { auto: true }],
 })
 export { expect }
+// A public send (registrations.submit / status, owners.activate) first solves the bot check in the browser (VC-ADR-088,
+// ~65,000 hashes: about a second alone, several seconds when every worker runs at once). Waits right after such a send
+// use this instead of the 5 s default, so a busy machine is not read as a broken page (the flakes of PUB-E2E-02).
+export const AFTER_BOT_CHECK = { timeout: 20_000 }
 
 // VC-ADR-068 B5 (U11): the settings page has four tabs; a test opens the one its card is on
 export async function openSettingsTab(page, name) {

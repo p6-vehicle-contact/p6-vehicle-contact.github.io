@@ -1,5 +1,5 @@
 // VC-ADR-073 PR 1: the system admin turns on "pending requests expire"; the applicant sees «หมดอายุ» on the status page.
-import { test, expect, signIn, openSettingsTab, expectNoSeriousA11y } from './fixtures.js'
+import { test, expect, signIn, openSettingsTab, expectNoSeriousA11y, AFTER_BOT_CHECK } from './fixtures.js'
 
 test('DL-E2E-01 settings: OFF by default; turning it on warns first, saves, and the server gets exactly the two fields', async ({ page, api }) => {
   await signIn(page, '/#/app/admin/settings')
@@ -25,7 +25,7 @@ test('DL-E2E-02 status page: an expired request shows «หมดอายุ (�
   await page.getByLabel('เลขรับคำขอ').fill('P6-7K3Q-9A')
   await page.getByLabel('เบอร์โทร 4 ตัวท้าย (เบอร์ที่กรอกในคำขอ)').fill('5678')
   await page.getByRole('button', { name: 'ตรวจสถานะ' }).click()
-  await expect(page.locator('[data-status-badge]')).toHaveText('หมดอายุ (ไม่ได้รับการตรวจ)')
+  await expect(page.locator('[data-status-badge]')).toHaveText('หมดอายุ (ไม่ได้รับการตรวจ)', AFTER_BOT_CHECK)
 })
 
 test('DL-E2E-03 turning on the trim warns it cannot be undone; the server gets the trim fields', async ({ page, api }) => {

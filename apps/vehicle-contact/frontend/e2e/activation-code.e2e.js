@@ -1,6 +1,6 @@
 // VC-ADR-092 PR 5c (FE 0.9.86; UC-OWNER-05): the unit issues a one-time code after an ID check; the owner opens his
 // account with it on the activation page. Mock API, synthetic data.
-import { test, expect, signIn, expectNoSeriousA11y } from './fixtures.js'
+import { test, expect, signIn, expectNoSeriousA11y, AFTER_BOT_CHECK } from './fixtures.js'
 
 test('ACT-E2E-01 staff: ID check first, confirm, the code shown once; then the owner opens his account with it once', async ({ page, api }) => {
   await signIn(page, '/#/app/vehicles/maintenance/v1')
@@ -23,7 +23,7 @@ test('ACT-E2E-01 staff: ID check first, confirm, the code shown once; then the o
   await page.locator('input[autocomplete="new-password"]').first().fill('synthetic-pass-123')
   await page.locator('input[autocomplete="new-password"]').nth(1).fill('synthetic-pass-123')
   await page.locator('[data-activate-submit]').click()
-  await expect(page.locator('[data-activate-signin]')).toBeVisible()
+  await expect(page.locator('[data-activate-signin]')).toBeVisible(AFTER_BOT_CHECK)
   expect(api.calls.filter((c) => c.op === 'owners.activate').at(-1).payload.receiptCode).toBe('K7M2-P9QX')
 })
 
