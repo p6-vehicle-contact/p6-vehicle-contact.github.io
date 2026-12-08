@@ -1,5 +1,5 @@
 // VC-ADR-071: a vehicle owner WITHOUT an account opens the campaign link and submits the request himself (desktop + phone).
-import { test, expect, expectNoSeriousA11y } from './fixtures.js'
+import { test, expect, expectNoSeriousA11y, AFTER_BOT_CHECK } from './fixtures.js'
 import { PUBLIC_CAMPAIGN } from './mock-api.js'
 
 const LINK = `/#/register?c=${PUBLIC_CAMPAIGN}`
@@ -49,7 +49,7 @@ test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be
   await page.locator('[data-accept-notice]').check()
   await expectNoSeriousA11y(page)
   await send.click()
-  await expect(page.locator('[data-receipt-code]')).toHaveText('P6-7K3Q-9A')
+  await expect(page.locator('[data-receipt-code]')).toHaveText('P6-7K3Q-9A', AFTER_BOT_CHECK)
   const intake = api.calls.filter((c) => ['campaigns.validate', 'photos.upload', 'registrations.submit'].includes(c.op))
   expect(intake.length).toBe(7)
   expect(intake.every((c) => !c.hasSession)).toBe(true) // the public path: never a session
@@ -59,10 +59,10 @@ test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be
   await expect(page.locator('[data-status-receipt]')).toHaveValue('P6-7K3Q-9A')
   await page.locator('[data-status-last4]').fill('0000')
   await page.getByRole('button', { name: 'ตรวจสถานะ' }).click()
-  await expect(page.getByRole('alert')).toContainText('ไม่พบคำขอ')
+  await expect(page.getByRole('alert')).toContainText('ไม่พบคำขอ', AFTER_BOT_CHECK)
   await page.locator('[data-status-last4]').fill('5678')
   await page.getByRole('button', { name: 'ตรวจสถานะ' }).click()
-  await expect(page.locator('[data-status-badge]')).toHaveText('รอเจ้าหน้าที่ตรวจสอบ')
+  await expect(page.locator('[data-status-badge]')).toHaveText('รอเจ้าหน้าที่ตรวจสอบ', AFTER_BOT_CHECK)
   await expectNoSeriousA11y(page)
 })
 
@@ -77,10 +77,10 @@ test('PUB-E2E-04 (UC-OWNER-02) the owner opens his account from the sign-in page
   await expect(page.locator('[data-activate-submit]')).toBeDisabled()
   await page.locator('[data-activate-confirm]').fill('my-owner-pass-12')
   await page.locator('[data-activate-submit]').click()
-  await expect(page.locator('[data-activate-error]')).toContainText('ข้อมูลไม่ตรง หรือคำขอยังไม่อนุมัติ')
+  await expect(page.locator('[data-activate-error]')).toContainText('ข้อมูลไม่ตรง หรือคำขอยังไม่อนุมัติ', AFTER_BOT_CHECK)
   await page.locator('[data-activate-phone]').fill('081-234-5678')
   await page.locator('[data-activate-submit]').click()
-  await expect(page.locator('[data-activate-username]')).toHaveText('08-1234-5678')
+  await expect(page.locator('[data-activate-username]')).toHaveText('08-1234-5678', AFTER_BOT_CHECK)
   await expectNoSeriousA11y(page)
   await page.locator('[data-activate-signin]').click()
   await expect(page.locator('#p6vc-username')).toHaveValue('0812345678')
