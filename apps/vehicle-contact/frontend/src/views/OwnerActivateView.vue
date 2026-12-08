@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { publicRegistrationRepositoryKey } from '../application/registrations/registration-intake-port.js'
 import { formatThaiPhone, storedPhone } from '../domain/reference/vehicle-presentation.js'
 import { activationKeyOf } from '../domain/identity/activation-key.js'
+import { CAPTCHA_FAILED_TEXT } from '../domain/settings/captcha.js'
 
 // VC-ADR-086 PR 2 (UC-OWNER-02): the vehicle owner opens his own account, or sets a new password, with no system admin —
 // the receipt of an APPROVED request + the contact phone given in it + a password he chooses. Username = the phone.
@@ -32,6 +33,7 @@ const ERROR_TEXT = Object.freeze({
   INVALID_PASSWORD: 'รหัสผ่านต้องยาว 12–128 ตัวอักษร',
   INVALID_REQUEST: 'รูปแบบเลขรับคำขอ / รหัสเปิดใช้ หรือเบอร์โทรไม่ถูกต้อง',
   BUSY: 'ระบบกำลังทำรายการของเบอร์นี้อยู่ กรุณาลองใหม่อีกครั้ง',
+  BOT_CHECK_FAILED: CAPTCHA_FAILED_TEXT,
 })
 // the username = the phone in the stored form (0812345678); shown 08-1234-5678 (PhonePolicy, one rule with the core)
 async function activate() {

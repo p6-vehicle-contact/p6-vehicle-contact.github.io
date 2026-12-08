@@ -7,9 +7,10 @@ const CORE = 'https://p6vc-core-46858005337.asia-southeast3.run.app/api/frontend
 const parse = (csp) => Object.fromEntries(csp.split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k, v] }))
 
 describe('CSP-01..03 content security policy', () => {
-  it('CSP-01 scripts only from this site: no inline script, no eval, no other host; no plugins, no <base> tricks', () => {
+  it('CSP-01 scripts only from this site + the CAPTCHA (Cloudflare Turnstile): no inline script, no eval, no other host; no plugins, no <base> tricks', () => {
     const p = parse(buildCsp(CORE))
-    expect(p['script-src']).toEqual(["'self'"])
+    expect(p['script-src']).toEqual(["'self'", 'https://challenges.cloudflare.com'])
+    expect(p['frame-src']).toEqual(['https://challenges.cloudflare.com'])
     expect(p['object-src']).toEqual(["'none'"])
     expect(p['base-uri']).toEqual(["'self'"])
     expect(p['form-action']).toEqual(["'self'"])

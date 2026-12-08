@@ -2,6 +2,7 @@
 import { computed, inject, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { publicRegistrationRepositoryKey } from '../application/registrations/registration-intake-port.js'
+import { CAPTCHA_FAILED_TEXT } from '../domain/settings/captcha.js'
 
 // VC-ADR-071 PR 3 (UC-REG-04): the submitter (no account) checks his request with the receipt + the last 4 digits of the
 // phone he gave. The answer is the status only. Every miss reads the same ("ไม่พบ") — the server gives no hint which part was wrong.
@@ -16,7 +17,7 @@ const RECEIPT = /^P6-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{2}$/
 const valid = computed(() => RECEIPT.test(receipt.value.trim().toUpperCase()) && /^\d{4}$/.test(last4.value.trim()))
 const STATUS_TEXT = Object.freeze({ PENDING: ['รอเจ้าหน้าที่ตรวจสอบ', 'badge-info'], APPROVED: ['อนุมัติแล้ว', 'badge-success'], REJECTED: ['ไม่อนุมัติ', 'badge-error'], EXPIRED: ['หมดอายุ (ไม่ได้รับการตรวจ)', 'badge-warning'] })
 const REASON_TEXT = Object.freeze({ PHOTO_UNCLEAR: 'ภาพไม่ชัดหรือไม่ครบ', PLATE_MISMATCH: 'ทะเบียนในภาพไม่ตรงกับที่กรอก', INCOMPLETE: 'ข้อมูลไม่ครบ', DUPLICATE: 'มีการลงทะเบียนรถคันนี้แล้ว', NOT_ELIGIBLE: 'ไม่อยู่ในเกณฑ์', OTHER: 'เหตุผลอื่น (ติดต่อเจ้าหน้าที่)' })
-const ERROR_TEXT = Object.freeze({ RECEIPT_NOT_FOUND: 'ไม่พบคำขอตามเลขรับและเบอร์โทรที่กรอก ตรวจสอบอีกครั้ง (คำขอที่ไม่อนุมัติจะถูกลบเมื่อครบกำหนด)', RATE_LIMITED: 'ตรวจสอบถี่เกินไปจากเครือข่ายนี้ กรุณาลองใหม่ภายหลัง' })
+const ERROR_TEXT = Object.freeze({ RECEIPT_NOT_FOUND: 'ไม่พบคำขอตามเลขรับและเบอร์โทรที่กรอก ตรวจสอบอีกครั้ง (คำขอที่ไม่อนุมัติจะถูกลบเมื่อครบกำหนด)', RATE_LIMITED: 'ตรวจสอบถี่เกินไปจากเครือข่ายนี้ กรุณาลองใหม่ภายหลัง', BOT_CHECK_FAILED: CAPTCHA_FAILED_TEXT })
 const day = (iso) => (iso ? new Date(iso).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
 async function check() {
   if (!valid.value || phase.value === 'checking') return

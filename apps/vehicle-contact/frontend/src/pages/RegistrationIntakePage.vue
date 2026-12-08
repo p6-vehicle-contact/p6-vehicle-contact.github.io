@@ -16,6 +16,7 @@ import { toE164 } from '../domain/reference/vehicle-presentation.js'
 import { intakeReviewRows } from '../features/registrations/intake-review-rows.js'
 import { useRegistrationReferenceStore } from '../stores/registration-reference.js'
 import { useSessionStore } from '../stores/session.js'
+import { CAPTCHA_FAILED_TEXT } from '../domain/settings/captcha.js'
 
 // R4: one long form became a 5-step flow. The last step is the review, which replaces the
 // confirm dialog. Every input stays mounted (v-show), so going back never loses data.
@@ -45,6 +46,7 @@ const accepted = ref(false) // public: the submitter accepts the notice before s
 const PUBLIC_ERRORS = Object.freeze({
   CAMPAIGN_INVALID: 'ลิงก์นี้ใช้ยื่นคำขอไม่ได้ (หมดเขต รับครบแล้ว หรือยังไม่เปิดให้ยื่นเอง) กรุณาติดต่อเจ้าหน้าที่',
   RATE_LIMITED: 'ส่งคำขอหรืออัปโหลดรูปถี่เกินไปจากเครือข่ายนี้ กรุณาลองใหม่ภายหลัง',
+  BOT_CHECK_FAILED: CAPTCHA_FAILED_TEXT,
   CAMPAIGN_BUSY: 'ระบบกำลังรับคำขอจำนวนมาก กรุณากดส่งอีกครั้ง',
 })
 const failureText = (code) => (isPublic && PUBLIC_ERRORS[code]) || ''

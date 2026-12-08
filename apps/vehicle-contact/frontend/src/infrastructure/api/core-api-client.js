@@ -1,6 +1,8 @@
 import trustedEndpoints from '../../../../contracts/trusted-endpoints.v1.json'
 import { READ_ONLY_OPERATIONS } from './read-only-operations.js'
 import { BOT_PROOF_OPS, solveBotProof } from '../../../../backend/core/src/lib/domain/policies/BotProof.js'
+import { captchaActionOf } from '../../../../backend/core/src/lib/domain/policies/CaptchaPolicy.js'
+import { getTurnstileToken } from '../captcha/turnstile.js'
 
 const coreOrigin = trustedEndpoints.endpoints.find((item) => item.id === 'cloud-run-core')?.url
 const CORE_GATEWAY_URL = coreOrigin ? `${coreOrigin}/api/frontend` : ''
@@ -28,10 +30,13 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 // every few thousand tries). A random start: two requests in the same second never send the same proof.
 const defaultSolveProof = (op) => solveBotProof({ op, nowSeconds: Date.now() / 1000, start: globalThis.crypto.getRandomValues(new Uint32Array(1))[0],
   pause: () => new Promise((resolve) => setTimeout(resolve, 0)) })
+// VC-ADR-093: the CAPTCHA token, asked for only on the second try of a public request (see call())
+const defaultCaptchaToken = (op) => getTurnstileToken(captchaActionOf(op))
 
 export class CoreApiClient {
-  constructor({ endpoint, timeoutMs = 20_000, fetchImpl = globalThis.fetch, sleep = defaultSleep, retryDelayMs = () => 400 + Math.random() * 800, solveProof = defaultSolveProof } = {}) {
+  constructor({ endpoint, timeoutMs = 20_000, fetchImpl = globalThis.fetch, sleep = defaultSleep, retryDelayMs = () => 400 + Math.random() * 800, solveProof = defaultSolveProof, captchaToken = defaultCaptchaToken } = {}) {
     this.solveProof = solveProof
+    this.captchaToken = captchaToken
     this.endpoint = endpoint
     this.timeoutMs = timeoutMs
     this.sleep = sleep
@@ -51,12 +56,13 @@ export class CoreApiClient {
       const retryable = RETRY_ANY.has(error?.code) || (RETRY_READ.has(error?.code) && READ_ONLY_OPERATIONS.has(operation))
       if (!retryable || options.signal?.aborted) throw error
       await this.sleep(this.retryDelayMs())
-      return this.callOnce(operation, payload, options)
+      // VC-ADR-093: a public request the bot check refused goes again WITH a CAPTCHA token (the switch may be ON)
+      return this.callOnce(operation, payload, { ...options, withCaptcha: error.code === 'BOT_CHECK_FAILED' })
     }
   }
 
   // timeoutMs: one call may wait longer than the default (the whole-system restore plan reads every backup file)
-  async callOnce(operation, payload = {}, { sessionToken, signal, timeoutMs = this.timeoutMs } = {}) {
+  async callOnce(operation, payload = {}, { sessionToken, signal, timeoutMs = this.timeoutMs, withCaptcha = false } = {}) {
     if (!isValidApiEndpoint(this.endpoint)) {
       throw new CoreApiError('URL ของ API endpoint ไม่ถูกต้อง', { code: 'INVALID_ENDPOINT' })
     }
@@ -67,7 +73,10 @@ export class CoreApiClient {
     }
 
     // a public request (no session) to a bot-checked operation carries a proof; solved before the timeout starts
-    const botProof = !sessionToken && BOT_PROOF_OPS.includes(operation) ? await this.solveProof(operation) : ''
+    const botChecked = !sessionToken && BOT_PROOF_OPS.includes(operation)
+    const [botProof, captchaToken] = botChecked
+      ? await Promise.all([this.solveProof(operation), withCaptcha ? this.captchaToken(operation) : ''])
+      : ['', '']
     const requestId = globalThis.crypto?.randomUUID?.() || `web-${Date.now()}`
     const timeoutController = new AbortController()
     const timer = setTimeout(() => timeoutController.abort('timeout'), timeoutMs)
@@ -91,6 +100,7 @@ export class CoreApiClient {
           requestId,
           ...(sessionToken ? { sessionToken } : {}),
           ...(botProof ? { botProof } : {}),
+          ...(captchaToken ? { captchaToken } : {}),
         }),
       })
 

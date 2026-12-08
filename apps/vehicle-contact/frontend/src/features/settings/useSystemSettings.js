@@ -125,8 +125,18 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { watchFailure.value = failureOf(error); watchPhase.value = UNCERTAIN_FAILURES.has(watchFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
+  // VC-ADR-093: the CAPTCHA switch (system admin)
+  const captchaPhase = ref('idle'), captchaFailure = ref(null)
+  async function saveCaptcha(value) {
+    captchaFailure.value = null
+    if (!canManage.value || typeof source.updateCaptcha !== 'function') { captchaPhase.value = 'forbidden'; return false }
+    captchaPhase.value = 'submitting'
+    try { settings.value = (await source.updateCaptcha({ value })).settings; captchaPhase.value = 'success'; return true }
+    catch (error) { captchaFailure.value = failureOf(error); captchaPhase.value = UNCERTAIN_FAILURES.has(captchaFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
+
   return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
     logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays, lifecyclePhase, lifecycleFailure, saveDataLifecycle,
     limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint, publicPhase, publicFailure, savePublicRegistration,
-    watchPhase, watchFailure, saveApplicantWatch }
+    watchPhase, watchFailure, saveApplicantWatch, captchaPhase, captchaFailure, saveCaptcha }
 }

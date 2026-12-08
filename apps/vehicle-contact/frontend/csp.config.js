@@ -6,15 +6,19 @@
 //   images             this site + data: (QR codes, photos as base64) + blob: (photo previews before upload)
 //   styles / fonts     this site + Google Fonts (Krub); inline styles (Vue :style, html5-qrcode)
 //   camera             mediastream: / blob: for the QR scanner
+//   CAPTCHA            Cloudflare Turnstile (VC-ADR-093): its script, its frame and its calls — loaded only when the core asks
 // frame-ancestors cannot be set from a <meta> (browsers ignore it there); see docs/SECURITY_ASSESSMENT_20261204.md.
+import { TURNSTILE_ORIGIN } from './src/infrastructure/captcha/turnstile.js'
+
 export function buildCsp(coreUrl) {
   let core = ''
   try { core = coreUrl ? new URL(coreUrl).origin : '' } catch { core = '' }
   const directives = {
     'default-src': ["'self'"],
-    'script-src': ["'self'"],
+    'script-src': ["'self'", TURNSTILE_ORIGIN],
+    'frame-src': [TURNSTILE_ORIGIN],
     'worker-src': ["'self'", 'blob:'],
-    'connect-src': ["'self'", core, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com'].filter(Boolean),
+    'connect-src': ["'self'", core, 'https://fonts.googleapis.com', 'https://fonts.gstatic.com', TURNSTILE_ORIGIN].filter(Boolean),
     'img-src': ["'self'", 'data:', 'blob:'],
     'media-src': ["'self'", 'blob:', 'mediastream:'],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
