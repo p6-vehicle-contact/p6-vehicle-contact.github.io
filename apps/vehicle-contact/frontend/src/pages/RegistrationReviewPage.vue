@@ -18,6 +18,7 @@ import { useOneTimeSecretGuard } from '../features/common/useOneTimeSecretGuard.
 import VehicleQrImage from '../features/qr-governance/components/VehicleQrImage.vue'
 import ApplicantHistoryPanel from '../features/registrations/components/ApplicantHistoryPanel.vue'
 import { REJECT_REASONS, rejectReasonLabel } from '../domain/review/reject-reasons.js'
+import { reviewFailureText } from '../domain/review/review-failure.js'
 
 const auth = useSessionStore()
 const { roles, permissions, session, transport } = storeToRefs(auth)
@@ -139,7 +140,7 @@ async function confirmDecision() {
       <EntityDrawer :open="work.phase.value === 'loading-detail' || Boolean(work.selected.value)" :title="detailTitle" close-label="กลับไปรายการ" @close="closeDetail">
         <section class="rounded-box border border-base-300 bg-base-100 p-3 sm:p-4" aria-labelledby="registration-detail-title">
           <div v-if="work.actionPhase.value === 'uncertain'" class="alert alert-warning mb-3" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างบันทึก)</p><p class="text-sm">กด “ส่งการตัดสินใจเดิมซ้ำ” ได้อย่างปลอดภัย ถ้าบันทึกไปแล้ว ระบบจะคืนผลเดิม (รวม QR เดิม) และไม่สร้างซ้ำ ห้ามเปลี่ยนเป็นการตัดสินใจอื่น</p></div><button class="btn btn-sm" type="button" @click="work.resendDecision">ส่งการตัดสินใจเดิมซ้ำ ({{ work.lastDecision.value?.decision === 'APPROVE' ? 'อนุมัติ' : 'ปฏิเสธ' }})</button></div>
-          <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mb-3">บันทึกผลไม่สำเร็จ ({{ work.failure.value?.code }})</div>
+          <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mb-3" role="alert" data-review-failure>{{ reviewFailureText(work.failure.value?.code) }}</div>
           <div v-if="work.phase.value === 'loading-detail'" class="flex min-h-32 items-center justify-center" role="status"><span class="loading loading-spinner"></span><span class="sr-only">กำลังโหลดรายละเอียด</span></div>
           <template v-else>
             <div class="flex flex-wrap items-start justify-between gap-2">
@@ -210,7 +211,7 @@ async function confirmDecision() {
 
     <template v-if="!work.selected.value">
       <div v-if="work.actionPhase.value === 'uncertain'" class="alert alert-warning mt-3" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างบันทึก)</p><p class="text-sm">กด “ส่งการตัดสินใจเดิมซ้ำ” ได้อย่างปลอดภัย ถ้าบันทึกไปแล้ว ระบบจะคืนผลเดิม (รวม QR เดิม) และไม่สร้างซ้ำ ห้ามเปลี่ยนเป็นการตัดสินใจอื่น</p></div><button class="btn btn-sm" type="button" @click="work.resendDecision">ส่งการตัดสินใจเดิมซ้ำ ({{ work.lastDecision.value?.decision === 'APPROVE' ? 'อนุมัติ' : 'ปฏิเสธ' }})</button></div>
-      <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mt-3">บันทึกผลไม่สำเร็จ ({{ work.failure.value?.code }})</div>
+      <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mt-3" role="alert" data-review-failure>{{ reviewFailureText(work.failure.value?.code) }}</div>
     </template>
   </PageTemplateComponent>
 
