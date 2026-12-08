@@ -90,6 +90,10 @@ jobs:
           # 512Mi: gRPC + concurrent hashing headroom (RSS peak measured 131 MB at 80 lookups in flight).
           NO_TRAFFIC=""
           if [ "${{ steps.prev.outputs.exists }}" = "true" ]; then NO_TRAFFIC="--no-traffic --tag candidate"; fi
+          # VC-ADR-093: the Turnstile secret is mounted only once the owner has created it (until then the CAPTCHA switch stays OFF)
+          CAPTCHA_SECRET=""
+          if gcloud secrets describe p6vc-turnstile-secret --project "$PROJECT_ID" >/dev/null 2>&1; then CAPTCHA_SECRET=",P6VC_TURNSTILE_SECRET=p6vc-turnstile-secret:latest"; fi
+          echo "Turnstile secret mounted: $([ -n "$CAPTCHA_SECRET" ] && echo yes || echo no)"
           gcloud run deploy "$SERVICE" \
             --project "$PROJECT_ID" --region "$REGION" \
             --image "${{ steps.image.outputs.image }}" \
@@ -98,7 +102,7 @@ jobs:
             --cpu "$CORE_CPU" --memory 512Mi --timeout 60 --cpu-boost \
             --allow-unauthenticated \
             --set-env-vars "FIRESTORE_PROJECT_ID=${PROJECT_ID},FIRESTORE_DATABASE_ID=(default),UV_THREADPOOL_SIZE=$((CORE_CPU * 2)),P6VC_SYSTEM_RESET=${{ vars.P6VC_SYSTEM_RESET || 'DISABLED' }},P6VC_DATA_OWNER_USER_ID=${{ vars.P6VC_DATA_OWNER_USER_ID }},P6VC_LIFECYCLE_JOB=${{ vars.P6VC_LIFECYCLE_JOB }}" \
-            --set-secrets "P6VC_MEDIA_BRIDGE_SECRET=p6vc-media-bridge-secret:latest,P6VC_AUTH_PEPPER=p6vc-auth-pepper:latest" \
+            --set-secrets "P6VC_MEDIA_BRIDGE_SECRET=p6vc-media-bridge-secret:latest,P6VC_AUTH_PEPPER=p6vc-auth-pepper:latest${CAPTCHA_SECRET}" \
             --labels "app=p6vc,component=core,commit=${GITHUB_SHA::12}" \
             $NO_TRAFFIC --quiet
 

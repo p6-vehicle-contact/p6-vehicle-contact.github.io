@@ -55,7 +55,8 @@ export function createAcceptanceHarness(options = {}) {
     passwords: {hash: async p => s.hashPassword(p), verify: async (p, stored) => (stored == null ? false : s.verifyPassword(p, stored))},
     google: {verify: async token => s.verifyGoogle(token)},
     now: () => s.now(), sha256: x => s.sha256(x), id: () => s.secretToken(), deriveSecret: purpose => s.deriveSecret(purpose), retentionExecuteEnabled: true, resetEnabled: options.allowSystemReset === true,
-    dataOwnerUserId: options.dataOwnerUserId || '', lifecycleRunner: options.lifecycleRunner || null});
+    dataOwnerUserId: options.dataOwnerUserId || '', lifecycleRunner: options.lifecycleRunner || null,
+    captcha: options.captcha || null, ...(options.captchaHostnames ? {captchaHostnames: options.captchaHostnames} : {})}); // VC-ADR-093
   const router = createRouter({legacy: {dispatch: async (e, m) => h.dispatch(e, m)}, core});
   // VC-ADR-071: the legacy suites model the registrant WITHOUT an actor; the core now answers that as the PUBLIC path (switch,
   // campaign flag, per-IP limit, no duplicate disclosure). Those suites keep the rules they specify by running the registration
@@ -80,7 +81,7 @@ export function createAcceptanceHarness(options = {}) {
     const [group, ...actions] = operation.split('.');
     const botProof = await proofFor(operation, token, opts);
     return router.dispatch({apiVersion: opts.version || 'v1', group, action: actions.join('.'), payload,
-      ...(token ? {sessionToken: token} : {}), ...(botProof ? {botProof} : {}), requestId: 'syntheticAcceptance'}, opts.method || 'POST');
+      ...(token ? {sessionToken: token} : {}), ...(botProof ? {botProof} : {}), ...(opts.captchaToken ? {captchaToken: opts.captchaToken} : {}), requestId: 'syntheticAcceptance'}, opts.method || 'POST');
   };
   const EXPIRED = new Set(['SESSION_EXPIRED', 'SESSION_IDLE_EXPIRED', 'UNAUTHENTICATED']);
   const call = async (operation, payload = {}, actor = null, opts = {}) => {

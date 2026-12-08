@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.138",
+  "backendVersion": "0.9.139",
   "persistenceEngine": "firestore",
   "dualWrite": false,
-  "updatedAt": "2026-12-04T00:00:00Z",
-  "note": "0.9.138 = the applicant's history at approval (registrations.applicantHistory, VC-ADR-092 PR 4, owner 2026-12-05/07): by phone, by the vehicles of that phone and by its owner account — his vehicles (held days, who ended them), requests (rejected + reason + reviewer), stickers, change / sticker requests, and 13 warning badges whose thresholds are the system-admin setting applicant_watch; viewing is audited. Two new indexes (contact_phone / phone, _seq DESC) before the backend. 90 operations."
+  "updatedAt": "2026-12-08T00:00:00Z",
+  "note": "0.9.139 = the CAPTCHA (Cloudflare Turnstile, VC-ADR-093 PR 1, owner 2026-12-08): the 3 public operations accept captchaToken; while the system admin setting captcha is ON the core asks Cloudflare siteverify (this site + this operation), else BOT_CHECK_FAILED; OFF by default; the proof of work stays. No new operation, table or index. 90 operations."
 }
