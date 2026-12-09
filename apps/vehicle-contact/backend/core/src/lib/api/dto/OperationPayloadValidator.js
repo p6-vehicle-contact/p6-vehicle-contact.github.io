@@ -53,16 +53,16 @@ const SCHEMAS={
  'references.registration':[{},{}],
  'registrations.submit':[{campaignToken:'s',plate:'s',province:'s',plateType:'s',vehicleType:'s',
    brand:'s',model:'s',color:'s',organizationId:'s',relationship:'s',contactName:'s',contactPhone:'s',
-   photos:'a',idempotencyKey:'s'},{referenceVersion:'s',stickerCategory:'s'}],
+   photos:'a',idempotencyKey:'s'},{referenceVersion:'s',stickerCategory:'s',residenceBuilding:'s',residenceRoom:'s'}], // VC-ADR-095: building + room (optional)
  'registrations.listPending':[{}, {limit:'n',page:'n',pageSize:'n',receiptCode:'s',plate:'s'}], // MASTER_PLAN phase 1.2: search by receipt or plate
  'registrations.detail':[{requestId:'s'},{}],
- 'registrations.review':[{requestId:'s',decision:'s'},{platePhotoVerified:'b',stickerCategory:'s',reason:'s'}],
+ 'registrations.review':[{requestId:'s',decision:'s'},{platePhotoVerified:'b',stickerCategory:'s',reason:'s',residenceBuilding:'s',residenceRoom:'s',residenceNone:'b',quotaReason:'s'}],
  'registrations.photo':[{requestId:'s',photoId:'s'},{}],
  'vehicles.photo':[{vehicleId:'s',photoId:'s'},{}],
  'vehicles.lookup':[{},{plate:'s',province:'s',query:'s'}], // partial search: BRIEF_SMART_VEHICLE_SEARCH_20261204
  'vehicles.detail':[{vehicleId:'s'},{}],
  'vehicles.update':[{vehicleId:'s',expectedVersion:'n'},
-   {plate:'s',province:'s',plateType:'s',vehicleType:'s',brand:'s',model:'s',color:'s',ownerUserId:'s',stickerCategory:'s'}],
+   {plate:'s',province:'s',plateType:'s',vehicleType:'s',brand:'s',model:'s',color:'s',ownerUserId:'s',stickerCategory:'s',residenceBuilding:'s',residenceRoom:'s',residenceNone:'b',quotaReason:'s'}], // VC-ADR-095: a move
  'vehicles.cancel':[{vehicleId:'s'},{}],
  'vehicles.retire':[{vehicleId:'s',reason:'s'},{note:'s'}],
  'stickers.request':[{vehicleId:'s',reason:'s'},{note:'s'}], // VC-ADR-092 PR 2

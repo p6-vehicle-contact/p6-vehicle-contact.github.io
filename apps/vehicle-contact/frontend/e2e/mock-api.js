@@ -18,6 +18,7 @@ import { reviewHandlers } from './mock-api-review.js'
 import { APPLICANT_WATCH_DEFAULTS, parseApplicantWatch } from '../../backend/core/src/lib/domain/policies/ApplicantWatchPolicy.js'
 import { parseCaptcha } from '../../backend/core/src/lib/domain/policies/CaptchaPolicy.js'
 import { createMaintenance, maintenanceBlocks, maintenanceHandlers } from './mock-api-maintenance.js'
+import { residenceMock } from './mock-api-residence.js'
 export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
 const CODE = (n) => n.toString(16).padStart(2, '0').repeat(32)
@@ -203,7 +204,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     }),
     // VC-ADR-078 PR 3: two nightly sets (one incomplete); vc_vehicles has one row deleted since the backup
     ...backupHandlers({ life, admin }),
-    ...searchHandlers({ vehicles, detail }),
+    ...searchHandlers({ vehicles, detail, at }), // + qr.history
     ...Object.fromEntries(Object.entries(activityHandlers({ page })).map(([op, fn]) => [op, admin(fn)])), // UC-ADMIN-13
     ...maintenanceHandlers({ maint, admin }),
     'system.reset.preview': (p) => ({ phrase: 'RESET P6VC', planDigest: 'd'.repeat(64), options: { keepUsers: p.keepUsers !== false, keepCampaigns: p.keepCampaigns === true },
@@ -231,10 +232,6 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       return { marked: marked.length, skipped, printedAt: at(0) }
     },
     'vehicles.detail': (p) => { const v = vehicles.find((x) => x.vehicleId === p.vehicleId); return v ? detail(v, true) : { error: 'NOT_FOUND' } },
-    'qr.history': (p) => ({ items: [
-      { qrId: 'q2', status: 'ACTIVE', issuedAt: at(-60), issuedByName: 'ผู้ดูแลระบบทดสอบ', reason: 'DAMAGED', note: 'สติกเกอร์ซีดจนอ่านไม่ได้', replacesQrId: 'q1', revokedAt: '', revokedByName: '', revokeReason: '', revokeNote: '' },
-      { qrId: 'q1', status: 'REVOKED', issuedAt: at(-120), issuedByName: 'ผู้ดูแลระบบทดสอบ', reason: 'REGISTRATION_APPROVED', note: '', replacesQrId: '', revokedAt: at(-60), revokedByName: 'ผู้ดูแลระบบทดสอบ', revokeReason: 'DAMAGED', revokeNote: '' },
-    ].map((x) => ({ ...x, vehicleId: p.vehicleId })) }),
     'qr.export': (p) => {
       const items = p.vehicleIds.map((id) => {
         const v = vehicles.find((x) => x.vehicleId === id)
@@ -287,6 +284,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     'retention.listDue': (p) => page([], p),
   }
 
+  const home = residenceMock(handlers) // VC-ADR-095
   const state = { sessionExpired: false }
   async function handle(route) {
     const body = JSON.parse(route.request().postData() || '{}')
@@ -302,5 +300,5 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(envelope) })
   }
   return { handle, calls, state, setPublic: (v) => { publicRegistration = { ...publicRegistration, ...v } }, setCaptcha: (enabled) => { captcha = { enabled } }, captcha: () => captcha,
-    addPending: (x) => { publicRequests.push({ requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), ...x }) }, data: { owned: owned.mine, review: reviewing.review, maint, users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
+    addPending: (x) => { publicRequests.push({ requestId: 'req-pub-' + (publicRequests.length + 1), vehicleId: 'veh-pub-' + (publicRequests.length + 1), ...x }) }, data: { home, owned: owned.mine, review: reviewing.review, maint, users, orgs, campaigns, vehicles, qrCode, revokedCode, lifecycle, life } }
 }

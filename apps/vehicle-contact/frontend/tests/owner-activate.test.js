@@ -18,7 +18,7 @@ describe('VC-ADR-086 PR 2 owner self-activation (web side)', () => {
     expect(src('router/index.js')).toMatch(/path: '\/owner\/activate', name: 'owner-activate'.*public: true/)
     expect(src('views/SignInView.vue')).toContain("name: 'owner-activate'")
     expect(src('views/RegistrationStatusView.vue')).toMatch(/result\.status === 'APPROVED'[\s\S]*owner-activate/)
-    expect(src('pages/RegistrationIntakePage.vue')).toContain('data-receipt-activate-hint')
+    expect(src('features/registrations/components/PublicReceiptCard.vue')).toContain('data-receipt-activate-hint')
     expect(src('components/auth/SignInForm.vue')).toContain('route.query.u')
   })
   it('OWN-ACT-W-03 the page checks what the server checks: receipt shape, Thai phone, 12–128 characters', async () => {

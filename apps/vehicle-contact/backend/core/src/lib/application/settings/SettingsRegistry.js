@@ -17,6 +17,7 @@ import {PUBLIC_REGISTRATION_KEY, parsePublicRegistration, readPublicRegistration
 import {VEHICLE_SEARCH_KEY, parseVehicleSearch, readVehicleSearch, vehicleSearchSummary} from '../../domain/policies/VehicleSearchPolicy.js';
 import {APPLICANT_WATCH_KEY, parseApplicantWatch, readApplicantWatch, applicantWatchSummary} from '../../domain/policies/ApplicantWatchPolicy.js';
 import {CAPTCHA_KEY, parseCaptcha, readCaptcha, captchaSummary} from '../../domain/policies/CaptchaPolicy.js';
+import {RESIDENCE_KEY, parseResidence, readResidence, residenceSummary} from '../../domain/policies/ResidencePolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
   for (const e of entries) for (const k of e.keys) {
@@ -165,5 +166,15 @@ export const captchaSettings = () => ({
   prepare(values, store) {
     const next = parseCaptcha(values[CAPTCHA_KEY]), before = readCaptcha(store.one('vc_settings', {key: CAPTCHA_KEY}));
     return {rows: [[CAPTCHA_KEY, JSON.stringify(next)]], audit: {action: 'CAPTCHA_UPDATED', summary: `CAPTCHA_UPDATED ${captchaSummary(before)} -> ${captchaSummary(next)}`}};
+  },
+});
+
+// VC-ADR-095: the housing buildings, at most N vehicles per room and the switch; system admin, audited before -> after
+export const residenceSettings = () => ({
+  keys: [RESIDENCE_KEY],
+  view: store => ({[RESIDENCE_KEY]: readResidence(store.one('vc_settings', {key: RESIDENCE_KEY}))}),
+  prepare(values, store) {
+    const next = parseResidence(values[RESIDENCE_KEY]), before = readResidence(store.one('vc_settings', {key: RESIDENCE_KEY}));
+    return {rows: [[RESIDENCE_KEY, JSON.stringify(next)]], audit: {action: 'RESIDENCE_UPDATED', summary: `RESIDENCE_UPDATED ${residenceSummary(before)} -> ${residenceSummary(next)}`}};
   },
 });

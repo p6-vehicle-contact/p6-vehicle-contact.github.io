@@ -5,8 +5,12 @@ import { PROVINCES } from '../src/domain/reference/provinces.js'
 
 const LIST = PROVINCES.map(({ code, label }) => [code, label])
 
-export function searchHandlers({ vehicles, detail }) {
+export function searchHandlers({ vehicles, detail, at }) {
   return {
+    'qr.history': (p) => ({ items: [
+      { qrId: 'q2', status: 'ACTIVE', issuedAt: at(-60), issuedByName: 'ผู้ดูแลระบบทดสอบ', reason: 'DAMAGED', note: 'สติกเกอร์ซีดจนอ่านไม่ได้', replacesQrId: 'q1', revokedAt: '', revokedByName: '', revokeReason: '', revokeNote: '' },
+      { qrId: 'q1', status: 'REVOKED', issuedAt: at(-120), issuedByName: 'ผู้ดูแลระบบทดสอบ', reason: 'REGISTRATION_APPROVED', note: '', replacesQrId: '', revokedAt: at(-60), revokedByName: 'ผู้ดูแลระบบทดสอบ', revokeReason: 'DAMAGED', revokeNote: '' },
+    ].map((x) => ({ ...x, vehicleId: p.vehicleId })) }),
     'vehicles.lookup': (p) => {
       const active = vehicles.filter((v) => v.status === 'ACTIVE')
       if (p.query === undefined && p.plate && p.province) {

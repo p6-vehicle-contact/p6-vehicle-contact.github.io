@@ -1,6 +1,7 @@
 import { safeDriveImageUrl } from '../media/drive-image-url.js'
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
 import { stickerOf, toSticker, toStickerList } from '../../domain/reference/sticker-categories.js'
+import { toVehicleResidence } from '../../domain/settings/residence.js'
 const READ_CONTACT = 'vehicle.contact.read'
 const READ_PHOTOS = 'vehicle.photos.read'
 const READ_HISTORY = 'vehicle.history.read'
@@ -63,6 +64,7 @@ export function mapVehicleResponse(value, permissions) {
     // VC-ADR-038: resolved person type / sticker (backend ≥0.9.33) + the ACTIVE types to choose from
     sticker: toSticker(value.sticker) || stickerOf(optionalText(value.stickerCategory)),
     stickerCategories: toStickerList(value.stickerCategories),
+    residence: toVehicleResidence(value.residence), // VC-ADR-095: building + room (vehicles.detail ≥0.9.141; null otherwise)
     // Backend ≥0.9.14: Thai labels for reference codes ('' when unknown → the UI shows the code).
     labels: Object.freeze({
       vehicleType: optionalText(value.labels?.vehicleType),

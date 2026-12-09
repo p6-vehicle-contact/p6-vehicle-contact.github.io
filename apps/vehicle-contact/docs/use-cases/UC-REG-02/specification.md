@@ -14,6 +14,8 @@ Registration request exists as PENDING_APPROVAL; Registration Admin has vehicle.
 ## 3. Successful outcome / postconditions
 APPROVE creates ACTIVE vehicle, one primary contact, five active photo records, QR token digest and audit; REJECT only updates request and audit.
 
+VC-ADR-095 (backend 0.9.141): the detail shows the building + room the applicant asked and the ACTIVE vehicles already in that room (limit N, default 2). The reviewer may keep it, change it (`residenceBuilding` + `residenceRoom`) or mark "not a resident" (`residenceNone`). If one more vehicle goes over N the approval is refused with `ROOM_FULL` unless the reviewer gives `quotaReason` (audit `ROOM_QUOTA_OVERRIDDEN`). The vehicle gets `building_code` + `room` and the room's guard row in the same commit, so two approvals into one room at once cannot both pass unseen.
+
 ## 4. Failure and alternate paths
 Insufficient approval permission, unreadable plate, duplicate active vehicle, already-reviewed request denied; an approval is ONE Firestore commit, so it never lands half-way.
 
@@ -24,6 +26,7 @@ Insufficient approval permission, unreadable plate, duplicate active vehicle, al
 - `vc_vehicle_photos`
 - `vc_qr_tokens`
 - `vc_change_audit`
+- `vc_room_guards` (VC-ADR-095: one row per room, written in the same commit when a vehicle goes into a room)
 
 ## 6. Acceptance trace
 - Test case IDs: `ACTOR-03`, `EDGE-02`, `GAS-FLOW.APPROVE`.

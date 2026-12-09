@@ -18,6 +18,7 @@ import BackupReviewPanel from '../features/settings/components/BackupReviewPanel
 import LifecycleLimitsSettings from '../features/settings/components/LifecycleLimitsSettings.vue'
 import ApplicantWatchSettings from '../features/settings/components/ApplicantWatchSettings.vue'
 import CaptchaSettings from '../features/settings/components/CaptchaSettings.vue'
+import ResidenceSettings from '../features/settings/components/ResidenceSettings.vue'
 import StickerPrintSettings from '../features/settings/components/StickerPrintSettings.vue'
 import PublicRegistrationSettings from '../features/settings/components/PublicRegistrationSettings.vue'
 import MaintenanceSettings from '../features/settings/components/MaintenanceSettings.vue'
@@ -88,6 +89,8 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.captchaPhase.value" :failure-code="systemSettings.captchaFailure.value?.code || ''" @save="systemSettings.saveCaptcha" />
       <ApplicantWatchSettings v-if="systemSettings.settings.value?.applicantWatch" class="mt-6" :value="systemSettings.settings.value.applicantWatch"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.watchPhase.value" :failure-code="systemSettings.watchFailure.value?.code || ''" @save="systemSettings.saveApplicantWatch" />
+      <ResidenceSettings v-if="systemSettings.settings.value?.residence" class="mt-6" :value="systemSettings.settings.value.residence"
+        :can-manage="systemSettings.canManage.value" :phase="systemSettings.residencePhase.value" :failure-code="systemSettings.residenceFailure.value?.code || ''" @save="systemSettings.saveResidence" />
       <MaintenanceSettings v-if="isSystemAdmin" class="mt-6" />
       </div>
       <div v-show="tab === 'media'" id="settings-panel-media" role="tabpanel" aria-labelledby="settings-tab-media">

@@ -1,6 +1,7 @@
 import { safeDriveImageUrl } from '../media/drive-image-url.js'
 import { toSticker, toStickerList } from '../../domain/reference/sticker-categories.js'
 import { callPaginatedOperation, mapPaginatedData } from '../api/pagination-contract.js'
+import { toResidenceReview } from '../../domain/settings/residence.js'
 
 export class RegistrationReviewContractError extends Error {
   constructor() {
@@ -68,8 +69,13 @@ function mapDetail(value) {
     // VC-ADR-038: the declared person type + the ACTIVE types the reviewer can choose from
     sticker: toSticker(value.sticker),
     stickerCategories: toStickerList(value.stickerCategories),
+    residence: toResidenceReview(value.residence), // VC-ADR-095: building / room asked + who is in that room (null before 0.9.141)
   })
 }
+
+// VC-ADR-095: only the residence fields the reviewer set (building + room, or not a resident) and the over-limit reason
+const RESIDENCE_FIELDS = ['residenceBuilding', 'residenceRoom', 'residenceNone', 'quotaReason']
+const residenceFields = (value) => Object.fromEntries(RESIDENCE_FIELDS.filter((k) => value?.[k] !== undefined && value[k] !== '').map((k) => [k, value[k]]))
 
 export function createCoreRegistrationReviewRepository({ callOperation }) {
   if (typeof callOperation !== 'function') throw new TypeError('callOperation is required')
@@ -100,11 +106,11 @@ export function createCoreRegistrationReviewRepository({ callOperation }) {
         requestId: response.requestId,
       }
     },
-    async review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '' }) {
+    async review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '', residence = {} }) {
       const response = await callOperation('registrations.review', {
         requestId,
         decision,
-        ...(decision === 'APPROVE' ? { platePhotoVerified, ...(stickerCategory ? { stickerCategory } : {}) } : {}),
+        ...(decision === 'APPROVE' ? { platePhotoVerified, ...(stickerCategory ? { stickerCategory } : {}), ...residenceFields(residence) } : {}),
         ...(decision === 'REJECT' && reason ? { reason } : {}),
       })
       if (!response.data || response.data.requestId !== requestId || !['APPROVED', 'REJECTED'].includes(response.data.status)) {

@@ -6,6 +6,7 @@
 import {STICKER_SETTING_KEY, DEFAULT_STICKER_CATEGORIES, parseStickerCategories, stickerInk} from '../../domain/policies/StickerCategoryPolicy.js';
 import {PHOTO_SLOTS} from '../../domain/policies/VehicleLifecycle.js'; // the ONE list of photo slots
 import {photoPolicyRead, readPhotoPolicy, checkPhotoSize} from '../../domain/policies/PhotoPolicy.js';
+import {residenceRead, readResidence, residenceChoices} from '../../domain/policies/ResidencePolicy.js';
 import {publicRegistrationRead, readPublicRegistration, assertPublicOpen, rateBuckets, rateReads, rateCheck, isRateRace, RATE_RETRY_ATTEMPTS} from '../../domain/policies/PublicRegistrationPolicy.js';
 // VC-ADR-071: a = the principal. A staff session (vehicle.registration.approve) keeps the rules below as they were; no session =
 // the PUBLIC path: the system switch + the campaign's public_intake flag, a limit per client IP (deps.ipDigest), no disclosure.
@@ -32,11 +33,12 @@ export function* getCampaignFlow(token, options, deps) {
 // campaigns.validate: valid + the ACTIVE person types the form offers; on the public path also the campaign name, the notice
 // and the reference lists (the public form has no session for references.registration)
 export function* campaignValidateFlow(p, a, deps) {
-  const [row, stickerRow, policyRow, publicRow] = yield {reads: [campaignRead(p.campaignToken, deps), stickerRead, photoPolicyRead, publicRegistrationRead]};
+  const [row, stickerRow, policyRow, publicRow, residenceRow] = yield {reads: [campaignRead(p.campaignToken, deps), stickerRead, photoPolicyRead, publicRegistrationRead, residenceRead]};
   const campaign = checkCampaign(row, deps);
   const base = {valid: true, campaignId: campaign.campaign_id,
     stickerCategories: withInk(stickerList(stickerRow)).filter(c => c.active).map(({code, label}) => ({code, label})),
-    photoPolicy: readPhotoPolicy(policyRow)}; // VC-ADR-049: the device resizes every photo to this before uploading
+    photoPolicy: readPhotoPolicy(policyRow), // VC-ADR-049: the device resizes every photo to this before uploading
+    residence: residenceChoices(readResidence(residenceRow))}; // VC-ADR-095: the form asks building + room only when ON
   if (a) return {...base, publicIntake: campaign.public_intake === true || campaign.public_intake === 'true'};
   const setting = readPublicRegistration(publicRow);
   assertPublicOpen(setting, campaign);

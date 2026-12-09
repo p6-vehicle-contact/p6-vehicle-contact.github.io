@@ -254,6 +254,22 @@
           "key": null,
           "classification": "internal",
           "notes": "VC-ADR-092 PR 3: the registration admin who issued the activation code after the ID check; cleared when used"
+        },
+        {
+          "name": "building_code",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-095: the housing building of the owner (a code of the residence setting); empty = not a resident"
+        },
+        {
+          "name": "room",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "VC-ADR-095: the room in that building, stored form of normalizeRoom (e.g. 1101); empty = not a resident"
         }
       ]
     },
@@ -1860,6 +1876,59 @@
           "key": null,
           "classification": "internal",
           "notes": "TTL: created_at + 2 days (TTL_RULES)"
+        }
+      ]
+    },
+    "vc_room_guards": {
+      "description": "VC-ADR-095: one row per housing room, written in the same commit as every approval / move into that room with the version read while counting, so two at once cannot both pass the per-room limit unseen; never deleted, holds no count (only ACTIVE vehicles count)",
+      "columns": [
+        {
+          "name": "guard_key",
+          "type": "string",
+          "required": true,
+          "key": "primary",
+          "classification": "internal",
+          "notes": "building_code|room"
+        },
+        {
+          "name": "building_code",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "the building code"
+        },
+        {
+          "name": "room",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "the room"
+        },
+        {
+          "name": "last_vehicle_id",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "the vehicle of the last approval / move into the room"
+        },
+        {
+          "name": "updated_at",
+          "type": "datetime-iso8601",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "when"
+        },
+        {
+          "name": "updated_by",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "who (user id)"
         }
       ]
     }

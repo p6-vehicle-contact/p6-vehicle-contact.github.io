@@ -16,6 +16,9 @@ import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker, stickerCateg
 import {REJECTED_DAYS_KEY, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
 import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
 import {RECEIPT} from '../lib/domain/policies/PublicRegistrationPolicy.js';
+import {residenceRead, readResidence} from '../lib/domain/policies/ResidencePolicy.js';
+import {reviewResidence, residenceReviewView, residenceSummaryOf} from './residence-review.mjs';
+import {roomQuota, quotaReasonOf, guardWrite, overrideAudit} from './room-quota.mjs';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const REVIEW = 'registrations.review';
@@ -65,10 +68,10 @@ export async function registrationsListPending(p, _actor, {store}) {
 
 export async function registrationsDetail(p, _actor, {store}) {
   const requestId = need(p.requestId, 'REQUEST_ID');
-  const [r, policyRow, stickerRow] = await store.readMany([
+  const [r, policyRow, stickerRow, residenceRow] = await store.readMany([
     {kind: 'one', name: 'vc_registration_requests', filter: {request_id: requestId}},
     {kind: 'one', name: 'vc_settings', filter: {key: PHOTO_POLICY_KEY}},
-    stickerRead
+    stickerRead, residenceRead
   ]);
   if (!r) throw new Error('NOT_FOUND');
   const application = JSON.parse(r.application_json), policy = readPhotoPolicy(policyRow);
@@ -76,7 +79,8 @@ export async function registrationsDetail(p, _actor, {store}) {
   if (Array.isArray(application.photos)) application.photos = application.photos.map(f => ({...f, ...photoLinks(f.storageRef, policy)}));
   const list = stickerCategoriesFrom(stickerRow);
   return {requestId: r.request_id, status: r.status, application, submittedAt: r.submitted_at,
-    sticker: resolveSticker(application?.sticker_category || '', list), stickerCategories: choices(list)};
+    sticker: resolveSticker(application?.sticker_category || '', list), stickerCategories: choices(list),
+    residence: await residenceReviewView(store, application, readResidence(residenceRow), r.vehicle_id)}; // VC-ADR-095
 }
 
 export async function registrationsPhoto(p, actor, {store, now, id, media}) {
@@ -99,12 +103,15 @@ export async function registrationsReview(p, actor, deps) {
   if (!deps.deriveSecret) throw new Error('AUTH_PEPPER_NOT_CONFIGURED');
   let payload = p;
   if (p.decision === 'APPROVE') {
-    let [stickerRow, request] = await store.readMany([stickerRead,
+    let [stickerRow, residenceRow, request] = await store.readMany([stickerRead, residenceRead,
       ...(typeof p.requestId === 'string' ? [{kind: 'one', name: 'vc_registration_requests', filter: {request_id: p.requestId}}] : [])]);
     let code = typeof p.stickerCategory === 'string' && p.stickerCategory.trim() ? p.stickerCategory : '';
     if (!code) { try { code = request ? JSON.parse(request.application_json).sticker_category || '' : ''; } catch { code = ''; } }
     if (!code) throw new Error('STICKER_CATEGORY_REQUIRED');
     payload = {...p, stickerCategory: stickerCategory(code, stickerCategoriesFrom(stickerRow))};
+    // VC-ADR-095: the building + room the vehicle gets (the reviewer's, else the applicant's) and N of the setting
+    const residence = readResidence(residenceRow), app = (() => { try { return request ? JSON.parse(request.application_json) : {}; } catch { return {}; } })();
+    payload = {...payload, residence: reviewResidence(p, app, residence), perRoom: residence.perRoom};
   }
   const requestId = need(payload.requestId, 'REQUEST_ID');
   if (!['APPROVE', 'REJECT'].includes(payload.decision)) throw new Error('INVALID_DECISION');
@@ -158,7 +165,8 @@ async function reviewOnce(p, requestId, actor, deps) {
   const eventId = id(); // drawn before the detail ids, in the legacy order
   const detail = {operation: REVIEW, requestId, vehicleId: r.vehicle_id, decision, actorId: actor.userId,
     contactId: id(), qrId: decision === 'APPROVE' ? id() : '', auditId: id(), correlationId: id().slice(0, 16),
-    stickerCategory: p.stickerCategory || app.sticker_category || '', reason: decision === 'REJECT' ? parseRejectReason(p.reason) : ''};
+    stickerCategory: p.stickerCategory || app.sticker_category || '', reason: decision === 'REJECT' ? parseRejectReason(p.reason) : '',
+    ...(decision === 'APPROVE' && p.residence ? {residence: p.residence, perRoom: p.perRoom, quotaReason: p.quotaReason || ''} : {})};
   return commitReview(eventId, detail, r, app, versioned.version, deps);
 }
 
@@ -172,7 +180,8 @@ function approvalRows(detail, request, app, token, at, sha256) {
     {op: 'insert', table: 'vc_vehicles', data: {vehicle_id: request.vehicle_id, plate_normalized: app.plate_normalized, province_code: app.province_code,
       vehicle_type: app.vehicle_type, make: app.make, model: app.model, color: app.color, status: 'ACTIVE', version: 1,
       created_at: at, updated_at: at, created_by: detail.actorId, updated_by: detail.actorId, plate_type: app.plate_type,
-      organization_id: app.organization_id, sticker_category: detail.stickerCategory || ''}},
+      organization_id: app.organization_id, sticker_category: detail.stickerCategory || '',
+      ...(detail.residence ? {building_code: detail.residence.building_code, room: detail.residence.room} : {})}},
     {op: 'insert', table: 'vc_vehicle_contacts', data: {contact_id: detail.contactId, vehicle_id: request.vehicle_id, display_name: app.contactName,
       phone_e164: app.contactPhone, relationship: app.relationship, is_primary: true, status: 'ACTIVE', verified_at: at, created_at: at, updated_at: at}},
     ...app.photos.map(f => ({op: 'insert', table: 'vc_vehicle_photos', data: {photo_id: f.photoId, vehicle_id: request.vehicle_id,
@@ -191,13 +200,18 @@ async function commitReview(eventId, detail, request, app, requestVersion, deps)
   const writes = [{op: 'insert', table: 'vc_operation_journal', data: {event_id: eventId, operation: REVIEW, entity_id: request.request_id,
     actor_id: detail.actorId, status: 'APPLIED', detail_json: JSON.stringify(detail), created_at: at}}];
   if (approve) writes.push(...approvalRows(detail, request, app, token, at, sha256));
+  if (approve && detail.residence) { // VC-ADR-095: N per room, counted and guarded in this same commit
+    const quota = await roomQuota(store, detail.residence, request.vehicle_id, detail.perRoom), reason = quotaReasonOf(quota, detail.quotaReason);
+    writes.push(guardWrite(quota, {vehicleId: request.vehicle_id, at, actorId: detail.actorId}));
+    if (reason) writes.push(overrideAudit(quota, reason, {auditId: detail.auditId + '-q', actorId: detail.actorId, vehicleId: request.vehicle_id, correlationId: detail.correlationId, at}));
+  }
   // VC-ADR-065: a rejected request (names, phones) expires after the days the system admin set; Firestore TTL deletes it
   const expiry = approve ? '' : rejectedExpireAt(at, readRejectedDays(await store.one('vc_settings', {key: REJECTED_DAYS_KEY})));
   writes.push({op: 'update', table: 'vc_registration_requests', key: {request_id: request.request_id},
     fields: {status: reviewStatus(detail.decision), reviewed_by: detail.actorId, reviewed_at: at, ...(expiry ? {expire_at: expiry} : {}),
       ...(detail.reason ? {review_reason: detail.reason} : {})}, ...(requestVersion ? {ifVersion: requestVersion} : {})});
   if (approve) writes.push({op: 'insert', table: 'vc_change_audit', data: {audit_id: detail.auditId + '-v', actor_id: detail.actorId, entity_type: 'vehicle',
-    entity_id: request.vehicle_id, action: 'REGISTRATION_APPROVED', redacted_summary: 'REGISTRATION_APPROVED', correlation_id: detail.correlationId, created_at: at}});
+    entity_id: request.vehicle_id, action: 'REGISTRATION_APPROVED', redacted_summary: 'REGISTRATION_APPROVED' + residenceSummaryOf(detail.residence, app), correlation_id: detail.correlationId, created_at: at}});
   writes.push({op: 'insert', table: 'vc_change_audit', data: {audit_id: detail.auditId, actor_id: detail.actorId, entity_type: 'registration',
     entity_id: request.request_id, action: reviewAction(detail.decision), redacted_summary: reviewAction(detail.decision) + (detail.reason ? ' reason=' + detail.reason : ''),
     correlation_id: detail.correlationId, created_at: at}});

@@ -17,6 +17,10 @@ import { intakeReviewRows } from '../features/registrations/intake-review-rows.j
 import { useRegistrationReferenceStore } from '../stores/registration-reference.js'
 import { useSessionStore } from '../stores/session.js'
 import { CAPTCHA_FAILED_TEXT } from '../domain/settings/captcha.js'
+import PublicReceiptCard from '../features/registrations/components/PublicReceiptCard.vue'
+import ResidenceFields from '../features/registrations/components/ResidenceFields.vue'
+import { residenceErrorText } from '../domain/settings/residence.js'
+import { useIntakeResidence } from '../features/registrations/useIntakeResidence.js'
 
 // R4: one long form became a 5-step flow. The last step is the review, which replaces the
 // confirm dialog. Every input stays mounted (v-show), so going back never loses data.
@@ -49,7 +53,9 @@ const PUBLIC_ERRORS = Object.freeze({
   BOT_CHECK_FAILED: CAPTCHA_FAILED_TEXT,
   CAMPAIGN_BUSY: 'ระบบกำลังรับคำขอจำนวนมาก กรุณากดส่งอีกครั้ง',
 })
-const failureText = (code) => (isPublic && PUBLIC_ERRORS[code]) || ''
+const failureText = (code) => (isPublic && PUBLIC_ERRORS[code]) || residenceErrorText(code)
+const home = useIntakeResidence(work.campaign) // VC-ADR-095
+const { value: residence, asked: residenceAsked, setting: residenceSetting } = home
 const step = ref(0)
 const stepError = ref('')
 const stepPanels = ref([])
@@ -88,7 +94,7 @@ function labelOf(listKey, code) {
   const source = listKey === 'organizations' ? organizations.value : lists.value[listKey]
   return source?.find((item) => item.code === code)?.label || code || '—'
 }
-const reviewRows = computed(() => intakeReviewRows(fields, labelOf, stickerChoices.value))
+const reviewRows = computed(() => [...intakeReviewRows(fields, labelOf, stickerChoices.value), ...home.reviewRows()])
 
 async function selectFile(slot, event) {
   const file = event.target.files?.[0] || null
@@ -137,13 +143,14 @@ function goTo(index) { if (index < step.value && !editingLocked.value) { stepErr
 
 async function submitRequest() {
   const reference = canonicalMode.value ? { referenceVersion: referenceVersion.value } : {}
-  await work.submit({ campaignToken: campaignToken.value.trim(), fields: Object.fromEntries(Object.entries({ ...fields, ...reference }).filter(([key, value]) => key !== 'stickerCategory' || value)), files: { ...files } })
+  await work.submit({ campaignToken: campaignToken.value.trim(), fields: Object.fromEntries(Object.entries({ ...fields, ...reference, ...home.payload() }).filter(([key, value]) => key !== 'stickerCategory' || value)), files: { ...files } })
 }
 function startNext() {
   for (const url of Object.values(previews)) if (url) URL.revokeObjectURL(url)
   for (const key of Object.keys(files)) { delete files[key]; delete previews[key]; delete fileProblems[key] }
   Object.assign(fields, { plate: '', model: '', contactName: '', contactPhone: '' })
   contactPhoneInput.value = ''
+  home.reset()
   step.value = 1
   accepted.value = false
   work.reset({ keepCampaign: true })
@@ -191,7 +198,7 @@ watch(referenceVersion, reconcileSelections)
     <div v-if="!work.canReceive.value" class="alert alert-warning">บัญชีนี้ไม่มีสิทธิ์รับลงทะเบียนยานพาหนะ</div>
     <div v-else-if="referencePhase === 'idle' || referencePhase === 'loading'" class="alert alert-info" role="status"><span class="loading loading-spinner loading-sm"></span><span>กำลังโหลดรายการสำหรับรับลงทะเบียน</span></div>
     <div v-else-if="referencePhase === 'error'" class="alert alert-error" role="alert"><div><p class="font-semibold">โหลดรายการสำหรับรับลงทะเบียนไม่สำเร็จ</p><p class="text-sm">รหัสข้อผิดพลาด {{ referenceFailure?.code || 'REFERENCE_DATA_UNAVAILABLE' }}</p></div><button class="btn btn-sm" type="button" @click="reloadReferences">ลองอีกครั้ง</button></div>
-    <div v-else-if="work.phase.value === 'success' && isPublic" class="card card-border bg-base-100" data-public-receipt><div class="card-body gap-3"><span class="badge badge-success">ส่งคำขอแล้ว</span><h2 class="card-title text-2xl">ได้รับคำขอของท่านแล้ว</h2><p>เลขรับคำขอ</p><p class="font-mono text-3xl font-bold tracking-wider" data-receipt-code>{{ work.result.value.receiptCode || '—' }}</p><p class="text-sm leading-6 text-base-content/80">โปรดเก็บเลขนี้ไว้ (ถ่ายภาพหน้าจอได้) เจ้าหน้าที่จะตรวจสอบคำขอ และอาจโทรติดต่อตามเบอร์ที่ให้ไว้ ระหว่างนี้ยังไม่ใช่การอนุมัติ</p><p class="text-sm" data-receipt-activate-hint>หลังอนุมัติ ใช้เลขนี้กับเบอร์มือถือที่กรอกไว้เปิดใช้บัญชีเจ้าของรถ</p><div class="card-actions mt-2"><RouterLink class="btn btn-primary" :to="{ name: 'registration-status', query: { r: work.result.value.receiptCode } }" data-status-link>ตรวจสถานะคำขอ</RouterLink><button class="btn" type="button" @click="startNext">ยื่นคำขอคันถัดไป</button></div></div></div>
+    <PublicReceiptCard v-else-if="work.phase.value === 'success' && isPublic" :receipt-code="work.result.value.receiptCode" @next="startNext" />
     <div v-else-if="work.phase.value === 'success'" class="card card-border bg-base-100"><div class="card-body"><span class="badge badge-success">ส่งคำขอแล้ว</span><h2 class="card-title text-2xl">คำขอเข้าสู่คิวตรวจสอบ</h2><p>รหัสคำขอ <strong class="break-all">{{ work.result.value.requestId }}</strong></p><p class="text-sm text-base-content/80">รหัสยานพาหนะ {{ work.result.value.vehicleId }}</p><div class="card-actions mt-3"><button class="btn btn-primary" type="button" @click="startNext">รับคันถัดไป (แคมเปญเดิม)</button><RouterLink class="btn" :to="{ name: 'registration-review' }">เปิดคิวตรวจสอบ</RouterLink></div></div></div>
 
     <form v-else class="space-y-5" novalidate @submit.prevent="step === STEPS.length - 1 ? submitRequest() : next()">
@@ -236,6 +243,7 @@ watch(referenceVersion, reconcileSelections)
           <label class="field-stack"><span class="label-text font-semibold">ความสัมพันธ์กับรถ</span><select v-if="canonicalMode" v-model="fields.relationship" class="select select-bordered w-full" required><option disabled value="">เลือกความสัมพันธ์</option><option v-for="item in lists.relationships" :key="item.code" :value="item.code">{{ item.label }}</option></select><input v-else v-model.trim="fields.relationship" class="input input-bordered w-full" required maxlength="100" /></label>
           <label v-if="stickerChoices.length" class="field-stack"><span class="label-text font-semibold">ประเภทผู้ใช้รถ</span><select v-model="fields.stickerCategory" class="select select-bordered w-full" required aria-describedby="sticker-category-help"><option disabled value="">เลือกประเภทผู้ใช้รถ</option><option v-for="item in stickerChoices" :key="item.code" :value="item.code">{{ item.label }}</option></select><span id="sticker-category-help" class="text-xs text-base-content/70">ใช้กำหนดสีสติกเกอร์ ผู้อนุมัติจะตรวจสอบอีกครั้ง</span></label>
         </div>
+        <ResidenceFields v-if="residenceAsked" v-model="residence" class="mt-4" :buildings="residenceSetting.buildings" required />
       </fieldset>
 
       <fieldset v-show="step === 3" :ref="(el) => { stepPanels[3] = el }" class="fieldset rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" :disabled="editingLocked">

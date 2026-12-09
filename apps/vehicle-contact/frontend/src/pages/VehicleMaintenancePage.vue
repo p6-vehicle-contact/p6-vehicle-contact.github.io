@@ -7,6 +7,8 @@ import { vehicleMaintenanceRepositoryKey } from '../application/vehicles/vehicle
 import { vehicleDetailRepositoryKey } from '../application/vehicles/vehicle-detail-port.js'
 import ConfirmDialog from '../components/common/ConfirmDialog.vue'
 import ActivationCodeIssuer from '../features/vehicle-maintenance/components/ActivationCodeIssuer.vue'
+import VehicleResidenceEditor from '../features/vehicle-maintenance/components/VehicleResidenceEditor.vue'
+import { residenceErrorText } from '../domain/settings/residence.js'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import { useVehicleMaintenance } from '../features/vehicle-maintenance/useVehicleMaintenance.js'
@@ -38,7 +40,9 @@ const confirmingCancel = ref(false)
 const mTab = ref('vehicle')
 // VC-ADR-092 PR 5c: the activation-code tab only for a session that may issue one (vehicle.change.approve)
 const canIssueCode = computed(() => (permissions.value || []).includes('vehicle.change.approve'))
-const mTabs = computed(() => [['vehicle', 'ข้อมูลรถ'], ['contact', 'ผู้ประสานงาน'], ['photos', 'รูปประกอบ'], ...(canIssueCode.value ? [['code', 'รหัสเปิดใช้']] : []), ['cancel', 'ยกเลิกรถ']])
+// VC-ADR-095: the room tab while the switch is ON, or for a vehicle that already has a room
+const home = computed(() => { const r = work.vehicle.value?.residence; return r && (r.enabled || r.buildingCode) ? r : null })
+const mTabs = computed(() => [['vehicle', 'ข้อมูลรถ'], ...(home.value ? [['residence', 'ที่พัก']] : []), ['contact', 'ผู้ประสานงาน'], ['photos', 'รูปประกอบ'], ...(canIssueCode.value ? [['code', 'รหัสเปิดใช้']] : []), ['cancel', 'ยกเลิกรถ']])
 // P1.4 (E2E 2026-11-24): codes were edited as free text and a save showed no confirmation.
 const { lists } = storeToRefs(useRegistrationReferenceStore())
 const listFor = (key) => (key === 'provinces' ? PROVINCES : (lists.value?.[key] || []))
@@ -86,6 +90,7 @@ const PHOTO_CODES = new Set(['PHOTO_TOO_LARGE', 'PHOTO_TOO_SMALL', 'PHOTO_ORIENT
 const photoFailureText = computed(() => (PHOTO_CODES.has(work.failure.value?.code) ? photoProblemText(work.failure.value.code, work.photoPolicy.value) : ''))
 
 async function saveVehicle() { lastSaved.value = ''; if (await work.updateVehicle({ ...vehicleForm.value })) lastSaved.value = `บันทึกข้อมูลยานพาหนะแล้ว (เวอร์ชัน ${work.version.value})` }
+async function saveResidence(fields) { lastSaved.value = ''; if (await work.updateVehicle(fields)) lastSaved.value = 'บันทึกที่พักแล้ว' }
 async function saveContact() {
   lastSaved.value = ''
   const phone = toE164(contactForm.value.contactPhone)
@@ -128,7 +133,7 @@ async function confirmCancel() {
       <div v-if="work.actionPhase.value === 'conflict'" class="alert alert-warning mb-5" role="alert"><span>ข้อมูลถูกแก้ไขโดยผู้อื่นระหว่างคุณกำลังแก้ไข ระบบโหลดค่าปัจจุบันและเวอร์ชันใหม่แล้ว กรุณาตรวจสอบค่าแล้วบันทึกอีกครั้ง</span></div>
       <div v-else-if="work.actionPhase.value === 'uncertain'" class="alert alert-warning mb-5" role="alert"><span>ไม่ทราบผลการบันทึกแน่ชัด ห้ามกดซ้ำ ให้โหลดข้อมูลใหม่และตรวจสถานะก่อน</span></div>
       <div v-else-if="work.actionPhase.value === 'error' && photoFailureText" class="alert alert-error mb-5" data-photo-failure><span>{{ photoFailureText }}</span></div>
-      <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mb-5"><span>บันทึกไม่สำเร็จ ({{ work.failure.value?.code }})</span></div>
+      <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mb-5"><span>{{ residenceErrorText(work.failure.value?.code) || `บันทึกไม่สำเร็จ (${work.failure.value?.code})` }}</span></div>
 
       <div role="tablist" class="tabs tabs-border mb-4 flex-nowrap overflow-x-auto" aria-label="แก้ไขยานพาหนะ">
         <button v-for="[id, label] in mTabs" :id="`mt-${id}`" :key="id" role="tab" type="button" class="tab min-h-11 whitespace-nowrap" :class="{ 'tab-active': mTab === id, 'text-error': id === 'cancel' }" :aria-selected="mTab === id" :aria-controls="`mp-${id}`" @click="mTab = id">{{ label }}</button>
@@ -148,6 +153,11 @@ async function confirmCancel() {
             <label class="field-stack"><span class="label-text font-semibold">รหัสเจ้าของ (เปลี่ยนผู้ถือครอง)</span><input v-model.trim="vehicleForm.ownerUserId" class="input input-bordered w-full font-mono" maxlength="80" placeholder="เว้นว่างถ้าไม่เปลี่ยนเจ้าของ" /></label>
           </div>
           <div class="mt-4 flex justify-end"><button class="btn btn-primary" type="button" :disabled="work.actionPhase.value === 'submitting'" @click="saveVehicle"><span v-if="work.actionPhase.value === 'submitting'" class="loading loading-spinner loading-xs"></span>บันทึกข้อมูลยานพาหนะ</button></div>
+        </fieldset>
+
+        <fieldset v-if="home" v-show="mTab === 'residence'" id="mp-residence" role="tabpanel" aria-labelledby="mt-residence" class="fieldset rounded-box border border-base-300 bg-base-100 p-5">
+          <legend class="fieldset-legend text-lg font-semibold">ที่พัก (อาคาร / ห้อง)</legend>
+          <VehicleResidenceEditor :residence="home" :busy="work.actionPhase.value === 'submitting'" :failure-code="work.actionPhase.value === 'error' ? work.failure.value?.code || '' : ''" @save="saveResidence" />
         </fieldset>
 
         <fieldset v-show="mTab === 'contact'" id="mp-contact" role="tabpanel" aria-labelledby="mt-contact" class="fieldset rounded-box border border-base-300 bg-base-100 p-5">

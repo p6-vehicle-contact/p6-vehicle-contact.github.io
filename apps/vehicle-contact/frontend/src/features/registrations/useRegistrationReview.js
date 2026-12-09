@@ -132,12 +132,12 @@ export function useRegistrationReview({ repository, permissions }) {
   // the safe action is to resend exactly the same decision, never a different one.
   const lastDecision = ref(null)
 
-  async function review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '' }) {
+  async function review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '', residence = {} }) {
     if (!canReview.value) { actionPhase.value = 'forbidden'; return false }
-    lastDecision.value = Object.freeze({ requestId, decision, platePhotoVerified, stickerCategory, reason })
+    lastDecision.value = Object.freeze({ requestId, decision, platePhotoVerified, stickerCategory, reason, residence })
     actionPhase.value = 'submitting'; failure.value = null; oneTimeQr.value = null
     try {
-      const result = await source.review({ requestId, decision, platePhotoVerified, stickerCategory, reason })
+      const result = await source.review({ requestId, decision, platePhotoVerified, stickerCategory, reason, residence })
       if (result.qrToken) oneTimeQr.value = Object.freeze({ token: result.qrToken, qrId: result.qrId, vehicleId: result.vehicleId })
       selected.value = null
       resetPhotos()
