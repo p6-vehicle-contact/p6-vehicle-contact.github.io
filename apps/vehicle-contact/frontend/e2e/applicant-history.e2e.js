@@ -57,3 +57,30 @@ test('AH-E2E-03 change queue: a sticker request has its badge, the reason, the h
   await dialog.getByRole('button', { name: 'ยืนยันการอนุมัติ' }).click()
   expect(api.calls.filter((c) => c.op === 'changes.review').map((c) => c.payload)).toEqual([{ requestId: 'stk-9', decision: 'APPROVE' }])
 })
+
+// VC-ADR-095 PR 2: the room of each vehicle / request, the rooms line, the MANY_ROOMS badge
+test('RQ-E2E-05 history shows rooms: his vehicle in 1101, this request asks 1102 → "มีรถอยู่ 2 ห้องพัก"', async ({ page, api }) => {
+  api.data.review.rooms = true
+  api.addPending({ plate: 'ทด9471', province: '10' })
+  await signIn(page, '/#/app/registrations/review')
+  await page.getByRole('button', { name: 'ตรวจรายละเอียด' }).first().click()
+  const panel = page.locator('[data-applicant-history]')
+  await expect(panel.locator('[data-badge="MANY_ROOMS"]')).toContainText('มีรถอยู่ 2 ห้องพัก')
+  await expect(panel.locator('[data-applicant-rooms]')).toHaveText('ห้องพัก: อาคาร 1 ห้อง 1101 (กก1002) · อาคาร 1 ห้อง 1102 ← ห้องที่ขอ')
+  await panel.locator('[data-ah-tab="vehicles"]').click()
+  await expect(panel.locator('[data-ah-room]')).toHaveText(['—', 'อาคาร 1 ห้อง 1101'])
+  await panel.locator('[data-ah-tab="requests"]').click()
+  await expect(panel.getByRole('row').filter({ hasText: '(คำขอนี้)' })).toContainText('อาคาร 1 ห้อง 1102')
+  await expectTableRules(page)
+  await expectNoSeriousA11y(page)
+})
+
+test('RQ-E2E-06 no rooms anywhere → no room column, no rooms line', async ({ page, api }) => {
+  api.addPending({ plate: 'ทด9471', province: '10' })
+  await signIn(page, '/#/app/registrations/review')
+  await page.getByRole('button', { name: 'ตรวจรายละเอียด' }).first().click()
+  const panel = page.locator('[data-applicant-history]')
+  await expect(panel.locator('[data-applicant-badges] li').first()).toBeVisible()
+  await expect(panel.locator('[data-applicant-rooms]')).toHaveCount(0)
+  await expect(panel.getByRole('columnheader', { name: 'ห้องพัก' })).toHaveCount(0)
+})

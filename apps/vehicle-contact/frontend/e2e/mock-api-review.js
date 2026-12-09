@@ -7,10 +7,18 @@ const NONE = { stolen: 0, plateHeldByOther: 0, plateByOther: 0, plateReusedSoon:
   active: 0, names: 1, accounts: 1, phoneChanges: 0, quickRetire: 0, stickerNumber: 1 }
 
 export function reviewHandlers({ page, at }) {
-  const review = { quiet: false, pending: [] } // quiet = a first-time applicant (no badge)
+  const review = { quiet: false, rooms: false, pending: [] } // quiet = a first-time applicant (no badge); rooms = VC-ADR-095 PR 2
+  // rooms: his vehicle hv2 sits in อาคาร 1 / 1101 and this request asks for 1102 (he moved) → MANY_ROOMS
+  const B1 = (room) => ({ buildingCode: 'B1', room, buildingLabel: 'อาคาร 1' })
+  const withRooms = (out) => (!review.rooms ? out : {
+    ...out, badges: badgesOf({ ...NONE, rooms: 2 }, APPLICANT_WATCH_DEFAULTS),
+    subject: { ...out.subject, ...B1('1102') },
+    vehicles: out.vehicles.map((v) => (v.vehicleId === 'hv2' ? { ...v, ...B1('1101') } : v)),
+    requests: out.requests.map((r, i) => (i === 0 ? { ...r, ...B1('1102') } : r)),
+    rooms: [{ ...B1('1101'), plates: ['กก1002'], asked: false }, { ...B1('1102'), plates: [], asked: true }] })
   const history = (requestId) => {
     const facts = review.quiet ? NONE : { ...NONE, stolen: 1, rejectedInWindow: 2, names: 2 }
-    return {
+    return withRooms({
       subject: { kind: 'REGISTRATION', requestId, vehicleId: '', name: 'นายทดสอบ ประวัติ', phone: '0812345678', plate: 'ทด9471', provinceCode: '10' },
       badges: badgesOf(facts, APPLICANT_WATCH_DEFAULTS),
       vehicles: review.quiet ? [] : [
@@ -24,7 +32,7 @@ export function reviewHandlers({ page, at }) {
       names: review.quiet ? ['นายทดสอบ ประวัติ'] : ['นายทดสอบ ประวัติ', 'ทดสอบ ประวัติ'],
       watch: APPLICANT_WATCH_DEFAULTS,
       truncated: false,
-    }
+    })
   }
   const handlers = {
     'registrations.applicantHistory': (p) => (p.requestId ? history(p.requestId) : { error: 'INVALID_REQUEST' }),

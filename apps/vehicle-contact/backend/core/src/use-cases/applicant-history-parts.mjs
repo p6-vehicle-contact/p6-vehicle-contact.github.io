@@ -19,7 +19,27 @@ const heldDays = (vehicle, end, nowMs) => {
   return Number.isFinite(from) && Number.isFinite(to) ? Math.max(0, Math.floor((to - from) / DAY)) : null;
 };
 
-export function applicantFacts({subject, mine, samePlate, reqs, contactsOfPhone, changeRows, ownerId, watch, nowMs}) {
+// VC-ADR-095 PR 2: a building + room → what a screen shows ({} when none); labels = building code → name
+export const roomOf = (r, labels) => (r && r.building_code && r.room
+  ? {buildingCode: String(r.building_code), room: String(r.room), buildingLabel: labels.get(String(r.building_code)) || String(r.building_code)}
+  : {buildingCode: '', room: '', buildingLabel: ''});
+// the rooms he is in: his ACTIVE vehicles grouped by room, plus the room this request asks for (asked: true)
+export function roomsOf(mine, asked, labels) {
+  const out = new Map();
+  for (const {vehicle: v} of mine) {
+    if (v.status !== 'ACTIVE' || !v.building_code || !v.room) continue;
+    const k = v.building_code + '|' + v.room;
+    if (!out.has(k)) out.set(k, {...roomOf(v, labels), plates: [], asked: false});
+    out.get(k).plates.push(String(v.plate_normalized || ''));
+  }
+  if (asked) {
+    const k = asked.building_code + '|' + asked.room;
+    if (out.has(k)) out.get(k).asked = true; else out.set(k, {...roomOf(asked, labels), plates: [], asked: true});
+  }
+  return [...out.values()];
+}
+
+export function applicantFacts({subject, mine, samePlate, reqs, contactsOfPhone, changeRows, ownerId, watch, nowMs, rooms = []}) {
   const since = nowMs - watch.windowMonths * 30 * DAY, inWindow = iso => ms(iso) >= since;
   const mineIds = new Set(mine.map(x => String(x.vehicle.vehicle_id)));
   const others = samePlate.filter(v => !mineIds.has(String(v.vehicle_id)));
@@ -44,24 +64,26 @@ export function applicantFacts({subject, mine, samePlate, reqs, contactsOfPhone,
     phoneChanges,
     quickRetire: ends.filter(e => e.end.endedAt && heldDays(e.x.vehicle, e.end, nowMs) !== null && heldDays(e.x.vehicle, e.end, nowMs) < watch.quickRetireDays).length,
     stickerNumber: subjectQrs.length,
+    rooms: rooms.length,
   };
 }
 
-export function vehicleView({vehicle: v, qrs, audit}, nowMs) {
+export function vehicleView({vehicle: v, qrs, audit}, nowMs, labels = new Map()) {
   const end = endOf(v, audit);
   return {vehicleId: String(v.vehicle_id), plate: String(v.plate_normalized || ''), provinceCode: String(v.province_code || ''),
     status: String(v.status || ''), registeredAt: String(v.created_at || ''), endedAt: end.endedAt, endedBy: end.endedBy,
     heldDays: heldDays(v, end, nowMs), retireReason: String(v.retire_reason || ''), stolenReportedAt: String(v.stolen_reported_at || ''),
-    stickers: qrs.length, printState: String(v.qr_print_state || '')};
+    stickers: qrs.length, printState: String(v.qr_print_state || ''), ...roomOf(v, labels)};
 }
 export const stickerView = (q, v) => ({vehicleId: String(q.vehicle_id), plate: String(v.plate_normalized || ''), status: String(q.status || ''),
   issuedAt: String(q.issued_at || ''), reason: String(q.reason || ''), revokedAt: String(q.revoked_at || ''), revokeReason: String(q.revoke_reason || ''),
   revokedByOwner: q.status === 'REVOKED' && String(q.revoked_by || '') === String(v.owner_user_id || '\u0000')});
-export function requestView(r, nameOf) {
+export function requestView(r, nameOf, labels = new Map()) {
   const app = parse(r.application_json);
+  const asked = app.residence_building && app.residence_room ? {building_code: app.residence_building, room: app.residence_room} : null;
   return {requestId: String(r.request_id), submittedAt: String(r.submitted_at || ''), status: String(r.status || ''),
     reviewedAt: String(r.reviewed_at || ''), reviewedBy: nameOf.get(String(r.reviewed_by || '')) || '', reviewReason: String(r.review_reason || ''),
-    plate: String(app.plate_normalized || ''), provinceCode: String(app.province_code || ''), vehicleId: String(r.vehicle_id || '')};
+    plate: String(app.plate_normalized || ''), provinceCode: String(app.province_code || ''), vehicleId: String(r.vehicle_id || ''), ...roomOf(asked, labels)};
 }
 export function changeView(c, v, nameOf) {
   const delta = parse(c.proposed_delta), sticker = c.request_type === 'STICKER';
