@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.141",
+  "backendVersion": "0.9.142",
   "persistenceEngine": "firestore",
   "dualWrite": false,
   "updatedAt": "2026-12-09T00:00:00Z",
-  "note": "0.9.141 = building + room and at most N vehicles per room (VC-ADR-095 PR 1, owner 2026-12-08 \"อนุมัติ เริ่ม PR 1\"; N = 2, a full room may be approved with a reason): setting residence (switch OFF by default), optional residenceBuilding/residenceRoom on registrations.submit, registrations.review and vehicles.update (residenceNone, quotaReason), vc_vehicles building_code + room, new table vc_room_guards (one row per room, written in the same commit), audit ROOM_QUOTA_OVERRIDDEN / RESIDENCE_UPDATED. New index vc_vehicles (building_code, room, status, _seq): deploy with --indexes. 91 operations."
+  "note": "0.9.142 = the room in the applicant / phone history (VC-ADR-095 PR 2): registrations.applicantHistory and audit.phoneHistory answer each vehicle / request with buildingCode, room, buildingLabel, the subject with the room asked, a rooms list (his ACTIVE vehicles by room + the room asked), and the warning badge MANY_ROOMS (2 rooms or more; informs only). Read only, same read rounds (the residence setting joins round 2). No new table, no index, no write. 91 operations."
 }

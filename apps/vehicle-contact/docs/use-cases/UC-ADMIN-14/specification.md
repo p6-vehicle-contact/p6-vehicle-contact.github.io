@@ -21,6 +21,7 @@ A signed-in registration admin; `requestId` is a registration request or a chang
   - stickers: every QR of his vehicles (issued / revoked, reasons, revoked by the owner);
   - changes: change and sticker requests (type, status, reviewer, reason; for a change only the field names, never the values);
   - names: the different names used with this phone (at most 10).
+  - VC-ADR-095 PR 2 (backend 0.9.142, FE 0.9.91): each vehicle and request carries `buildingCode`, `room`, `buildingLabel` (a building turned off keeps its name); the subject carries the room this request asks for; `rooms` = his ACTIVE vehicles grouped by room + the room asked (`asked: true`). Badge `MANY_ROOMS` (YELLOW) from 2 rooms (fixed, not a setting): e.g. he moved and the old vehicle is still in the old room. The web panel shows a "ห้องพัก:" line and room columns only when someone has a room.
 - 13 badges (`ApplicantWatchPolicy.js`), RED: stolen reported, plate held by someone else; YELLOW: plate had someone else, plate ended under someone else lately, new stickers often, vehicles ended often, rejected often, many vehicles in use, one phone many names, many owner accounts, phone changes, a vehicle ended soon after registration, this vehicle's n-th sticker. Thresholds = `applicant_watch` (defaults: 12 months; 2; 2; 2; 3; 2; 2; 90 days; 30 days; 3; 2). A badge informs; nothing is blocked.
 - One audit row `APPLICANT_HISTORY_VIEWED` (actor = the admin, entity = the request). A threshold change: audit `APPLICANT_WATCH_UPDATED` before → after.
 
@@ -32,7 +33,7 @@ Unknown request → `NOT_FOUND`; no requestId → `INVALID_REQUEST`; staff / own
 - Written: `vc_change_audit` (`APPLICANT_HISTORY_VIEWED`); `vc_settings` `applicant_watch` (by `system.config.update`).
 
 ## 6. Acceptance trace
-- Test case IDs: `AH-01` … `AH-08` (`backend/core/tests/applicant-history.test.mjs`).
+- Test case IDs: `AH-01` … `AH-08` (`backend/core/tests/applicant-history.test.mjs`); rooms `RQ-11` … `RQ-15` (`backend/core/tests/residence-history.test.mjs`), web `RQ-W-09` … `RQ-W-12`, e2e `RQ-E2E-05`, `RQ-E2E-06`.
 - Live suite checks `REGISTRATIONS.APPLICANT_HISTORY.FORBIDDEN`, `.INVALID`, `.NOT_FOUND`, `REGISTRATIONS.APPLICANT_HISTORY` (the suite's own request; `backend/gas/scripts/live-owner-checks.mjs`).
 - Live evidence: open.
 

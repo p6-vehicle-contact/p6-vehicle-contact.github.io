@@ -7,7 +7,8 @@
 // (ApplicantWatchPolicy, thresholds = the applicant_watch setting) and the thresholds used. The badges only inform.
 import {thaiPhone} from '../lib/domain/policies/PhonePolicy.js';
 import {APPLICANT_WATCH_KEY, readApplicantWatch, badgesOf} from '../lib/domain/policies/ApplicantWatchPolicy.js';
-import {applicantFacts, vehicleView, stickerView, requestView, changeView} from './applicant-history-parts.mjs';
+import {residenceRead, readResidence} from '../lib/domain/policies/ResidencePolicy.js';
+import {applicantFacts, vehicleView, stickerView, requestView, changeView, roomsOf, roomOf} from './applicant-history-parts.mjs';
 
 export const READ_CAP = 200;
 export const VEHICLE_CAP = 50;
@@ -27,7 +28,8 @@ export async function registrationsApplicantHistory(p, a, {store, now, id}) {
   if (registration) {
     const app = parse(registration.application_json);
     subject = {kind: 'REGISTRATION', requestId, vehicleId: String(registration.vehicle_id || ''), name: String(app.contactName || ''),
-      phone: thaiPhone(registration.contact_phone || app.contactPhone) || '', plate: String(app.plate_normalized || ''), provinceCode: String(app.province_code || '')};
+      phone: thaiPhone(registration.contact_phone || app.contactPhone) || '', plate: String(app.plate_normalized || ''), provinceCode: String(app.province_code || ''),
+      residence: app.residence_building && app.residence_room ? {building_code: String(app.residence_building), room: String(app.residence_room)} : null}; // VC-ADR-095 PR 2
   } else {
     const [vehicle, contacts] = await store.readMany([
       {kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: String(change.vehicle_id)}},
@@ -45,13 +47,13 @@ export async function registrationsApplicantHistory(p, a, {store, now, id}) {
 // audit.phoneHistory (VC-ADR-094: the system admin starts from a phone, no request, no plate). One audit row per call.
 export async function historyOf(subject, watch, {store, now, id}, audit) {
   const requestId = subject.requestId;
-  // round 2: by phone (requests, contacts, the owner account) and by plate (every vehicle of this plate)
+  // round 2: by phone (requests, contacts, the owner account) and by plate (every vehicle of this plate); the building names
   const ph = subject.phone;
-  const [requests, phoneContacts, account, samePlate] = await store.readMany([
+  const [requests, phoneContacts, account, samePlate, residenceRow] = await store.readMany([
     ph ? {kind: 'newest', name: 'vc_registration_requests', filter: {contact_phone: ph}, limit: READ_CAP} : {kind: 'none'},
     ph ? {kind: 'newest', name: 'vc_vehicle_contacts', filter: {phone: ph}, limit: READ_CAP} : {kind: 'none'},
     ph ? {kind: 'one', name: 'vc_users', filter: {username_normalized: ph}} : {kind: 'none'},
-    subject.plate ? {kind: 'list', name: 'vc_vehicles', filter: {plate_normalized: subject.plate, province_code: subject.provinceCode}, limit: VEHICLE_CAP} : {kind: 'none'}]
+    subject.plate ? {kind: 'list', name: 'vc_vehicles', filter: {plate_normalized: subject.plate, province_code: subject.provinceCode}, limit: VEHICLE_CAP} : {kind: 'none'}, residenceRead]
     .map(q => q.kind === 'none' ? {kind: 'one', name: 'vc_settings', filter: {key: '__none__'}} : q));
   const reqs = ph ? requests || [] : [], contactsOfPhone = ph ? phoneContacts || [] : [];
   const ownerId = ph && account && account.status === 'ACTIVE' ? String(account.user_id) : '';
@@ -78,15 +80,20 @@ export async function historyOf(subject, watch, {store, now, id}, audit) {
   const nameOf = new Map(reviewerIds.map((rid, i) => [rid, String(reviewers[i] && reviewers[i].display_name || '')]));
 
   const at = now(), nowMs = Date.parse(at);
-  const facts = applicantFacts({subject, mine, samePlate: samePlate || [], reqs, contactsOfPhone, changeRows, ownerId, watch, nowMs});
+  // VC-ADR-095 PR 2: the room of each vehicle / request (a building turned off keeps its name) and the rooms he is in
+  const labels = new Map(readResidence(residenceRow).buildings.map(b => [b.code, b.label]));
+  const rooms = roomsOf(mine, subject.residence || null, labels);
+  const facts = applicantFacts({subject, mine, samePlate: samePlate || [], reqs, contactsOfPhone, changeRows, ownerId, watch, nowMs, rooms});
   await store.writeMany([{op: 'insert', table: 'vc_change_audit', data: {audit_id: id(), actor_id: audit.actor, entity_type: audit.entityType,
     entity_id: audit.entityId, action: audit.action, redacted_summary: audit.action, correlation_id: id().slice(0, 16), created_at: at}}]);
   const byVehicle = new Map(mine.map(x => [String(x.vehicle.vehicle_id), x.vehicle]));
   return {
-    subject: {kind: subject.kind, requestId, vehicleId: subject.vehicleId, name: subject.name, phone: subject.phone, plate: subject.plate, provinceCode: subject.provinceCode},
+    subject: {kind: subject.kind, requestId, vehicleId: subject.vehicleId, name: subject.name, phone: subject.phone, plate: subject.plate, provinceCode: subject.provinceCode,
+      ...roomOf(subject.residence, labels)},
     badges: badgesOf(facts, watch),
-    vehicles: mine.map(x => vehicleView(x, nowMs)),
-    requests: reqs.map(r => requestView(r, nameOf)),
+    vehicles: mine.map(x => vehicleView(x, nowMs, labels)),
+    requests: reqs.map(r => requestView(r, nameOf, labels)),
+    rooms,
     stickers: mine.flatMap(x => x.qrs.map(q => stickerView(q, x.vehicle))),
     changes: changeRows.map(c => changeView(c, byVehicle.get(String(c.vehicle_id)), nameOf)),
     names: facts.nameList,

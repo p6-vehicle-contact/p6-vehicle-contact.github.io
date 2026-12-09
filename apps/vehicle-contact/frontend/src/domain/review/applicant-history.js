@@ -13,6 +13,7 @@ export const BADGE_TEXT = Object.freeze({
   CANCEL_RESUBMIT: (b, w) => `รถเลิกใช้ / ถูกยกเลิก ${b.count} คันใน ${w.windowMonths ?? '-'} เดือน`,
   REJECTED_OFTEN: (b, w) => `ถูกปฏิเสธ ${b.count} ครั้งใน ${w.windowMonths ?? '-'} เดือน`,
   MANY_ACTIVE: (b) => `มีรถใช้งานอยู่ ${b.count} คัน`,
+  MANY_ROOMS: (b) => `มีรถอยู่ ${b.count} ห้องพัก (อาจย้ายห้องแล้ว รถเดิมยังอยู่ห้องเก่า)`,
   PHONE_MANY_NAMES: (b) => `เบอร์นี้ใช้กับ ${b.count} ชื่อ`,
   PHONE_MANY_ACCOUNTS: (b) => `รถของเบอร์นี้อยู่ใน ${b.count} บัญชี`,
   PHONE_CHANGES: (b, w) => `เปลี่ยนเบอร์ ${b.count} ครั้งใน ${w.windowMonths ?? '-'} เดือน`,
@@ -34,4 +35,6 @@ export const stickerStatusLabel = (s) => STICKER_STATUS[s] || s || '—'
 export const retireReasonLabel = (s) => RETIRE_REASON_LABELS[s] || s || ''
 export const stickerRequestReasonLabel = (s) => STICKER_REASON_LABELS[s] || s || '—'
 export const reviewReasonLabel = (s) => rejectReasonLabel(s) || s || ''
+// VC-ADR-095 PR 2: "อาคาร 1 ห้อง 1101", '' when no room
+export const roomLabel = (x) => (x && x.room ? `${x.buildingLabel || x.buildingCode} ห้อง ${x.room}` : '')
 export const changeFieldsLabel = (fields) => fields.map((f) => FIELD[f] || f).join(', ') || '—'

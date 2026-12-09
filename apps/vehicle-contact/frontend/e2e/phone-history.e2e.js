@@ -11,6 +11,7 @@ test('PH-E2E-01 audit page: type a number in any form → the history of that nu
   await card.locator('[data-phone-history-search]').click()
   const panel = card.locator('[data-applicant-history]')
   await expect(panel).toContainText('ประวัติของเบอร์นี้')
+  await expect(panel.locator('#applicant-history-title')).toHaveText('ประวัติของเบอร์นี้ · 08-1234-5678') // no ' · —' when there is no name
   await expect(panel.locator('[data-applicant-badges] li').first()).toBeVisible()
   await panel.locator('[data-ah-tab="requests"]').click()
   await expect(panel).not.toContainText('(คำขอนี้)')

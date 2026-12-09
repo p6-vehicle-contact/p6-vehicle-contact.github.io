@@ -39,17 +39,19 @@ export const applicantWatchSummary = s => Object.entries(s).map(([k, v]) => `${k
 // RED = look before anything else; YELLOW = worth a look. Order = the order shown.
 export const BADGES = Object.freeze([
   ['STOLEN_REPORTED', 'RED'], ['PLATE_HELD_BY_OTHER', 'RED'], ['PLATE_BY_OTHER', 'YELLOW'], ['PLATE_REUSED_SOON', 'YELLOW'],
-  ['STICKER_REPEAT', 'YELLOW'], ['CANCEL_RESUBMIT', 'YELLOW'], ['REJECTED_OFTEN', 'YELLOW'], ['MANY_ACTIVE', 'YELLOW'],
+  ['STICKER_REPEAT', 'YELLOW'], ['CANCEL_RESUBMIT', 'YELLOW'], ['REJECTED_OFTEN', 'YELLOW'], ['MANY_ACTIVE', 'YELLOW'], ['MANY_ROOMS', 'YELLOW'],
   ['PHONE_MANY_NAMES', 'YELLOW'], ['PHONE_MANY_ACCOUNTS', 'YELLOW'], ['PHONE_CHANGES', 'YELLOW'], ['QUICK_RETIRE', 'YELLOW'],
   ['STICKER_NTH', 'YELLOW']]);
 
+// MANY_ROOMS (VC-ADR-095 PR 2): his ACTIVE vehicles + the room this request asks for are in 2 rooms or more — e.g. he moved
+// from 1101 to 1102 and the old vehicle still sits in 1101; the approver moves or ends it. 2 = the meaning, not a setting.
 // facts (counts read by applicant-history.mjs) + the thresholds → the badges that apply: [{code, level, count, threshold}]
 export function badgesOf(f, s) {
   const at = {
     STOLEN_REPORTED: [f.stolen, 1], PLATE_HELD_BY_OTHER: [f.plateHeldByOther, 1], PLATE_BY_OTHER: [f.plateByOther, 1],
     PLATE_REUSED_SOON: [f.plateReusedSoon, 1], STICKER_REPEAT: [f.stickerRepeat, s.stickerRepeat],
     CANCEL_RESUBMIT: [f.endedInWindow, s.cancelResubmit], REJECTED_OFTEN: [f.rejectedInWindow, s.rejectedOften],
-    MANY_ACTIVE: [f.active, s.manyActive], PHONE_MANY_NAMES: [f.names, s.phoneManyNames],
+    MANY_ACTIVE: [f.active, s.manyActive], MANY_ROOMS: [f.rooms || 0, 2], PHONE_MANY_NAMES: [f.names, s.phoneManyNames],
     PHONE_MANY_ACCOUNTS: [f.accounts, s.phoneManyAccounts], PHONE_CHANGES: [f.phoneChanges, s.phoneChanges],
     QUICK_RETIRE: [f.quickRetire, 1], STICKER_NTH: [f.stickerNumber, s.stickerNth]};
   return BADGES.filter(([code]) => at[code][0] >= at[code][1]).map(([code, level]) => ({code, level, count: at[code][0], threshold: at[code][1]}));
