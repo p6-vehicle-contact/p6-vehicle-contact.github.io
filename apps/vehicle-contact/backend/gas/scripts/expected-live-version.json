@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.142",
+  "backendVersion": "0.9.143",
   "persistenceEngine": "firestore",
   "dualWrite": false,
-  "updatedAt": "2026-12-09T00:00:00Z",
-  "note": "0.9.142 = the room in the applicant / phone history (VC-ADR-095 PR 2): registrations.applicantHistory and audit.phoneHistory answer each vehicle / request with buildingCode, room, buildingLabel, the subject with the room asked, a rooms list (his ACTIVE vehicles by room + the room asked), and the warning badge MANY_ROOMS (2 rooms or more; informs only). Read only, same read rounds (the residence setting joins round 2). No new table, no index, no write. 91 operations."
+  "updatedAt": "2026-12-10T00:00:00Z",
+  "note": "0.9.143 = the nightly job fits its 15-minute limit: drive-photo-housekeeping trashes at most 200 files per night (was 1000; ~2 s each through the bridge, the 2026-12-09 run stopped at 900 s). The rest waits for the next night (truncated:true). No API, table or index change. 91 operations."
 }

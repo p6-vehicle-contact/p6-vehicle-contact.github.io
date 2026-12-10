@@ -2,7 +2,7 @@
 // network. The GAS editor runs it on Drive directly (sync runner); the core's job runs it async through the signed bridge.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {drivePhotoHousekeepingFlow, STAGING_TTL_DAYS, MIN_ORPHAN_AGE_HOURS} from '../../core/src/lib/application/flows/DrivePhotoHousekeepingFlow.js';
+import {drivePhotoHousekeepingFlow, STAGING_TTL_DAYS, MIN_ORPHAN_AGE_HOURS, MAX_TRASH_PER_RUN} from '../../core/src/lib/application/flows/DrivePhotoHousekeepingFlow.js';
 import {runFlowSync, runFlowAsync} from '../../core/src/lib/application/flows/FlowRunner.js';
 import {createDrivePhotos} from '../../core/src/lib/infrastructure/media/DrivePhotos.js';
 import {createMediaBridgeServer} from '../../core/src/lib/infrastructure/media/MediaBridgeServer.js';
@@ -60,6 +60,16 @@ test('HK-03 the folder is read page by page (continuation token): same result as
   const a = setup(), b = setup();
   assert.deepEqual(run(a, true, 2), run(b, true, 500));
   assert.deepEqual(trashedIds(a.files), trashedIds(b.files));
+});
+
+test(`HK-07 at most ${MAX_TRASH_PER_RUN} files trashed per night (fits the 900 s job limit); the rest waits, truncated:true`, () => {
+  assert.ok(MAX_TRASH_PER_RUN * 2 <= 480, 'about 2 s per trash through the bridge: at most 8 minutes of the 15');
+  const w = setup();
+  for (let i = 0; i < MAX_TRASH_PER_RUN + 5; i++) w.files.set('f-extra-' + i, {id: 'f-extra-' + i, trashed: false, created: new Date(NOW - 3 * DAY)});
+  const r = run(w, true);
+  assert.equal(r.trashed, MAX_TRASH_PER_RUN); assert.equal(r.truncated, true); assert.equal(r.status, 'PASS');
+  const next = run(w, true);
+  assert.ok(next.trashed > 0 && next.truncated === false, 'the next night finishes the rest');
 });
 
 test('HK-04 a file that cannot be trashed: counted, its staging row kept, status PARTIAL', () => {
