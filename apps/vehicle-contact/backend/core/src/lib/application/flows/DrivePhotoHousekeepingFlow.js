@@ -14,7 +14,10 @@
 export const STAGING_TTL_DAYS = 7;
 export const MIN_ORPHAN_AGE_HOURS = 24;
 export const MAX_FOLDER_SCAN = 5000;
-export const MAX_TRASH_PER_RUN = 1000;
+// 2026-12-09: 1000 did not fit — the nightly Cloud Run task stops at 900 s and each trash through the bridge takes ~2 s
+// (~360 done before the stop, no nightly-run row written). 200 ≈ 7 min + ~3 min for the rest of the night; the rest waits
+// for the next night (truncated:true).
+export const MAX_TRASH_PER_RUN = 200;
 const SAMPLE = 10;
 const short = id => String(id).slice(0, 8);
 // every string inside a stored application (the photo refs are among them); unreadable JSON → null (rule 1b then waits)
