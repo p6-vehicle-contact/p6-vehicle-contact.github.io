@@ -6,7 +6,7 @@ import { buildCsp, cspPlugin } from '../csp.config.js'
 const CORE = 'https://p6vc-core-46858005337.asia-southeast3.run.app/api/frontend'
 const parse = (csp) => Object.fromEntries(csp.split('; ').map((d) => { const [k, ...v] = d.split(' '); return [k, v] }))
 
-describe('CSP-01..03 content security policy', () => {
+describe('CSP-01..04 content security policy', () => {
   it('CSP-01 scripts only from this site + the CAPTCHA (Cloudflare Turnstile): no inline script, no eval, no other host; no plugins, no <base> tricks', () => {
     const p = parse(buildCsp(CORE))
     expect(p['script-src']).toEqual(["'self'", 'https://challenges.cloudflare.com'])
@@ -20,6 +20,9 @@ describe('CSP-01..03 content security policy', () => {
     expect(parse(buildCsp(CORE))['connect-src']).toContain('https://p6vc-core-46858005337.asia-southeast3.run.app')
     expect(parse(buildCsp('not a url'))['connect-src']).not.toContain('not')
     expect(parse(buildCsp(''))['connect-src'][0]).toBe("'self'")
+  })
+  it('CSP-04 photos: this site, data:, blob: and exactly the two Drive photo hosts (thumbnail + its redirect), no wildcard', () => {
+    expect(parse(buildCsp(CORE))['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https://drive.google.com', 'https://lh3.googleusercontent.com'])
   })
   it('CSP-03 the plugin writes the meta right after <meta charset> of the built page only', () => {
     const plugin = cspPlugin(CORE)
