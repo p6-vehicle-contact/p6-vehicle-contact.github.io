@@ -6,6 +6,7 @@ import { forgetRememberedUsername, loadRememberedCredentials, saveRememberedCred
 import { useSessionStore } from '../../stores/session.js'
 import { signInMessage } from '../../application/auth/sign-in-messages.js'
 import { safeRedirect } from '../../application/auth/safe-redirect.js'
+import { signInName } from '../../application/auth/sign-in-name.js'
 const router = useRouter()
 const route = useRoute()
 const auth = useSessionStore()
@@ -19,12 +20,13 @@ const remembered = ref(Boolean(form.username) && !fromActivation)
 const usernameInput = ref(null)
 function useAnotherAccount() { form.username = ''; remembered.value = false; usernameInput.value?.focus() }
 async function submit() {
-  if (!(await auth.signIn(form.username.trim(), form.password))) {
+  const username = signInName(form.username)
+  if (!(await auth.signIn(username, form.password))) {
     // U12: the remembered name was refused — forget it (the field keeps what was typed for this try)
-    if (error.value?.code === 'INVALID_CREDENTIALS' && forgetRememberedUsername(form.username.trim())) form.rememberUsername = false
+    if (error.value?.code === 'INVALID_CREDENTIALS' && forgetRememberedUsername(username)) form.rememberUsername = false
     return
   }
-  saveRememberedCredentials({ username: form.username.trim(), rememberUsername: form.rememberUsername })
+  saveRememberedCredentials({ username, rememberUsername: form.rememberUsername })
   // the password is not cleared here: the form unmounts on the route change, and browsers offer "save password"
   // only when the field still holds it at that moment (bug 2026-12-04: "กดจำ แต่ครั้งหน้ายังต้องใส่รหัสเอง")
   const back = safeRedirect(route.query.redirect)
