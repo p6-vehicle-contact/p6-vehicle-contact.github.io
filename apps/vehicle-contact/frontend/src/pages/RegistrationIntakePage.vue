@@ -277,7 +277,7 @@ watch(referenceVersion, reconcileSelections)
             <div v-for="[label, value] in reviewRows" :key="label" class="flex justify-between gap-3 border-b border-base-200 py-1"><dt class="text-base-content/80">{{ label }}</dt><dd class="text-right font-medium">{{ value || '—' }}</dd></div>
           </dl>
           <ul class="grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="ภาพที่จะส่ง">
-            <li v-for="slot in REGISTRATION_PHOTO_SLOTS" :key="slot.id" class="text-center text-xs"><img v-if="previews[slot.id]" :src="previews[slot.id]" :alt="`ภาพ${slot.label}`" class="aspect-square w-full rounded-box object-cover" /><span>{{ slot.label }}</span></li>
+            <li v-for="slot in REGISTRATION_PHOTO_SLOTS" :key="slot.id" class="text-center text-sm"><img v-if="previews[slot.id]" :src="previews[slot.id]" :alt="`ภาพ${slot.label}`" class="aspect-square w-full rounded-box object-cover" /><span>{{ slot.label }}</span></li>
           </ul>
           <p class="text-sm text-base-content/80">เมื่อกดส่ง ระบบจะอัปโหลดภาพทั้ง 5 ภาพแล้วส่งคำขอเข้าคิวตรวจสอบ ใช้เวลาประมาณ 10–20 วินาที อย่าปิดหน้านี้</p>
           <div v-if="isPublic" class="rounded-box bg-base-200 p-4" data-public-notice>
