@@ -61,6 +61,8 @@ export async function photosReplace(p, actor, {store, now, id, media}) {
   return {vehicleId, slot, replaced: true};
 }
 
+const vehicleInUse = async (store, vehicleId) => { const v = await store.one('vc_vehicles', {vehicle_id: vehicleId}); return Boolean(v) && v.status === 'ACTIVE'; };
+
 export async function retentionListDue(p, _a, {store, now}) {
   const cutoff = Date.parse(now());
   const items = (await store.list('vc_retention_jobs', {status: 'WAITING_RETENTION'}))
@@ -81,6 +83,7 @@ export async function retentionApprove(p, actor, {store, now, id}) {
   const job = await store.one('vc_retention_jobs', {job_id: jobId});
   const at = now();
   if (!job || job.status !== 'WAITING_RETENTION' || Date.parse(job.due_at) > Date.parse(at) || held(job)) throw new Error('RETENTION_NOT_APPROVABLE');
+  if (await vehicleInUse(store, job.vehicle_id)) throw new Error('RETENTION_NOT_APPROVABLE'); // the vehicle is ACTIVE again (e.g. a restore)
   await store.writeMany([{op: 'update', table: 'vc_retention_jobs', key: {job_id: jobId},
     fields: {status: 'DELETION_APPROVED', approved_by: actor.userId, approved_at: at, updated_at: at}},
   auditRow(id, at, actor, 'retention', jobId, 'DELETION_APPROVED')]);
@@ -102,6 +105,9 @@ export async function retentionExecute(p, actor, {store, now, id, media, retenti
   const job = await store.one('vc_retention_jobs', {job_id: jobId});
   if (!job || !['DELETION_APPROVED', 'DELETION_FAILED'].includes(job.status) || !job.approved_by
     || Date.parse(job.due_at) > Date.parse(now()) || held(job)) throw new Error('DELETION_NOT_AUTHORIZED');
+  // a retention job is for a CANCELLED vehicle: if the vehicle is ACTIVE now (a restore from a backup brought it back while its
+  // job was kept: jobs are history, never restored), nothing is deleted — checked before anything is touched
+  if (await vehicleInUse(store, job.vehicle_id)) throw new Error('DELETION_NOT_AUTHORIZED');
   await store.update('vc_retention_jobs', {job_id: jobId}, {status: 'DELETION_IN_PROGRESS', attempts: Number(job.attempts) + 1, updated_at: now()});
   try {
     const vehicleId = job.vehicle_id;
