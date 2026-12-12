@@ -23,25 +23,29 @@ const expiry = computed(() => {
   if (!at || Number.isNaN(Date.parse(at))) return '—'
   return new Intl.DateTimeFormat('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at)) + ' น.'
 })
+// owner 2026-12-12 (UAT B-30): a vehicle owner does not see the technical versions; staff and admins keep them for bug reports
+const isOwnerOnly = computed(() => roles.value.length > 0 && roles.value.every((role) => role === 'OWNER'))
 const systemRows = computed(() => [
   ['สถานะระบบ', statusLabel.value],
   ['เวอร์ชันหน้าเว็บ', packageInfo.version],
-  ['เวอร์ชันระบบหลัก', backendRelease.value?.backendVersion || '—'],
-  ['รุ่น API', backendRelease.value?.apiVersion || '—'],
+  ...(isOwnerOnly.value ? [] : [
+    ['เวอร์ชันระบบหลัก', backendRelease.value?.backendVersion || '—'],
+    ['รุ่นการเชื่อมต่อ', backendRelease.value?.apiVersion || '—'],
+  ]),
   ['สภาพแวดล้อม', modeLabels(systemMode.value).about],
 ])
 const sessionRows = computed(() => [
   ['ผู้ใช้', session.value?.displayName || '—'],
   ['หน้าที่', labelsForRoles(roles.value).join(' · ') || '—'],
-  ['เซสชันสิ้นสุด', expiry.value],
+  ['ใช้งานได้ถึง', expiry.value],
 ])
 const safeguards = Object.freeze([
-  ['การตรวจสิทธิ์', 'ระบบหลักตรวจเซสชันและสิทธิ์ทุกคำสั่ง เมนูบนหน้าจอเป็นเพียงตัวช่วยนำทาง'],
-  ['การค้นหาและเปิดดูข้อมูล', 'ทุกการค้นหา การเปิดรายละเอียด และการตรวจ QR ถูกบันทึกเป็นประวัติการใช้งาน (audit)'],
+  ['การตรวจสิทธิ์', 'ระบบตรวจสิทธิ์ของคุณทุกครั้งที่ทำรายการ เมนูบนหน้าจอเป็นเพียงทางลัด'],
+  ['การค้นหาและเปิดดูข้อมูล', 'ทุกการค้นหา การเปิดรายละเอียด และการตรวจ QR ถูกบันทึกเป็นประวัติการใช้งาน'],
   ['QR ยานพาหนะ', 'ต้องเข้าสู่ระบบด้วยสิทธิ์เจ้าหน้าที่ก่อนจึงเห็นข้อมูลรถ QR ที่ถูกเพิกถอนจะไม่เปิดเผยข้อมูลใด ๆ'],
-  ['ภาพยานพาหนะ', 'จัดเก็บใน Google Drive ของหน่วยงาน และเปิดดูผ่านระบบเมื่อมีสิทธิ์เท่านั้น'],
+  ['ภาพยานพาหนะ', 'เก็บไว้ในที่เก็บไฟล์ของหน่วยงาน และเปิดดูผ่านระบบเมื่อมีสิทธิ์เท่านั้น'],
   ['การเปลี่ยนแปลงข้อมูล', 'การแก้ไข อนุมัติ และปฏิเสธ ถูกบันทึกค่าก่อนและหลังเปลี่ยน พร้อมป้องกันการแก้ไขชนกัน'],
-  ['บัญชีผู้ใช้', 'การระงับ รีเซ็ตรหัสผ่าน หรือเปลี่ยนบทบาท ทำให้เซสชันเดิมใช้ไม่ได้ทันที'],
+  ['บัญชีผู้ใช้', 'การระงับ รีเซ็ตรหัสผ่าน หรือเปลี่ยนบทบาท ทำให้การเข้าสู่ระบบเดิมใช้ไม่ได้ทันที'],
   ['แคมเปญลงทะเบียน', 'ลิงก์คัดลอกได้ตลอดเวลา ถ้าลิงก์หลุดไปที่ที่ไม่ต้องการ ให้เพิกถอนแคมเปญแล้วสร้างใหม่'],
   ['การเก็บรักษาข้อมูล', 'การลบตามระยะเก็บรักษาต้องได้รับอนุมัติก่อนเสมอ และไม่ลบประวัติการใช้งาน'],
 ])
@@ -65,7 +69,7 @@ const safeguards = Object.freeze([
       </section>
       <section class="card card-border min-w-0 bg-base-100 shadow-none" aria-labelledby="about-session">
         <div class="card-body gap-3 p-5">
-          <h2 id="about-session" class="card-title text-lg">เซสชันของคุณ</h2>
+          <h2 id="about-session" class="card-title text-lg">การเข้าใช้งานของคุณ</h2>
           <div class="p6-table-wrap" tabindex="0" role="region" aria-labelledby="about-session"><table class="p6-table"><tbody>
             <tr v-for="[label, value] in sessionRows" :key="label"><th>{{ label }}</th><td class="p6-col-text">{{ value }}</td></tr>
           </tbody></table></div>

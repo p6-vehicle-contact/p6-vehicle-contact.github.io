@@ -31,6 +31,6 @@ describe('UI wording and About page', () => {
   })
   it('the About page shows status, versions, session and safeguards as tables', () => {
     const about = readFileSync(new URL('pages/AboutPage.vue', SRC), 'utf8')
-    for (const text of ['สถานะและเวอร์ชัน', 'เซสชันของคุณ', 'การคุ้มครองข้อมูลและความปลอดภัย', 'ตรวจสถานะอีกครั้ง', '<table']) expect(about).toContain(text)
+    for (const text of ['สถานะและเวอร์ชัน', 'การเข้าใช้งานของคุณ', 'การคุ้มครองข้อมูลและความปลอดภัย', 'ตรวจสถานะอีกครั้ง', '<table']) expect(about).toContain(text)
   })
 })

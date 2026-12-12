@@ -122,7 +122,7 @@ async function confirmSubmit() {
               <button class="btn btn-ghost btn-sm" type="button" @click="work.clearSelection">ปิด</button>
             </div>
 
-            <div v-if="work.lastSubmitted.value" class="alert alert-success mt-4" role="status"><span>ส่งคำขอแล้ว เลขที่ <span class="font-mono">{{ work.lastSubmitted.value.requestId }}</span> — รอผู้ตรวจสอบอนุมัติ</span></div>
+            <div v-if="work.lastSubmitted.value" class="alert alert-success mt-4" role="status"><span>ส่งคำขอแล้ว รอผู้ตรวจสอบอนุมัติ</span></div>
 
             <fieldset class="fieldset mt-5 rounded-box border border-base-300 p-4">
               <legend class="fieldset-legend font-semibold">ส่งคำขอเปลี่ยนแปลง</legend>
@@ -138,7 +138,7 @@ async function confirmSubmit() {
               <p v-if="!work.canSubmit.value" class="mt-2 text-sm text-base-content/80">เซสชันนี้ไม่มีสิทธิ์ส่งคำขอเปลี่ยนแปลง</p>
             </fieldset>
 
-            <div v-if="stickerSent" class="alert alert-success mt-4" role="status" data-owner-action-result="STICKER"><span>ส่งคำขอสติกเกอร์ใหม่แล้ว เลขที่ <span class="font-mono">{{ stickerSent.requestId }}</span> — รอหน่วยตรวจสอบ แล้วไปรับสติกเกอร์ที่หน่วย<template v-if="stickerSent.revoked"> · สติกเกอร์ใบเดิมใช้ไม่ได้แล้ว</template></span></div>
+            <div v-if="stickerSent" class="alert alert-success mt-4" role="status" data-owner-action-result="STICKER"><span>ส่งคำขอสติกเกอร์ใหม่แล้ว รอหน่วยตรวจสอบ แล้วไปรับสติกเกอร์ที่หน่วย<template v-if="stickerSent.revoked"> · สติกเกอร์ใบเดิมใช้ไม่ได้แล้ว</template></span></div>
             <MyVehicleActions :vehicle="work.selectedVehicle.value" :permissions="permissions" :changes="work.selectedChanges.value" @done="actionDone" />
 
             <div class="mt-5">

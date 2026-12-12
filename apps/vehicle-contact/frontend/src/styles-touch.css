@@ -8,3 +8,5 @@
 .link { display: inline-block; padding-block: 0.85rem; margin-block: -0.85rem; }
 .label-text { font-size: 1rem; }
 .label-text-alt, .field-stack small, form small { font-size: 0.9375rem; line-height: 1.5; }
+/* B-34: public pages and a vehicle owner's pages (class set by application/ui/readable-text.js) */
+.p6-readable .text-sm, .p6-readable .text-xs { font-size: 1rem; line-height: 1.5; }

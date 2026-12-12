@@ -31,14 +31,12 @@ const expiryLabel = computed(() => {
     <div class="collapse-content text-sm">
       <p><span class="status status-success" aria-hidden="true"></span> ระบบพร้อมใช้งาน</p>
       <p>ใช้งานได้ถึง: {{ expiryLabel }} (เวลาไทย)</p>
-      <p class="sr-only">รหัสบทบาท {{ roles.join(', ') }}</p>
     </div>
   </details>
   <section class="operational-context stats stats-horizontal hidden w-full border border-base-300 bg-base-100 shadow-none md:inline-grid" aria-label="บริบทการปฏิบัติงาน">
     <div class="stat min-w-0">
       <div class="stat-title">หน้าที่ปัจจุบัน</div>
       <div class="stat-value truncate text-base font-semibold" :title="presentedRoles">{{ presentedRoles }}</div>
-      <div class="stat-desc sr-only">รหัสบทบาท {{ roles.join(', ') }}</div>
     </div>
     <div class="stat min-w-0">
       <div class="stat-title">สถานะระบบ</div>
