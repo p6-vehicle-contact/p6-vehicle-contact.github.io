@@ -3,6 +3,9 @@ import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
 
 const PAGE_SIZE_OPTIONS = Object.freeze([1, 5, 10, 15, 25, 50, 100])
+// owner 2026-12-12: a list with one page needs no page control; up to 7 pages show the page numbers (every page one tap away);
+// more than that keep the drop-down. A page size of 1 is a valid value but is not offered to people (only shown when it is the current one).
+const PAGE_BUTTONS_MAX = 7
 
 const props = defineProps({
   page: { type: Number, required: true },
@@ -13,6 +16,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:page', 'update:pageSize'])
 const totalPages = computed(() => Math.max(1, Math.ceil(Math.max(0, props.totalItems) / props.pageSize)))
+const sizeChoices = computed(() => PAGE_SIZE_OPTIONS.filter((value) => value !== 1 || props.pageSize === 1))
 const pageOptions = computed(() => Array.from({ length: totalPages.value }, (_, index) => index + 1))
 const safePage = computed(() => Math.min(Math.max(1, props.page), totalPages.value))
 const firstItem = computed(() => props.totalItems ? (safePage.value - 1) * props.pageSize + 1 : 0)
@@ -30,11 +34,12 @@ function changePageSize(event) {
   <nav class="flex min-w-0 flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-3" :aria-label="label">
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <p class="text-sm text-base-content/70" aria-live="polite">แสดง {{ firstItem }}–{{ lastItem }} จาก {{ totalItems }} รายการ</p>
-      <label class="flex min-h-11 items-center gap-2 text-sm"><span class="whitespace-nowrap">รายการต่อหน้า</span><select class="select select-bordered select-sm min-h-11 min-w-20" :value="pageSize" :disabled="disabled" aria-label="จำนวนรายการต่อหน้า" @change="changePageSize"><option v-for="option in PAGE_SIZE_OPTIONS" :key="option" :value="option">{{ option }}</option></select></label>
+      <label class="flex min-h-11 items-center gap-2 text-sm"><span class="whitespace-nowrap">รายการต่อหน้า</span><select class="select select-bordered select-sm min-h-11 min-w-20" :value="pageSize" :disabled="disabled" aria-label="จำนวนรายการต่อหน้า" @change="changePageSize"><option v-for="option in sizeChoices" :key="option" :value="option">{{ option }}</option></select></label>
     </div>
-    <div class="join grid w-full grid-cols-[auto_minmax(7rem,1fr)_auto]" role="group" aria-label="เลือกหน้า">
+    <div v-if="totalPages > 1" class="join grid w-full grid-cols-[auto_minmax(7rem,1fr)_auto]" role="group" aria-label="เลือกหน้า">
       <button class="btn join-item min-h-11 gap-1 whitespace-nowrap" type="button" :disabled="disabled || safePage <= 1" aria-label="ก่อนหน้า" @click="emit('update:page', safePage - 1)"><AppIcon name="previous" size-class="size-4" /><span>ก่อนหน้า</span></button>
-      <select class="select join-item min-h-11 w-full min-w-0 text-center" :value="safePage" :disabled="disabled" aria-label="เลือกหน้าปัจจุบัน" @change="emit('update:page', Number($event.target.value))"><option v-for="option in pageOptions" :key="option" :value="option">หน้า {{ option }} / {{ totalPages }}</option></select>
+      <div v-if="totalPages <= PAGE_BUTTONS_MAX" class="join join-item flex w-full min-w-0" data-page-buttons><button v-for="option in pageOptions" :key="option" class="btn join-item min-h-11 min-w-0 flex-1 px-1" :class="{ 'btn-primary': option === safePage }" type="button" :disabled="disabled" :aria-current="option === safePage ? 'page' : undefined" :aria-label="`หน้า ${option}`" @click="emit('update:page', option)">{{ option }}</button></div>
+      <select v-else class="select join-item min-h-11 w-full min-w-0 text-center" :value="safePage" :disabled="disabled" aria-label="เลือกหน้าปัจจุบัน" @change="emit('update:page', Number($event.target.value))"><option v-for="option in pageOptions" :key="option" :value="option">หน้า {{ option }} / {{ totalPages }}</option></select>
       <button class="btn join-item min-h-11 gap-1 whitespace-nowrap" type="button" :disabled="disabled || safePage >= totalPages" aria-label="ถัดไป" @click="emit('update:page', safePage + 1)"><span>ถัดไป</span><AppIcon name="next" size-class="size-4" /></button>
     </div>
   </nav>
