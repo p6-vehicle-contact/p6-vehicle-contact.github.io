@@ -23,6 +23,7 @@ function submit() {
       <label class="field-stack"><span class="label-text font-medium">หน่วยงาน (ถ้ามี)</span><select v-model="form.organizationId" class="select select-bordered w-full"><option value="">ไม่ผูกหน่วยงาน</option><option v-for="o in organizations" :key="o.organizationId" :value="o.organizationId">{{ o.name }}</option></select></label>
       <label class="field-stack"><span class="label-text font-medium">รหัสผ่านชั่วคราว (อย่างน้อย 12 ตัว)</span><input v-model="form.temporaryPassword" class="input input-bordered w-full" type="password" minlength="12" maxlength="128" required autocomplete="new-password" /></label>
       <div v-if="error" class="alert alert-error" role="alert">สร้างบัญชีไม่สำเร็จ ({{ error }}) ตรวจว่าชื่อผู้ใช้ยังไม่ถูกใช้ และรหัสผ่านยาวอย่างน้อย 12 ตัว</div>
+      <p class="text-sm text-base-content/80" data-new-account-role>บัญชีใหม่จะเป็น “เจ้าหน้าที่ค้นหาข้อมูล” เสมอ ถ้าต้องการสิทธิ์อื่น สร้างเสร็จแล้วกด “จัดการ” ที่บัญชีนั้น แล้วเลือกบทบาทเพิ่ม (บทบาทที่ติ๊กจะเพิ่มจากบทบาทเดิม)</p>
       <p class="text-sm text-base-content/80">ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งแรก ส่งรหัสชั่วคราวให้ผู้ใช้ด้วยช่องทางที่ปลอดภัย</p>
       <div class="modal-action mt-0"><button class="btn" type="button" @click="emit('close')">ยกเลิก</button><button class="btn btn-primary" type="submit" :disabled="busy"><span v-if="busy" class="loading loading-spinner loading-sm"></span>สร้างบัญชี</button></div>
     </form>
