@@ -1,0 +1,9 @@
+/* UAT 2026-12-12 (B-19): the people who register a vehicle or look at their own vehicle are often older. Touch targets are at
+   least 44px and the small print is not smaller than 15px. daisyUI sizes fields and buttons at 40px; these rules lift them.
+   Links keep their place in the text: the padding is cancelled by the negative margin, only the tappable area grows. */
+.input, .select, .file-input, .textarea { min-height: 2.75rem; }
+.btn:not(.btn-xs):not(.btn-sm) { min-height: 2.75rem; }
+.btn-sm { min-height: 2.5rem; }
+.link { display: inline-block; padding-block: 0.85rem; margin-block: -0.85rem; }
+.label-text { font-size: 1rem; }
+.label-text-alt, .field-stack small, form small { font-size: 0.9375rem; line-height: 1.5; }

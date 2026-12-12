@@ -4,6 +4,7 @@ import { pinia } from './app/pinia.js'
 import { router } from './router/index.js'
 import { installStaleBuildReload } from './infrastructure/runtime/stale-build-reload.js'
 import './styles.css'
+import './styles-touch.css'
 
 // a tab left open across a deploy reloads itself once when a lazy page of the old build is gone (MASTER_PLAN phase 1.1)
 installStaleBuildReload({ router })
