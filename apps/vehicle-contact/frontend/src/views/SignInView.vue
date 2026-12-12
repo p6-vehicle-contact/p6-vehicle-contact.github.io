@@ -40,7 +40,7 @@ onMounted(() => auth.loadSystemMode())
         <div class="mx-auto my-auto w-full max-w-sm">
           <span class="badge badge-sm mb-4" :class="modeLabels(systemMode).badgeClass" data-signin-mode>{{ systemMode ? modeLabels(systemMode).footer : 'ระบบทดสอบ · ข้อมูลสมมติเท่านั้น' }}</span>
           <h2 class="signin-title text-3xl font-bold">เข้าสู่ระบบ</h2>
-          <p class="mt-2 mb-7 leading-7 text-base-content/80">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแลระบบ</p>
+          <p class="mt-2 mb-7 leading-7 text-base-content/80">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแลระบบ<br /><strong>เจ้าของรถ:</strong> ชื่อผู้ใช้คือเบอร์มือถือที่ลงทะเบียนไว้</p>
           <div v-if="expired" class="alert alert-info mb-5 text-sm" role="status" data-session-expired><span>เซสชันหมดอายุ (ไม่ได้ใช้งานนานเกินกำหนด) กรุณาเข้าสู่ระบบใหม่</span></div>
           <MaintenanceBanner place="signin" class="mb-5 rounded-box" />
           <SignInForm />

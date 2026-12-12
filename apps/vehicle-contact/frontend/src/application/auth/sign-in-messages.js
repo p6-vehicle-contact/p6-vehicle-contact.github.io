@@ -6,6 +6,9 @@ const MESSAGES = Object.freeze({
   NETWORK_ERROR: 'เชื่อมต่อระบบส่วนกลางไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',
 })
 
+// a known code is fully explained by its Thai sentence: the code and request id are not shown to the person
+export const isKnownSignInError = (error) => Boolean(error && (MESSAGES[error.code] || /^HTTP_5\d\d$/.test(String(error.code))))
+
 export function signInMessage(error) {
   if (!error) return ''
   if (MESSAGES[error.code]) return MESSAGES[error.code]

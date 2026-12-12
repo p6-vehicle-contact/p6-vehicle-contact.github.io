@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { forgetRememberedUsername, loadRememberedCredentials, saveRememberedCredentials } from '../../application/auth/remembered-credentials.js'
 import { useSessionStore } from '../../stores/session.js'
-import { signInMessage } from '../../application/auth/sign-in-messages.js'
+import { isKnownSignInError, signInMessage } from '../../application/auth/sign-in-messages.js'
 import { safeRedirect } from '../../application/auth/safe-redirect.js'
 import { signInName } from '../../application/auth/sign-in-name.js'
 const router = useRouter()
@@ -48,7 +48,7 @@ async function submit() {
       <label class="flex cursor-pointer items-center gap-3 text-sm"><input v-model="form.rememberUsername" class="checkbox checkbox-primary checkbox-sm" type="checkbox" /><span>จำชื่อผู้ใช้บนอุปกรณ์นี้</span></label>
       <p class="text-xs text-base-content/70" data-password-hint>ระบบไม่เก็บรหัสผ่านเอง — ถ้าต้องการให้จำรหัสผ่าน ให้กด "บันทึก" เมื่อเบราว์เซอร์ถามหลังเข้าสู่ระบบ (ใช้กับเครื่องส่วนตัวเท่านั้น)</p>
     </div>
-    <div v-if="error" class="alert alert-error items-start text-sm" role="alert"><span aria-hidden="true">!</span><div><p class="font-semibold">{{ signInMessage(error) }}</p><small class="font-mono opacity-80">{{ error.code }}<template v-if="error.requestId"> · {{ error.requestId }}</template></small></div></div>
+    <div v-if="error" class="alert alert-error items-start text-sm" role="alert"><span aria-hidden="true">!</span><div><p class="font-semibold">{{ signInMessage(error) }}</p><small v-if="!isKnownSignInError(error)" class="font-mono opacity-80">{{ error.code }}<template v-if="error.requestId"> · {{ error.requestId }}</template></small></div></div>
     <button class="btn btn-primary w-full" type="submit" :disabled="busy || !endpointValid || !form.username.trim() || !form.password">
       <span v-if="phase === 'signing-in'" class="loading loading-spinner loading-sm"></span>{{ phase === 'signing-in' ? 'กำลังเข้าสู่ระบบ' : 'เข้าสู่ระบบ' }}
     </button>

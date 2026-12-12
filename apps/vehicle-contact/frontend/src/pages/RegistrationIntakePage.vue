@@ -2,6 +2,8 @@
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { isCampaignCode } from '../domain/campaigns/campaign-link.js'
+import CampaignReadyNotice from '../features/registrations/components/CampaignReadyNotice.vue'
+import { submitHintOf } from '../features/registrations/submit-hint.js'
 import { storeToRefs } from 'pinia'
 import { publicRegistrationRepositoryKey, registrationIntakeRepositoryKey } from '../application/registrations/registration-intake-port.js'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
@@ -60,6 +62,7 @@ const step = ref(0)
 const stepError = ref('')
 const stepPanels = ref([])
 const campaignToken = ref('')
+const fromLink = ref(false) // the code came from the shared link: the person never sees or types it
 const brandChoice = ref('')
 const customBrand = ref('')
 const colorChoice = ref('')
@@ -70,6 +73,7 @@ const previews = reactive({})
 const fileProblems = reactive({})
 const fields = reactive({ plate: '', province: '', plateType: '', vehicleType: '', brand: '', model: '', color: '', organizationId: '', relationship: '', contactName: '', contactPhone: '', stickerCategory: '' })
 const allPhotosReady = computed(() => REGISTRATION_PHOTO_SLOTS.every((slot) => files[slot.id] instanceof File && !fileProblems[slot.id]))
+const submitHint = computed(() => submitHintOf({ campaignReady: campaignReady.value, allPhotosReady: allPhotosReady.value, isPublic, accepted: accepted.value }))
 const busy = computed(() => ['validating', 'uploading', 'submitting'].includes(work.phase.value))
 const canonicalMode = computed(() => ['ADVISORY', 'ENFORCED'].includes(referenceMode.value))
 // VC-ADR-038: person type (sets the sticker colour; the reviewer confirms it at approval)
@@ -86,6 +90,7 @@ onMounted(() => {
   const code = route?.query?.c
   if (!isCampaignCode(code)) return
   campaignToken.value = code.toLowerCase()
+  fromLink.value = true
   work.validateCampaign(campaignToken.value)
 })
 
@@ -213,11 +218,12 @@ watch(referenceVersion, reconcileSelections)
 
       <fieldset v-show="step === 0" :ref="(el) => { stepPanels[0] = el }" class="fieldset rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" :disabled="editingLocked">
         <legend class="fieldset-legend text-lg font-semibold">1. แคมเปญรับลงทะเบียน</legend>
-        <div class="p6-form-row md:grid-cols-[minmax(0,1fr)_auto]">
+        <p v-if="fromLink && !campaignReady && work.phase.value !== 'error'" class="text-base" role="status"><span class="loading loading-spinner loading-sm"></span> กำลังตรวจลิงก์ลงทะเบียน กรุณารอสักครู่</p>
+        <div v-if="!fromLink || (!campaignReady && work.phase.value === 'error')" class="p6-form-row md:grid-cols-[minmax(0,1fr)_auto]">
           <label class="field-stack"><span class="label-text font-semibold">รหัสแคมเปญ (64 ตัวอักษร)</span><input v-model.trim="campaignToken" class="input input-bordered w-full font-mono" type="text" autocomplete="off" spellcheck="false" required minlength="64" maxlength="64" placeholder="วางรหัสแคมเปญที่ได้รับ" /><span class="label-text-alt">เปิดจากลิงก์ลงทะเบียน ระบบจะใส่รหัสให้อัตโนมัติ</span></label>
           <div class="p6-row-action"><button class="btn w-full" type="button" :disabled="busy || campaignToken.length !== 64" @click="work.validateCampaign(campaignToken)"><span v-if="work.phase.value === 'validating'" class="loading loading-spinner loading-sm"></span>ตรวจสอบแคมเปญ</button></div>
         </div>
-        <div v-if="campaignReady" class="alert alert-success mt-3" data-campaign-ready><span>{{ isPublic && work.campaign.value.campaignName ? `แคมเปญ "${work.campaign.value.campaignName}" พร้อมรับคำขอ` : 'แคมเปญพร้อมรับคำขอ' }}<template v-if="isPublic && work.campaign.value.endsAt"> · รับถึง {{ new Date(work.campaign.value.endsAt).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }) }}</template></span></div>
+        <CampaignReadyNotice v-if="campaignReady" :campaign="work.campaign.value" :is-public="isPublic" />
         <div v-else-if="work.phase.value === 'error' && step === 0" class="alert alert-error mt-3" role="alert"><span>{{ failureText(work.failure.value?.code) || `ตรวจสอบแคมเปญไม่ผ่าน (${work.failure.value?.code})` }}</span></div>
       </fieldset>
 
@@ -288,6 +294,7 @@ watch(referenceVersion, reconcileSelections)
       <div v-else-if="work.phase.value === 'error' && step > 0 && photoFailureText" class="alert alert-error" role="alert" data-photo-failure><span>{{ photoFailureText }}</span></div>
       <div v-else-if="work.phase.value === 'error' && step > 0" class="alert alert-error" role="alert"><span>{{ failureText(work.failure.value?.code) || `ส่งคำขอไม่สำเร็จ (${work.failure.value?.code}) แก้ไขข้อมูลแล้วส่งใหม่ได้` }}</span></div>
       <p v-if="stepError" class="font-medium" role="alert">⚠ {{ stepError }}</p>
+      <p v-if="step === STEPS.length - 1 && submitHint" class="text-base font-medium" role="status" data-submit-hint>{{ submitHint }}</p>
 
       <div class="flex flex-wrap justify-between gap-3">
         <button v-if="step > 0" class="btn min-h-11" type="button" :disabled="editingLocked" @click="back">ย้อนกลับ</button><span v-else></span>

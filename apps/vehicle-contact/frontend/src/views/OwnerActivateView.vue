@@ -53,7 +53,7 @@ async function activate() {
         <span class="badge badge-success">{{ result.created ? 'เปิดใช้บัญชีแล้ว' : 'ตั้งรหัสผ่านใหม่แล้ว' }}</span>
         <h1 id="activate-title" class="card-title text-2xl">ชื่อผู้ใช้ของท่านคือ</h1>
         <p class="font-mono text-3xl font-bold tracking-wider" data-activate-username>{{ formatThaiPhone(result.username) }}</p>
-        <p class="text-sm leading-6 text-base-content/80">เข้าสู่ระบบด้วยเบอร์มือถือนี้ (พิมพ์ตัวเลขติดกัน) และรหัสผ่านที่เพิ่งตั้ง เพื่อดูรถของท่านและขอแก้ไขข้อมูลผู้ติดต่อ<template v-if="!result.created"> — อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้จะถูกออกจากระบบ</template></p>
+        <p class="text-sm leading-6 text-base-content/80">เข้าสู่ระบบด้วยเบอร์มือถือนี้ (พิมพ์มีขีดหรือไม่มีก็ได้) และรหัสผ่านที่เพิ่งตั้ง เพื่อดูรถของท่านและขอแก้ไขข้อมูลผู้ติดต่อ<template v-if="!result.created"> — อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้จะถูกออกจากระบบ</template></p>
         <RouterLink class="btn btn-primary min-h-11" :to="{ name: 'sign-in', query: { u: result.username } }" data-activate-signin>ไปหน้าเข้าสู่ระบบ</RouterLink>
       </div>
       <form v-else class="card-body gap-4" @submit.prevent="activate">
@@ -76,7 +76,7 @@ async function activate() {
         <label class="field-stack"><span class="label-text font-semibold">ยืนยันรหัสผ่านใหม่</span>
           <input v-model="confirm" class="input input-bordered w-full" :type="showPassword ? 'text' : 'password'" autocomplete="new-password" maxlength="128" required data-activate-confirm />
           <small v-if="confirm && !sameOk" class="text-error">รหัสผ่านทั้งสองช่องไม่ตรงกัน</small></label>
-        <button class="btn btn-primary min-h-11" type="submit" :disabled="!valid || phase === 'sending'" data-activate-submit><span v-if="phase === 'sending'" class="loading loading-spinner loading-sm"></span>เปิดใช้บัญชี</button>
+        <button class="btn btn-primary min-h-11" type="submit" :disabled="!valid || phase === 'sending'" data-activate-submit><span v-if="phase === 'sending'" class="loading loading-spinner loading-sm"></span>{{ phase === 'sending' ? 'กำลังเปิดใช้บัญชี กรุณารอสักครู่' : 'เปิดใช้บัญชี' }}</button>
         <div v-if="phase === 'error'" class="alert alert-error" role="alert" data-activate-error><span>{{ failure }}</span></div>
         <p class="text-sm"><RouterLink class="link link-primary" :to="{ name: 'registration-status', query: key?.kind === 'RECEIPT' ? { r: key.value } : {} }">ตรวจสถานะคำขอ</RouterLink> · <RouterLink class="link link-primary" :to="{ name: 'sign-in' }">เข้าสู่ระบบ</RouterLink></p>
       </form>

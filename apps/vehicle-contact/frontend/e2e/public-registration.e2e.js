@@ -17,6 +17,7 @@ test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be
   api.setPublic({ enabled: true })
   await page.goto(LINK)
   await expect(page.locator('[data-campaign-ready]')).toContainText('ลงทะเบียนรถ สภ.เมือง')
+  await expect(page.getByText('รหัสแคมเปญ')).toHaveCount(0) // a code that came from the link is not shown
   await page.getByRole('button', { name: 'ถัดไป' }).click()
   // 2. vehicle
   await page.getByLabel('เลขทะเบียน').fill('ขข 5678')
@@ -46,7 +47,9 @@ test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be
   await expect(page.locator('[data-public-notice]')).toContainText('ใช้เพื่อการลงทะเบียน')
   const send = page.getByRole('button', { name: 'ส่งคำขอลงทะเบียน' })
   await expect(send).toBeDisabled()
+  await expect(page.locator('[data-submit-hint]')).toContainText('ติ๊กช่อง') // the grey button says why
   await page.locator('[data-accept-notice]').check()
+  await expect(page.locator('[data-submit-hint]')).toHaveCount(0)
   await expectNoSeriousA11y(page)
   await send.click()
   await expect(page.locator('[data-receipt-code]')).toHaveText('P6-7K3Q-9A', AFTER_BOT_CHECK)
