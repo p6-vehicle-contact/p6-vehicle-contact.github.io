@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.144",
+  "backendVersion": "0.9.145",
   "persistenceEngine": "firestore",
   "dualWrite": false,
   "updatedAt": "2026-12-12T00:00:00Z",
-  "note": "0.9.144 = a retention job of a vehicle that is ACTIVE again (a restore from a backup brings a cancelled vehicle back while its job stays) can no longer be approved or executed: nothing is deleted. Found by the whole-system restore UAT. No API, table or index change. 91 operations."
+  "note": "0.9.145 = the vehicle history says who did each change (display name); an organization's parent can be cleared (empty parentId on update); the campaign link page says why a link does not work (cancelled / not yet open / ended / full). The new codes CAMPAIGN_REVOKED, CAMPAIGN_NOT_STARTED, CAMPAIGN_ENDED, CAMPAIGN_FULL come only from campaigns.validate. No table or index change. 91 operations."
 }

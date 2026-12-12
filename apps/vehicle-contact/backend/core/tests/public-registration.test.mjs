@@ -198,3 +198,21 @@ test('PR-07 live proof: an upload that fails on the counter leaves NO staging ro
   assertError(assert, await anon(w.h, 'photos.upload', {campaignToken: w.c.campaignToken, slot: 'FRONT', base64Image: 'AAAA-binary-fake', mimeType: 'image/png'}), 'RATE_LIMITED');
   assert.equal(w.h.read('vc_photo_staging').length, before, 'no row for the refused upload');
 });
+
+test('PR-REASON the link page says WHY a link does not work: cancelled, not yet open, ended, full; a wrong code stays the general refusal', async () => {
+  const w = await world();
+  const token = w.c.campaignToken, id = w.c.campaignId;
+  assertOk(assert, await anon(w.h, 'campaigns.validate', {campaignToken: token}), 'valid first');
+  const row = w.h.store.one('vc_campaigns', {campaign_id: id});
+  const check = async (fields, code) => {
+    w.h.store.update('vc_campaigns', {campaign_id: id}, fields);
+    assertError(assert, await anon(w.h, 'campaigns.validate', {campaignToken: token}), code, code);
+    w.h.store.update('vc_campaigns', {campaign_id: id}, {status: row.status, revoked_at: row.revoked_at || '', starts_at: row.starts_at, ends_at: row.ends_at, max_submissions: row.max_submissions});
+  };
+  await check({starts_at: '2099-01-01T00:00:00.000Z', ends_at: '2099-02-01T00:00:00.000Z'}, 'CAMPAIGN_NOT_STARTED');
+  await check({ends_at: '2020-01-01T00:00:00.000Z', starts_at: '2019-01-01T00:00:00.000Z'}, 'CAMPAIGN_ENDED');
+  await check({max_submissions: 0}, 'CAMPAIGN_FULL');
+  assertOk(assert, await w.h.as('sys', 'campaigns.revoke', {campaignId: id}), 'revoke');
+  assertError(assert, await anon(w.h, 'campaigns.validate', {campaignToken: token}), 'CAMPAIGN_REVOKED', 'after the revoke');
+  assertError(assert, await anon(w.h, 'campaigns.validate', {campaignToken: 'a'.repeat(64)}), 'CAMPAIGN_INVALID', 'a code nobody has');
+});
