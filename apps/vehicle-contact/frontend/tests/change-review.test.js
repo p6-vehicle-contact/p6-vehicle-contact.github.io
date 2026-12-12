@@ -123,3 +123,17 @@ describe('change review state and page contracts', () => {
     expect(page).not.toContain('sessionStorage')
   })
 })
+describe('R3 a decision is confirmed on the page (UAT round 2)', () => {
+  it('a normal approval sets the outcome so the page can say what was decided', async () => {
+    const item = { requestId: 'c-9', vehicleId: 'v-9', submittedAt: '2026-12-01T00:00:00.000Z', proposedDelta: { brand: 'Honda' } }
+    const repository = {
+      listPending: vi.fn().mockResolvedValue({ changes: [], pagination: { total: 0, page: 1, pageSize: 10, totalPages: 0 } }),
+      review: vi.fn().mockResolvedValue({ requestId: item.requestId, status: 'APPROVE' }),
+    }
+    const work = useChangeReview({ repository, detailRepository: { detail: vi.fn() }, permissions: ['vehicle.change.approve'] })
+    await work.review({ requestId: 'c-9', decision: 'APPROVE' })
+    expect(work.outcome.value).toBe('decided')
+    expect(work.lastDecision.value.decision).toBe('APPROVE')
+    expect(page).toContain("'ปฏิเสธคำขอแล้ว' : 'อนุมัติคำขอแล้ว'")
+  })
+})

@@ -57,7 +57,7 @@ function confirmAction() {
   emit('confirmed', payload)
 }
 const confirmCopy = computed(() => pending.value?.kind === 'reactivate'
-  ? { title: 'เปิดใช้งานบัญชีอีกครั้งหรือไม่', message: `บัญชี ${pending.value.label} จะกลับมาเข้าสู่ระบบได้ด้วยรหัสผ่านเดิม และบันทึกประวัติการเปิดใช้งาน`, label: 'เปิดใช้งานอีกครั้ง' }
+  ? { title: 'เปิดใช้งานบัญชีอีกครั้งหรือไม่', message: `บัญชี ${pending.value.label} จะกลับมาเข้าสู่ระบบได้ และต้องตั้งรหัสผ่านใหม่ตอนเข้าครั้งถัดไป ระบบบันทึกประวัติการเปิดใช้งานไว้`, label: 'เปิดใช้งานอีกครั้ง' }
   : pending.value?.kind === 'suspend'
   ? { title: 'ระงับบัญชีหรือไม่', message: `บัญชี ${pending.value.label} จะเข้าสู่ระบบไม่ได้และทุกเซสชันจะถูกเพิกถอน`, label: 'ระงับบัญชี' }
   : pending.value?.kind === 'resetPassword'
@@ -82,7 +82,7 @@ const confirmCopy = computed(() => pending.value?.kind === 'reactivate'
 
     <section class="card card-border bg-base-100 shadow-none"><div class="card-body gap-3 p-5">
       <h3 class="font-semibold">บทบาท</h3>
-      <fieldset><legend class="mb-2 text-sm text-base-content/80">บทบาทใหม่ (แทนที่รายการเดิมทั้งหมด)</legend><div class="grid gap-2 sm:grid-cols-2"><label v-for="role in USER_ROLES" :key="role" class="flex min-h-11 items-center gap-2"><input v-model="selectedRoles" class="checkbox" type="checkbox" :value="role" :disabled="roleDisabled(role)" /><span>{{ roleLabels[role] || role }}</span></label></div></fieldset>
+      <fieldset><legend class="mb-2 text-sm text-base-content/80">บทบาทของบัญชีนี้ (ช่องที่ติ๊กอยู่คือบทบาทปัจจุบัน ติ๊กเพิ่มหรือเอาออกได้ ระบบบันทึกตามที่ติ๊กทั้งหมด)</legend><div class="grid gap-2 sm:grid-cols-2"><label v-for="role in USER_ROLES" :key="role" class="flex min-h-11 items-center gap-2"><input v-model="selectedRoles" class="checkbox" type="checkbox" :value="role" :disabled="roleDisabled(role)" /><span>{{ roleLabels[role] || role }}</span></label></div></fieldset>
       <div class="flex flex-wrap justify-end gap-2"><button class="btn btn-sm" type="button" :disabled="busy || selectedSelf" title="รวมงานบริหารระบบและงานตรวจสอบการลงทะเบียน ไม่รวมผู้ปฏิบัติงานลบข้อมูล" @click="applyFullAccessProfile">เลือกโปรไฟล์ผู้ดูแลระบบสิทธิ์เต็ม</button><button class="btn" type="button" :disabled="busy || selectedSelf || !selectedRoles.length" @click="requestAction('assignRoles')">เปลี่ยนบทบาท</button></div>
     </div></section>
 

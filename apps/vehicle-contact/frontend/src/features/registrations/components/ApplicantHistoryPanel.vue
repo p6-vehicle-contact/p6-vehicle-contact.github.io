@@ -85,7 +85,7 @@ watch(() => props.phone || props.requestId, (key) => { tab.value = 'vehicles'; w
         </table>
       </div>
       <p v-if="h.truncated" class="mt-2 text-sm">⚠ ประวัติยาวเกินที่แสดงได้ทั้งหมด แสดงเฉพาะรายการล่าสุด</p>
-      <p class="mt-2 text-xs text-base-content/80">ข้อสังเกตใช้ประกอบการพิจารณาเท่านั้น ไม่ได้ปิดกั้นการอนุมัติ · การเปิดดูประวัตินี้ถูกบันทึก</p>
+      <p class="mt-2 text-sm text-base-content/80">ข้อสังเกตใช้ประกอบการพิจารณาเท่านั้น ไม่ได้ปิดกั้นการอนุมัติ · การเปิดดูประวัตินี้ถูกบันทึก</p>
     </template>
   </section>
 </template>

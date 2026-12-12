@@ -107,7 +107,7 @@ export function useChangeReview({ repository, detailRepository, permissions }) {
     try {
       await source.review({ requestId, decision, reason })
       selected.value = null; currentVehicle.value = null
-      actionPhase.value = 'success'
+      actionPhase.value = 'success'; outcome.value = 'decided' // the page says what was decided (UAT round 2: the list just emptied)
       await load()
       return true
     } catch (error) { capture(error, actionPhase); return false }
