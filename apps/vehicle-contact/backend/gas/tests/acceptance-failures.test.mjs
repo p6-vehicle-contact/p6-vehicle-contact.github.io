@@ -48,7 +48,7 @@ test('EDGE-05 invalid/revoked/expired campaign cannot stage files or submit reco
  assertError(assert,h.call('photos.upload',{campaignToken:camp.campaignToken,slot:'FRONT',base64Image:'AAAA',mimeType:'image/png'}),'CAMPAIGN_INVALID','revoked upload');
  const h2=createAcceptanceHarness(),other=h2.createCampaign();
  h2.setTime('2026-11-21T12:00:00.000Z');
- assertError(assert,h2.call('campaigns.validate',{campaignToken:other.campaignToken}),'CAMPAIGN_INVALID','expired campaign');
+ assertError(assert,h2.call('campaigns.validate',{campaignToken:other.campaignToken}),'CAMPAIGN_ENDED','expired campaign');
 });
 test('EDGE-06 QR invalid token, unknown valid-shaped token and multiple-active QR protect identity',()=>{
  const h=createAcceptanceHarness(),{result}=submitted(h);

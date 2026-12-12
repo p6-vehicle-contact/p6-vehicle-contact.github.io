@@ -1,5 +1,5 @@
 // Operation-level request DTO gate; never trust unlisted client-controlled fields.
-// Type codes: s=non-empty bounded string, x=credential/large string, n=integer, b=boolean, a=array, o=object.
+// Type codes: s=non-empty bounded string, x=credential/large string, n=integer, b=boolean, a=array, o=object, e=bounded string that MAY be empty (clearing a value, UAT B-29).
 const SCHEMAS={
  'system.config.get':[{},{}],
  'system.config.update':[{values:'o'},{}],
@@ -41,7 +41,7 @@ const SCHEMAS={
  'users.assignRoles':[{userId:'s',roles:'a'},{}],
  'organizations.list':[{}, {limit:'n',page:'n',pageSize:'n',status:'s',type:'s',q:'s'}],
  'organizations.create':[{name:'s',type:'s'},{parentId:'s'}],
- 'organizations.update':[{organizationId:'s'},{name:'s',parentId:'s'}],
+ 'organizations.update':[{organizationId:'s'},{name:'s',parentId:'e'}],
  'organizations.disable':[{organizationId:'s'},{}],
  'organizations.enable':[{organizationId:'s'},{}],
  'campaigns.create':[{startsAt:'s',endsAt:'s',maxSubmissions:'n'},{name:'s',publicIntake:'b'}],
@@ -112,6 +112,7 @@ export function validateOperationPayload(operation,payload){
   const kind=all[key];
   if(!kind)throw new Error('INVALID_REQUEST');
   if(kind==='s'&&(typeof value!=='string'||!value.trim()||value.length>256))throw new Error('INVALID_REQUEST');
+  if(kind==='e'&&(typeof value!=='string'||value.length>256))throw new Error('INVALID_REQUEST');
   if(kind==='x'&&(typeof value!=='string'||!value.length||value.length>7*1024*1024))throw new Error('INVALID_REQUEST');
   if(kind==='n'&&(!Number.isSafeInteger(value)||value<0))throw new Error('INVALID_REQUEST');
   if(kind==='b'&&typeof value!=='boolean')throw new Error('INVALID_REQUEST');
