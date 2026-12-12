@@ -43,7 +43,8 @@ export function asyncStoreOver(store) {
 export function createAcceptanceHarness(options = {}) {
   const h = legacyHarness(options);
   const s = h.security;
-  const core = createCoreFacade({store: asyncStoreOver(h.store), reports: options.reports === undefined ? pdfReportRenderer : options.reports,
+  // options.wrapStore: dev-server-full adds the raw reads the backup code needs
+  const core = createCoreFacade({store: (options.wrapStore || (s => s))(asyncStoreOver(h.store), h.store), reports: options.reports === undefined ? pdfReportRenderer : options.reports,
     media: {read: async r => h.drivePhotos.read(r), upload: async (b, m) => h.drivePhotos.upload(b, m), trash: async r => h.drivePhotos.trash(r),
       list: async t => (h.drivePhotos.list ? h.drivePhotos.list(t) : {files: [], nextPageToken: null}),
       organize: async req => (h.drivePhotos.organize ? h.drivePhotos.organize(req) : {folderId: ''}),
