@@ -46,7 +46,7 @@ async function submit() {
     </label>
     <div class="space-y-2 rounded-xl border border-base-300 p-3">
       <label class="flex cursor-pointer items-center gap-3 text-sm"><input v-model="form.rememberUsername" class="checkbox checkbox-primary checkbox-sm" type="checkbox" /><span>จำชื่อผู้ใช้บนอุปกรณ์นี้</span></label>
-      <p class="text-xs text-base-content/70" data-password-hint>ระบบไม่เก็บรหัสผ่านเอง — ถ้าต้องการให้จำรหัสผ่าน ให้กด "บันทึก" เมื่อเบราว์เซอร์ถามหลังเข้าสู่ระบบ (ใช้กับเครื่องส่วนตัวเท่านั้น)</p>
+      <p class="text-sm text-base-content/80" data-password-hint>ระบบไม่เก็บรหัสผ่านเอง — ถ้าต้องการให้จำรหัสผ่าน ให้กด "บันทึก" เมื่อเบราว์เซอร์ถามหลังเข้าสู่ระบบ (ใช้กับเครื่องส่วนตัวเท่านั้น)</p>
     </div>
     <div v-if="error" class="alert alert-error items-start text-sm" role="alert"><span aria-hidden="true">!</span><div><p class="font-semibold">{{ signInMessage(error) }}</p><small v-if="!isKnownSignInError(error)" class="font-mono opacity-80">{{ error.code }}<template v-if="error.requestId"> · {{ error.requestId }}</template></small></div></div>
     <button class="btn btn-primary w-full" type="submit" :disabled="busy || !endpointValid || !form.username.trim() || !form.password">
