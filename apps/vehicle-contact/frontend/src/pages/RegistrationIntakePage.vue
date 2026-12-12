@@ -62,7 +62,7 @@ const step = ref(0)
 const stepError = ref('')
 const stepPanels = ref([])
 const campaignToken = ref('')
-const fromLink = ref(false) // the code came from the shared link: the person never sees or types it
+const fromLink = ref(false)
 const brandChoice = ref('')
 const customBrand = ref('')
 const colorChoice = ref('')
@@ -209,8 +209,8 @@ watch(referenceVersion, reconcileSelections)
     <form v-else class="space-y-5" novalidate @submit.prevent="step === STEPS.length - 1 ? submitRequest() : next()">
       <ol class="steps steps-horizontal w-full overflow-x-auto" aria-label="ขั้นตอนการรับลงทะเบียน">
         <li v-for="(label, index) in STEPS" :key="label" class="step" :class="{ 'step-primary': index <= step }" :aria-current="index === step ? 'step' : undefined">
-          <button v-if="index < step" class="link text-sm" type="button" :disabled="editingLocked" @click="goTo(index)">{{ label }}</button>
-          <span v-else class="text-sm">{{ label }}</span>
+          <button v-if="index < step" class="link text-sm max-sm:hidden" type="button" :disabled="editingLocked" @click="goTo(index)">{{ label }}</button>
+          <span v-else class="whitespace-nowrap text-sm" :class="{ 'max-sm:hidden': index !== step }">{{ label }}</span>
         </li>
       </ol>
       <p class="sr-only" aria-live="polite">ขั้นที่ {{ step + 1 }} จาก {{ STEPS.length }}: {{ STEPS[step] }}</p>
@@ -247,7 +247,7 @@ watch(referenceVersion, reconcileSelections)
           <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ประสานงาน</span><input v-model.trim="fields.contactName" class="input input-bordered w-full" required maxlength="200" placeholder="เช่น ร.ต.อ. สมชาย ใจดี" data-contact-name /></label>
           <label class="field-stack"><span class="label-text font-semibold">เบอร์โทรศัพท์</span><input v-model="contactPhoneInput" class="input input-bordered w-full" type="tel" inputmode="tel" autocomplete="off" required placeholder="08-1234-5678" aria-describedby="contact-phone-help" /><span id="contact-phone-help" class="label-text-alt">{{ fields.contactPhone ? `จะบันทึกเป็น ${fields.contactPhone}` : 'กรอกเบอร์มือถือหรือเบอร์บ้าน 9–10 หลัก' }}</span></label>
           <label class="field-stack"><span class="label-text font-semibold">ความสัมพันธ์กับรถ</span><select v-if="canonicalMode" v-model="fields.relationship" class="select select-bordered w-full" required><option disabled value="">เลือกความสัมพันธ์</option><option v-for="item in lists.relationships" :key="item.code" :value="item.code">{{ item.label }}</option></select><input v-else v-model.trim="fields.relationship" class="input input-bordered w-full" required maxlength="100" /></label>
-          <label v-if="stickerChoices.length" class="field-stack"><span class="label-text font-semibold">ประเภทผู้ใช้รถ</span><select v-model="fields.stickerCategory" class="select select-bordered w-full" required aria-describedby="sticker-category-help"><option disabled value="">เลือกประเภทผู้ใช้รถ</option><option v-for="item in stickerChoices" :key="item.code" :value="item.code">{{ item.label }}</option></select><span id="sticker-category-help" class="text-xs text-base-content/70">ใช้กำหนดสีสติกเกอร์ ผู้อนุมัติจะตรวจสอบอีกครั้ง</span></label>
+          <label v-if="stickerChoices.length" class="field-stack"><span class="label-text font-semibold">ประเภทผู้ใช้รถ</span><select v-model="fields.stickerCategory" class="select select-bordered w-full" required aria-describedby="sticker-category-help"><option disabled value="">เลือกประเภทผู้ใช้รถ</option><option v-for="item in stickerChoices" :key="item.code" :value="item.code">{{ item.label }}</option></select><span id="sticker-category-help" class="text-sm text-base-content/70">ใช้กำหนดสีสติกเกอร์ ผู้อนุมัติจะตรวจสอบอีกครั้ง</span></label>
         </div>
         <ResidenceFields v-if="residenceAsked" v-model="residence" class="mt-4" :buildings="residenceSetting.buildings" required />
       </fieldset>
@@ -289,7 +289,7 @@ watch(referenceVersion, reconcileSelections)
 
       <div v-if="work.phase.value === 'uploading'" class="alert alert-info" role="status"><span class="loading loading-spinner loading-sm"></span><span>กำลังอัปโหลดภาพ {{ Object.keys(work.uploaded.value).length }} / 5</span><progress class="progress w-32" :value="Object.keys(work.uploaded.value).length" max="5"></progress></div>
       <div v-else-if="work.phase.value === 'submitting'" class="alert alert-info" role="status"><span class="loading loading-spinner loading-sm"></span><span>อัปโหลดครบแล้ว กำลังส่งคำขอลงทะเบียน</span></div>
-      <div v-else-if="work.phase.value === 'uncertain'" class="alert alert-warning" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างส่ง)</p><p class="text-sm">ข้อมูลถูกล็อกไว้ กด “ส่งซ้ำด้วยข้อมูลเดิม” ได้อย่างปลอดภัย ถ้าคำขอแรกบันทึกแล้ว ระบบจะคืนรหัสคำขอเดิมและไม่สร้างซ้ำ</p><p v-if="work.failure.value?.requestId" class="font-mono text-xs">{{ work.failure.value.requestId }}</p></div><button class="btn btn-sm" type="button" @click="work.retrySame">ส่งซ้ำด้วยข้อมูลเดิม</button></div>
+      <div v-else-if="work.phase.value === 'uncertain'" class="alert alert-warning" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างส่ง)</p><p class="text-sm">ข้อมูลถูกล็อกไว้ กด “ส่งซ้ำด้วยข้อมูลเดิม” ได้อย่างปลอดภัย ถ้าคำขอแรกบันทึกแล้ว ระบบจะคืนรหัสคำขอเดิมและไม่สร้างซ้ำ</p><p v-if="work.failure.value?.requestId" class="font-mono text-sm">{{ work.failure.value.requestId }}</p></div><button class="btn btn-sm" type="button" @click="work.retrySame">ส่งซ้ำด้วยข้อมูลเดิม</button></div>
       <div v-else-if="work.phase.value === 'error' && work.failure.value?.code === 'REFERENCE_VERSION_STALE'" class="alert alert-warning"><div><p class="font-semibold">รายการข้อมูลกลางมีการปรับปรุง</p><p class="text-sm">โหลดรายการใหม่ ตรวจสอบค่าที่เลือก แล้วกดส่งคำขออีกครั้ง ระบบจะไม่ส่งซ้ำอัตโนมัติ</p></div><button class="btn btn-sm" type="button" @click="reloadReferences">โหลดรายการใหม่</button></div>
       <div v-else-if="work.phase.value === 'error' && step > 0 && photoFailureText" class="alert alert-error" role="alert" data-photo-failure><span>{{ photoFailureText }}</span></div>
       <div v-else-if="work.phase.value === 'error' && step > 0" class="alert alert-error" role="alert"><span>{{ failureText(work.failure.value?.code) || `ส่งคำขอไม่สำเร็จ (${work.failure.value?.code}) แก้ไขข้อมูลแล้วส่งใหม่ได้` }}</span></div>

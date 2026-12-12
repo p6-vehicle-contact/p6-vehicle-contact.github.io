@@ -10,7 +10,7 @@ describe('ADMIN-PLAIN the admin pages explain themselves (UAT 2026-12-12, B-24, 
     const dialog = src('features/user-administration/components/UserCreateDialog.vue')
     expect(dialog).toContain('data-new-account-role')
     expect(dialog).toContain('เจ้าหน้าที่ค้นหาข้อมูล')
-    expect(dialog).toContain('เพิ่มจากบทบาทเดิม')
+    expect(dialog).toContain('ติ๊กอยู่ก่อนแล้ว')
   })
   it('ADMIN-PLAIN-02 every table the reset counts has a Thai name', () => {
     for (const table of ['vc_rate_limits', 'vc_room_guards', 'vc_photo_staging', 'vc_operation_journal']) expect(TABLE_LABELS[table]).toMatch(/[ก-๙]/)

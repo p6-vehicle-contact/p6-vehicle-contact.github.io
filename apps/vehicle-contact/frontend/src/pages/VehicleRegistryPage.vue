@@ -44,7 +44,7 @@ onMounted(work.load)
 </script>
 
 <template>
-  <PageTemplateComponent eyebrow="ผู้ดูแลระบบ" title="ทะเบียนยานพาหนะที่อนุมัติ" description="รายการยานพาหนะที่อนุมัติแล้วทั้งหมดในระบบ (สถานะใช้งาน) สำหรับผู้ดูแลระบบ — แสดงเฉพาะข้อมูลรถ ไม่รวมข้อมูลผู้ประสานงาน">
+  <PageTemplateComponent eyebrow="ทะเบียนรถ" title="ทะเบียนยานพาหนะที่อนุมัติ" description="รายการยานพาหนะที่อนุมัติแล้วทั้งหมดในระบบ (สถานะใช้งาน) สำหรับผู้ดูแลระบบ — แสดงเฉพาะข้อมูลรถ ไม่รวมข้อมูลผู้ประสานงาน">
     <template #breadcrumbs><RouterLink class="link" :to="{ name: 'dashboard' }">ภาพรวม</RouterLink><span> / ทะเบียนยานพาหนะ</span></template>
     <template #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
 

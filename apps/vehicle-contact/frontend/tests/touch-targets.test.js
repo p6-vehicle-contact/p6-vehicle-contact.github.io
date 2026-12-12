@@ -8,6 +8,7 @@ describe('TOUCH people who are not used to phones can hit the buttons and read t
   it('TOUCH-01 fields and buttons are at least 44px tall', () => {
     expect(css).toMatch(/\.input[^{]*\{[^}]*min-height: 2\.75rem/)
     expect(css).toMatch(/\.btn:not\(\.btn-xs\):not\(\.btn-sm\)\s*\{\s*min-height: 2\.75rem/)
+    expect(css).toMatch(/\.btn-sm\s*\{\s*min-height: 2\.75rem/) // small buttons too (UAT round 2: five 40px buttons were left)
   })
   it('TOUCH-02 links get a bigger tappable area without moving the text', () => {
     expect(css).toMatch(/\.link\s*\{[^}]*padding-block: 0\.85rem; margin-block: -0\.85rem/)
