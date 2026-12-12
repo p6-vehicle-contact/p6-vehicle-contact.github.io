@@ -22,6 +22,7 @@ import { CAPTCHA_FAILED_TEXT } from '../domain/settings/captcha.js'
 import PublicReceiptCard from '../features/registrations/components/PublicReceiptCard.vue'
 import ResidenceFields from '../features/registrations/components/ResidenceFields.vue'
 import { residenceErrorText } from '../domain/settings/residence.js'
+import { campaignLinkErrors } from '../domain/registrations/campaign-link-errors.js'
 import { useIntakeResidence } from '../features/registrations/useIntakeResidence.js'
 
 // R4: one long form became a 5-step flow. The last step is the review, which replaces the
@@ -50,7 +51,7 @@ const referenceMode = computed(() => (isPublic ? publicRefs.value?.mode || 'ADVI
 const referenceVersion = computed(() => (isPublic ? publicRefs.value?.version || '' : staffRefs.version.value))
 const accepted = ref(false) // public: the submitter accepts the notice before sending
 const PUBLIC_ERRORS = Object.freeze({
-  CAMPAIGN_INVALID: 'ลิงก์นี้ใช้ยื่นคำขอไม่ได้ (หมดเขต รับครบแล้ว หรือยังไม่เปิดให้ยื่นเอง) กรุณาติดต่อเจ้าหน้าที่',
+  ...campaignLinkErrors,
   RATE_LIMITED: 'ส่งคำขอหรืออัปโหลดรูปถี่เกินไปจากเครือข่ายนี้ กรุณาลองใหม่ภายหลัง',
   BOT_CHECK_FAILED: CAPTCHA_FAILED_TEXT,
   CAMPAIGN_BUSY: 'ระบบกำลังรับคำขอจำนวนมาก กรุณากดส่งอีกครั้ง',
