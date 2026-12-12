@@ -10,7 +10,7 @@ export const menuCatalog = Object.freeze([
   { id: 'my-vehicles', icon: 'vehicle', label: 'ยานพาหนะของฉัน', description: 'ดูข้อมูลและส่งคำขอเปลี่ยนแปลง', route: 'my-vehicles', permissionsAny: ['vehicle.change.submit'] },
   { id: 'vehicle-registry', icon: 'registration', label: 'ทะเบียนยานพาหนะ', description: 'รายการยานพาหนะที่อนุมัติแล้วทั้งหมดสำหรับผู้ดูแลระบบ', route: 'vehicle-registry', permissionsAny: ['vehicle.list'] },
   { id: 'user-admin', icon: 'users', label: 'ผู้ใช้และสิทธิ์', description: 'ตรวจสอบผู้ใช้ สถานะ บทบาท และสิทธิ์', route: 'user-directory', permissionsAny: ['users.manage'] },
-  { id: 'organizations', icon: 'organizations', label: 'หน่วยงาน', description: 'จัดการโครงสร้างหน่วยงานตำรวจและหน่วยงานภายนอก', route: 'organization-administration', permissionsAny: ['organizations.read', 'organizations.manage'] },
+  { id: 'organizations', icon: 'organizations', label: 'หน่วยงาน', description: 'ดูโครงสร้างหน่วยงานตำรวจและหน่วยงานภายนอก (แก้ไขได้เฉพาะผู้ดูแลระบบ)', route: 'organization-administration', permissionsAny: ['organizations.read', 'organizations.manage'] },
   { id: 'campaigns', icon: 'campaigns', label: 'แคมเปญลงทะเบียน', description: 'สร้าง ตรวจสอบ และเพิกถอนแคมเปญลงทะเบียน', route: 'campaign-administration', permissionsAny: ['campaigns.manage'] },
   { id: 'qr-governance', icon: 'qr', label: 'จัดการ QR', description: 'ออก เพิกถอน และเปลี่ยน QR ภายใต้สิทธิ์ที่กำหนด', route: 'qr-governance', permissionsAny: ['qr.manage'] },
   { id: 'qr-print', icon: 'qr', label: 'พิมพ์ QR', description: 'เลือกรถแล้วสร้างแผ่น QR สำหรับพิมพ์หรือส่งโรงพิมพ์', route: 'qr-print', permissionsAny: ['qr.manage'] },
