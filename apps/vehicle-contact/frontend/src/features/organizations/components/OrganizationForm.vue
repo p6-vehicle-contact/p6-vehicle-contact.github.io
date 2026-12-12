@@ -1,5 +1,6 @@
 <script setup>
 import { computed, reactive, watch } from 'vue'
+import { organizationPayload } from '../organization-payload.js'
 
 // D2: one form for create (in a dialog) and edit (in the drawer). Parent = an ACTIVE police organization.
 const props = defineProps({ organization: { type: Object, default: null }, parents: { type: Array, default: () => [] }, busy: Boolean, canManage: Boolean })
@@ -15,8 +16,8 @@ const parentOptions = computed(() => {
 })
 const changed = computed(() => !editing.value || form.name.trim() !== props.organization.name || form.parentId !== (props.organization.parentId || ''))
 function submit() {
-  const payload = { name: form.name.trim(), parentId: form.parentId }
-  if (editing.value) emit('update', { organizationId: props.organization.organizationId, ...payload })
+  const payload = organizationPayload(form, props.organization)
+  if (editing.value) emit('update', payload)
   else emit('create', { ...payload, type: form.type })
 }
 </script>
