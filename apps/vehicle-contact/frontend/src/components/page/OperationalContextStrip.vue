@@ -30,7 +30,7 @@ const expiryLabel = computed(() => {
     </summary>
     <div class="collapse-content text-sm">
       <p><span class="status status-success" aria-hidden="true"></span> ระบบพร้อมใช้งาน</p>
-      <p>เซสชันสิ้นสุด: {{ expiryLabel }} (เวลาไทย)</p>
+      <p>ใช้งานได้ถึง: {{ expiryLabel }} (เวลาไทย)</p>
       <p class="sr-only">รหัสบทบาท {{ roles.join(', ') }}</p>
     </div>
   </details>
@@ -46,7 +46,7 @@ const expiryLabel = computed(() => {
       <div class="stat-desc flex items-center gap-2"><span class="status status-success" aria-hidden="true"></span>พร้อมใช้งาน</div>
     </div>
     <div class="stat min-w-0">
-      <div class="stat-title">เซสชันสิ้นสุด</div>
+      <div class="stat-title">ใช้งานได้ถึง</div>
       <div class="stat-value text-base font-semibold">{{ expiryLabel }}</div>
       <div class="stat-desc">เวลาไทย (Asia/Bangkok)</div>
     </div>

@@ -14,6 +14,7 @@ const { systemMode } = storeToRefs(auth)
 // F12: sent here because the session ended (idle / expired) — say so plainly instead of a red error code
 const route = useRoute()
 const expired = computed(() => route.query.reason === 'session-expired')
+const passwordChanged = computed(() => route.query.reason === 'password-changed')
 if (expired.value && ['UNAUTHENTICATED', 'SESSION_EXPIRED', 'SESSION_IDLE_EXPIRED'].includes(auth.error?.code)) auth.error = null
 onMounted(() => auth.loadSystemMode())
 </script>
@@ -42,6 +43,7 @@ onMounted(() => auth.loadSystemMode())
           <h2 class="signin-title text-3xl font-bold">เข้าสู่ระบบ</h2>
           <p class="mt-2 mb-7 leading-7 text-base-content/80">ใช้ชื่อผู้ใช้และรหัสผ่านที่ได้รับจากผู้ดูแลระบบ<br /><strong>เจ้าของรถ:</strong> ชื่อผู้ใช้คือเบอร์มือถือที่ลงทะเบียนไว้</p>
           <div v-if="expired" class="alert alert-info mb-5 text-sm" role="status" data-session-expired><span>เซสชันหมดอายุ (ไม่ได้ใช้งานนานเกินกำหนด) กรุณาเข้าสู่ระบบใหม่</span></div>
+          <div v-if="passwordChanged" class="alert alert-success mb-5 text-base" role="status" data-password-changed><span>เปลี่ยนรหัสผ่านแล้ว กรุณาเข้าสู่ระบบอีกครั้งด้วยรหัสผ่านใหม่</span></div>
           <MaintenanceBanner place="signin" class="mb-5 rounded-box" />
           <SignInForm />
           <p class="mt-4 text-sm"><RouterLink class="link link-primary" :to="{ name: 'owner-activate' }" data-owner-activate-link>เจ้าของรถ: เปิดใช้บัญชี / ลืมรหัสผ่าน</RouterLink></p>
