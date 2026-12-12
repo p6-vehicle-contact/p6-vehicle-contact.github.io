@@ -94,16 +94,9 @@ export async function table(doc, columns, rows, cells, empty = 'ไม่มี�
   if (!rows.length) doc.text(empty, LEFT, doc.y);
 }
 
-export function signatures(doc, maker) {
+// owner 2026-12-12: no signature lines in the report; whoever uses it writes their own, so only room is left under the table
+export function signatureSpace(doc) {
   if (doc.y + 120 > BOTTOM) { doc.addPage(); doc.y = TOP + 20; } else doc.y += 26;
-  doc.font('body').fontSize(10.5);
-  const y = doc.y;
-  [[LEFT + 40, 'ผู้ออกรายงาน', maker.displayName], [LEFT + 420, 'ผู้ตรวจสอบ / ผู้รับรอง', '']].forEach(([x, role, name]) => {
-    doc.text('ลงชื่อ ..........................................', x, y, {lineBreak: false});
-    doc.text(`( ${name || '..........................................'} )`, x + 24, y + 22, {lineBreak: false});
-    doc.text(`${role}  ตำแหน่ง ..............................`, x, y + 44, {lineBreak: false});
-    doc.text('วันที่ ........ / ........ / ............', x, y + 66, {lineBreak: false});
-  });
 }
 
 // attach the JSON, write the footer on every page, end → {bytes, pages}
