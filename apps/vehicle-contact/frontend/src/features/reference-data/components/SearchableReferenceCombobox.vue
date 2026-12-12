@@ -8,6 +8,7 @@ const props = defineProps({
   disabled: { type: Boolean, default: false },
   required: { type: Boolean, default: false },
   label: { type: String, required: true },
+  showCode: { type: Boolean, default: false }, // the code is an internal id: never shown to a person unless a screen asks for it
 })
 const emit = defineEmits(['update:modelValue'])
 const control = ref(null)
@@ -68,7 +69,7 @@ function keydown(event) {
     <ul v-if="open" :id="listboxId" class="menu absolute z-30 mt-1 max-h-64 w-full flex-nowrap overflow-y-auto rounded-box border border-base-300 bg-base-100 p-2 shadow-xl" role="listbox">
       <li v-for="(option, index) in filtered" :key="option.code" :id="`${listboxId}-${index}`" role="option" :aria-selected="option.code === modelValue">
         <button class="flex min-h-11 items-center justify-between gap-3" :class="{ 'menu-active': index === activeIndex }" type="button" @mousedown.prevent @click="choose(option)">
-          <span class="min-w-0 truncate">{{ option.label }}</span><span class="shrink-0 font-mono text-xs opacity-60">{{ option.code }}</span>
+          <span class="min-w-0 truncate">{{ option.label }}</span><span v-if="showCode" class="shrink-0 font-mono text-xs opacity-60">{{ option.code }}</span>
         </button>
       </li>
       <li v-if="!filtered.length" class="px-3 py-3 text-sm text-base-content/60">ไม่พบรายการที่ค้นหา</li>

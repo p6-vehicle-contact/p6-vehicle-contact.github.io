@@ -23,7 +23,7 @@ test('DL-E2E-02 status page: an expired request shows «หมดอายุ (�
   api.addPending({ plate: 'ทด1111', province: '10', status: 'EXPIRED' }) // receipt P6-7K3Q-9A
   await page.goto('/#/register/status')
   await page.getByLabel('เลขรับคำขอ').fill('P6-7K3Q-9A')
-  await page.getByLabel('เบอร์โทร 4 ตัวท้าย (เบอร์ที่กรอกในคำขอ)').fill('5678')
+  await page.getByLabel('เบอร์โทรที่กรอกในคำขอ').fill('5678')
   await page.getByRole('button', { name: 'ตรวจสถานะ' }).click()
   await expect(page.locator('[data-status-badge]')).toHaveText('หมดอายุ (ไม่ได้รับการตรวจ)', AFTER_BOT_CHECK)
 })
