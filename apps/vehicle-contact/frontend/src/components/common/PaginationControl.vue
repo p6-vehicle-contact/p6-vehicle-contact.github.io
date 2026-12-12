@@ -1,10 +1,11 @@
 <script setup>
 import { computed } from 'vue'
 import AppIcon from './AppIcon.vue'
+import { pageWindow } from './page-window.js'
 
 const PAGE_SIZE_OPTIONS = Object.freeze([1, 5, 10, 15, 25, 50, 100])
 // owner 2026-12-12: a list with one page needs no page control; up to 7 pages show the page numbers (every page one tap away);
-// more than that keep the drop-down. A page size of 1 is a valid value but is not offered to people (only shown when it is the current one).
+// more than that: a phone keeps the drop-down, a wider screen (sm and up) shows 1 … 9 10 11 … 20 (owner 2026-12-12: no drop-down above a smartphone). A page size of 1 is a valid value but is not offered to people (only shown when it is the current one).
 const PAGE_BUTTONS_MAX = 7
 
 const props = defineProps({
@@ -17,6 +18,7 @@ const props = defineProps({
 const emit = defineEmits(['update:page', 'update:pageSize'])
 const totalPages = computed(() => Math.max(1, Math.ceil(Math.max(0, props.totalItems) / props.pageSize)))
 const sizeChoices = computed(() => PAGE_SIZE_OPTIONS.filter((value) => value !== 1 || props.pageSize === 1))
+const windowPages = computed(() => pageWindow(safePage.value, totalPages.value))
 const pageOptions = computed(() => Array.from({ length: totalPages.value }, (_, index) => index + 1))
 const safePage = computed(() => Math.min(Math.max(1, props.page), totalPages.value))
 const firstItem = computed(() => props.totalItems ? (safePage.value - 1) * props.pageSize + 1 : 0)
@@ -39,7 +41,8 @@ function changePageSize(event) {
     <div v-if="totalPages > 1" class="join grid w-full grid-cols-[auto_minmax(7rem,1fr)_auto]" role="group" aria-label="เลือกหน้า">
       <button class="btn join-item min-h-11 gap-1 whitespace-nowrap" type="button" :disabled="disabled || safePage <= 1" aria-label="ก่อนหน้า" @click="emit('update:page', safePage - 1)"><AppIcon name="previous" size-class="size-4" /><span>ก่อนหน้า</span></button>
       <div v-if="totalPages <= PAGE_BUTTONS_MAX" class="join join-item flex w-full min-w-0" data-page-buttons><button v-for="option in pageOptions" :key="option" class="btn join-item min-h-11 min-w-0 flex-1 px-1" :class="{ 'btn-primary': option === safePage }" type="button" :disabled="disabled" :aria-current="option === safePage ? 'page' : undefined" :aria-label="`หน้า ${option}`" @click="emit('update:page', option)">{{ option }}</button></div>
-      <select v-else class="select join-item min-h-11 w-full min-w-0 text-center" :value="safePage" :disabled="disabled" aria-label="เลือกหน้าปัจจุบัน" @change="emit('update:page', Number($event.target.value))"><option v-for="option in pageOptions" :key="option" :value="option">หน้า {{ option }} / {{ totalPages }}</option></select>
+      <div v-else class="join join-item hidden w-full min-w-0 justify-center sm:flex" data-page-window><template v-for="(option, index) in windowPages" :key="index"><span v-if="option === '…'" class="btn join-item pointer-events-none min-h-11 px-2" aria-hidden="true">…</span><button v-else class="btn join-item min-h-11 min-w-11 px-2" :class="{ 'btn-primary': option === safePage }" type="button" :disabled="disabled" :aria-current="option === safePage ? 'page' : undefined" :aria-label="`หน้า ${option}`" @click="emit('update:page', option)">{{ option }}</button></template></div>
+      <select v-if="totalPages > PAGE_BUTTONS_MAX" class="select join-item min-h-11 w-full min-w-0 text-center sm:hidden" :value="safePage" :disabled="disabled" aria-label="เลือกหน้าปัจจุบัน" @change="emit('update:page', Number($event.target.value))"><option v-for="option in pageOptions" :key="option" :value="option">หน้า {{ option }} / {{ totalPages }}</option></select>
       <button class="btn join-item min-h-11 gap-1 whitespace-nowrap" type="button" :disabled="disabled || safePage >= totalPages" aria-label="ถัดไป" @click="emit('update:page', safePage + 1)"><span>ถัดไป</span><AppIcon name="next" size-class="size-4" /></button>
     </div>
   </nav>
