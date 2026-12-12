@@ -135,14 +135,13 @@ def build(role, code, who, device, account):
     intro(ws0, role, code, who, device, account, len(ids))
     ws = wb.create_sheet('สคริปต์และผล')
     head = ['รหัส', 'ความสำคัญ', 'เรื่องที่ทดสอบ', 'ก่อนเริ่มต้องมี', 'ขั้นตอนละเอียด', 'ผลที่ต้องเห็น', 'ความเสี่ยง',
-            'Use case', 'ฟังก์ชันที่เกี่ยวข้อง', 'ผล UAT', 'ผู้ทดสอบ', 'วันที่', 'เครื่อง / เบราว์เซอร์', 'รหัสปัญหา', 'บันทึก / ภาพหน้าจอ',
-            'ผลซ้อมอัตโนมัติ', 'หมายเหตุจากการซ้อม']
+            'Use case', 'ฟังก์ชันที่เกี่ยวข้อง', 'ผล UAT', 'ผู้ทดสอบ', 'วันที่', 'เครื่อง / เบราว์เซอร์', 'รหัสปัญหา', 'บันทึก / ภาพหน้าจอ']
     ws.append(head)
     for i in ids:
         c = cases[i]
         ws.append(['U-' + i, c['pri'], c['title'], PRE.get(i, ''), c['steps'], c['expect'], RISK.get(i, ''),
-                   c['ucs'], functions_of(c['ucs']), 'ยังไม่ทำ', '', '', '', '', '', c['rehearse'], c['rnote']])
-    style(ws, [9, 9, 30, 26, 62, 38, 16, 16, 30, 12, 12, 11, 16, 11, 24, 18, 40], center=(1, 2))
+                   c['ucs'], functions_of(c['ucs']), 'ยังไม่ทำ', '', '', '', '', ''])
+    style(ws, [9, 9, 30, 26, 62, 38, 16, 16, 30, 12, 12, 11, 16, 11, 24], center=(1, 2))
     n = ws.max_row
     dv = DataValidation(type='list', formula1='"ยังไม่ทำ,ผ่าน,ไม่ผ่าน,ติดขัด,ข้าม"', allow_blank=False)
     ws.add_data_validation(dv)
