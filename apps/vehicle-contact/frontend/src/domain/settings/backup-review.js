@@ -8,7 +8,7 @@ export function backupDateText(d) {
 }
 export const backupSizeText = (b) => (b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB')
 export const BACKUP_ERRORS = Object.freeze({
-  BACKUP_NOT_CONFIGURED: 'ยังไม่ได้ตั้งโฟลเดอร์สำรองใน Apps Script (VEHICLE_BACKUP_FOLDER_ID)',
+  BACKUP_NOT_CONFIGURED: 'ยังไม่ได้ตั้งที่เก็บไฟล์สำรองข้อมูล ต้องให้ผู้ดูแลระบบหลักตั้งค่าก่อน (รหัสอ้างอิง VEHICLE_BACKUP_FOLDER_ID)',
   BACKUP_SET_INCOMPLETE: 'ชุดนี้ไม่สมบูรณ์ (ไม่มี manifest) ห้ามใช้กู้',
   BACKUP_MANIFEST_INVALID: 'ไฟล์ manifest ของชุดนี้อ่านไม่ได้',
   BACKUP_TABLE_TOO_LARGE: 'ตารางใหญ่เกิน 20,000 แถว เทียบในครั้งเดียวไม่ได้',

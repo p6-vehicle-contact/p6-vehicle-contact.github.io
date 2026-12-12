@@ -17,6 +17,7 @@ import { useQrGovernance } from '../features/qr-governance/useQrGovernance.js'
 import { copySecret, useOneTimeSecretGuard } from '../features/common/useOneTimeSecretGuard.js'
 import { provinceLabel } from '../domain/reference/provinces.js'
 import { useSessionStore } from '../stores/session.js'
+import { useScrollToNotice } from '../features/common/useScrollToNotice.js'
 
 // R6 (E2E P3): the page asked for the raw 64-char vehicle id, which nobody has. It now finds the
 // vehicle by plate + province (or arrives with ?vehicleId= from the vehicle detail page).
@@ -68,6 +69,7 @@ async function confirm() {
   await work.execute(action, vehicle.value.vehicleId, { ...reasonForm.value })
 }
 async function copyToken() { copied.value = await copySecret(token.value) }
+useScrollToNotice(() => work.phase.value === 'success')
 </script>
 <template>
   <PageTemplateComponent eyebrow="การกำกับดูแล" title="จัดการ QR" description="ค้นหารถด้วยทะเบียน แล้วออก เปลี่ยน หรือเพิกถอน QR ของรถคันนั้น">
@@ -75,6 +77,12 @@ async function copyToken() { copied.value = await copySecret(token.value) }
     <template #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
     <template #toolbar><VehicleSearchForm :busy="findPhase === 'loading'" @search="searchPlate" /></template>
 
+    <div v-if="work.phase.value === 'success'" class="alert alert-success mb-5 items-start" role="status" data-result-notice><div class="min-w-0"><h2 class="font-semibold">ดำเนินการสำเร็จ</h2>
+      <template v-if="token"><p class="mt-2">รหัส QR แสดงครั้งเดียว คัดลอกไปพิมพ์สติกเกอร์ตอนนี้ ถ้าออกจากหน้านี้ระบบจะถามยืนยันก่อน</p><code class="mt-2 block break-all rounded-box bg-base-100 p-3 text-base-content">{{ token }}</code><VehicleQrImage :token="token" />
+        <div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" type="button" @click="copyToken">{{ copied ? 'คัดลอกแล้ว ✓' : 'คัดลอกรหัส QR' }}</button><button class="btn btn-sm" type="button" @click="work.clearSensitiveResult">บันทึกแล้ว ปิดและล้างรหัส</button></div></template>
+    </div></div>
+    <div v-else-if="work.phase.value === 'uncertain'" class="alert alert-warning mb-5">ไม่ทราบผลแน่ชัด ค้นหารถคันนี้อีกครั้งเพื่อตรวจสถานะก่อนดำเนินการซ้ำ</div>
+    <div v-else-if="work.phase.value === 'error'" class="alert alert-error mb-5">ดำเนินการไม่สำเร็จ ({{ work.failure.value?.code }})</div>
     <section aria-live="polite">
       <div v-if="findPhase === 'loading'" class="skeleton h-32 w-full" role="status"><span class="sr-only">กำลังค้นหารถ</span></div>
       <div v-else-if="findPhase === 'empty'" class="alert alert-info">ไม่พบรถที่ใช้งานอยู่ตามทะเบียนนี้</div>
@@ -100,12 +108,6 @@ async function copyToken() { copied.value = await copySecret(token.value) }
       </div>
     </section>
 
-    <div v-if="work.phase.value === 'success'" class="alert alert-success mt-5 items-start" role="status"><div class="min-w-0"><h2 class="font-semibold">ดำเนินการสำเร็จ</h2>
-      <template v-if="token"><p class="mt-2">รหัส QR แสดงครั้งเดียว คัดลอกไปพิมพ์สติกเกอร์ตอนนี้ ถ้าออกจากหน้านี้ระบบจะถามยืนยันก่อน</p><code class="mt-2 block break-all rounded-box bg-base-100 p-3 text-base-content">{{ token }}</code><VehicleQrImage :token="token" />
-        <div class="mt-3 flex flex-wrap gap-2"><button class="btn btn-primary btn-sm" type="button" @click="copyToken">{{ copied ? 'คัดลอกแล้ว ✓' : 'คัดลอกรหัส QR' }}</button><button class="btn btn-sm" type="button" @click="work.clearSensitiveResult">บันทึกแล้ว ปิดและล้างรหัส</button></div></template>
-    </div></div>
-    <div v-else-if="work.phase.value === 'uncertain'" class="alert alert-warning mt-5">ไม่ทราบผลแน่ชัด ค้นหารถคันนี้อีกครั้งเพื่อตรวจสถานะก่อนดำเนินการซ้ำ</div>
-    <div v-else-if="work.phase.value === 'error'" class="alert alert-error mt-5">ดำเนินการไม่สำเร็จ ({{ work.failure.value?.code }})</div>
   </PageTemplateComponent>
   <dialog class="modal" :open="Boolean(pendingAction)" aria-labelledby="qr-reason-title">
     <div v-if="pendingAction" class="modal-box">

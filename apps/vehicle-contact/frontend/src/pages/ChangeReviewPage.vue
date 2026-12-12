@@ -15,6 +15,7 @@ import { provinceLabel } from '../domain/reference/provinces.js'
 import { formatThaiPhone } from '../domain/reference/vehicle-presentation.js'
 import { REJECT_REASONS, rejectReasonLabel } from '../domain/review/reject-reasons.js'
 import { useSessionStore } from '../stores/session.js'
+import { useScrollToNotice } from '../features/common/useScrollToNotice.js'
 import ApplicantHistoryPanel from '../features/registrations/components/ApplicantHistoryPanel.vue'
 import { STICKER_REASON_LABELS } from '../domain/vehicles/owner-actions.js'
 
@@ -70,6 +71,7 @@ async function confirmDecision() {
 }
 // UAT F4: a reject needs a reason code
 const rejectReason = ref('')
+useScrollToNotice(() => work.outcome.value === 'decided')
 </script>
 
 <template>
@@ -77,6 +79,9 @@ const rejectReason = ref('')
     <template #breadcrumbs><RouterLink class="link" :to="{ name: 'dashboard' }">ภาพรวม</RouterLink><span> / ตรวจสอบคำขอเปลี่ยนแปลง</span></template>
     <template #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
 
+    <div v-if="work.actionPhase.value === 'uncertain'" class="alert alert-warning mb-5" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างบันทึก)</p><p class="text-sm">ห้ามกดอนุมัติหรือปฏิเสธซ้ำทันที กด “ตรวจสถานะคำขอ” เพื่ออ่านคิวล่าสุดจากระบบก่อน</p><p v-if="work.outcome.value === 'still-pending'" class="mt-1 text-sm font-semibold">คำขอยังรอตรวจ — ยังไม่ถูกบันทึกผล ตัดสินใจใหม่ได้</p><p v-else-if="work.outcome.value === 'unknown'" class="mt-1 text-sm font-semibold">ไม่พบคำขอในหน้านี้ แต่คิวมีหลายหน้า — ตรวจหน้าอื่นก่อนตัดสินใจ</p></div><button class="btn btn-sm" type="button" @click="work.checkOutcome">ตรวจสถานะคำขอ</button></div>
+    <div v-else-if="work.outcome.value === 'decided'" class="alert alert-success mb-5" role="status" data-result-notice>คำขอไม่อยู่ในคิวรอแล้ว — ระบบบันทึกผลการตัดสินใจไปแล้ว</div>
+    <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mb-5">บันทึกผลไม่สำเร็จ ({{ work.failure.value?.code }})</div>
     <div v-if="work.phase.value === 'loading'" class="flex min-h-32 items-center justify-center" role="status"><span class="loading loading-spinner"></span><span class="sr-only">กำลังโหลดรายการ</span></div>
     <div v-else-if="work.phase.value === 'forbidden'" class="alert alert-warning">เซสชันนี้ไม่มีสิทธิ์ตรวจสอบคำขอเปลี่ยนแปลง</div>
     <div v-else-if="work.phase.value === 'unauthenticated'" class="alert alert-warning">เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง</div>
@@ -147,9 +152,6 @@ const rejectReason = ref('')
       </EntityDrawer>
     </template>
 
-    <div v-if="work.actionPhase.value === 'uncertain'" class="alert alert-warning mt-5" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างบันทึก)</p><p class="text-sm">ห้ามกดอนุมัติหรือปฏิเสธซ้ำทันที กด “ตรวจสถานะคำขอ” เพื่ออ่านคิวล่าสุดจากระบบก่อน</p><p v-if="work.outcome.value === 'still-pending'" class="mt-1 text-sm font-semibold">คำขอยังรอตรวจ — ยังไม่ถูกบันทึกผล ตัดสินใจใหม่ได้</p><p v-else-if="work.outcome.value === 'unknown'" class="mt-1 text-sm font-semibold">ไม่พบคำขอในหน้านี้ แต่คิวมีหลายหน้า — ตรวจหน้าอื่นก่อนตัดสินใจ</p></div><button class="btn btn-sm" type="button" @click="work.checkOutcome">ตรวจสถานะคำขอ</button></div>
-    <div v-else-if="work.outcome.value === 'decided'" class="alert alert-success mt-5" role="status">คำขอไม่อยู่ในคิวรอแล้ว — ระบบบันทึกผลการตัดสินใจไปแล้ว</div>
-    <div v-else-if="work.actionPhase.value === 'error'" class="alert alert-error mt-5">บันทึกผลไม่สำเร็จ ({{ work.failure.value?.code }})</div>
   </PageTemplateComponent>
 
   <ConfirmDialog :open="Boolean(pendingDecision)" :title="pendingDecision?.decision === 'APPROVE' ? approveTitle : 'ปฏิเสธคำขอหรือไม่'" :message="pendingDecision?.decision === 'APPROVE' ? approveText : `เหตุผล: ${rejectReasonLabel(rejectReason)} — คำขอนี้จะถูกปฏิเสธและไม่สามารถอนุมัติซ้ำจากคิวเดิมได้`" :confirm-label="pendingDecision?.decision === 'APPROVE' ? 'ยืนยันการอนุมัติ' : 'ยืนยันการปฏิเสธ'" :busy="work.actionPhase.value === 'submitting'" @cancel="pendingDecision = null" @confirm="confirmDecision" />
