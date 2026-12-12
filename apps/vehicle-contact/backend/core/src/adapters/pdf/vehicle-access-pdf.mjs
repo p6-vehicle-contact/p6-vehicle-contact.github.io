@@ -2,7 +2,7 @@
 // by kind / the people who opened it most, then every row newest first: when, who, their unit, how, the result, the IP
 // whole with IPv4 / IPv6. The layout (A4 landscape, Pridi, footer, embedded JSON) is report-layout.mjs.
 import {LOOKUP_LABEL, ipText, resultLabel, thaiDateTime} from '../../lib/domain/policies/ActivityLabels.js';
-import {counts, finish, heading, openReport, pairs, paragraph, signatures, table} from './report-layout.mjs';
+import {counts, finish, heading, openReport, pairs, paragraph, signatureSpace, table} from './report-layout.mjs';
 import {IP_NOTE, policyText, rangeText} from './activity-report-pdf.mjs';
 
 const STATUS = {ACTIVE: 'ใช้งาน', CANCELLED: 'ยกเลิกแล้ว', PENDING: 'รออนุมัติ'};
@@ -30,7 +30,7 @@ export async function renderVehicleAccessReport(m) {
     + `(ระยะเวลาที่เก็บ: ${policyText(m.policy)}) ` + IP_NOTE + ' ตรวจว่าไฟล์นี้ไม่ถูกแก้ไขได้โดยนำไฟล์ไปตรวจในระบบ รายการทั้งหมดแนบอยู่ในไฟล์นี้เป็นไฟล์ JSON ด้วย');
   await table(doc, COLS, m.rows, (r, i) => [String(i + 1), thaiDateTime(r.at), `${r.username}${r.displayName ? ` (${r.displayName})` : ''}`,
     r.org || '-', LOOKUP_LABEL[r.action] || r.action, resultLabel(r.result), ipText(r.ip) || '-']);
-  signatures(doc, m.maker);
+  signatureSpace(doc);
   return finish(report, {json: {reportId: m.reportId, title: m.title, vehicle: {plate: m.vehicle.plate, province: m.vehicle.province}, range: m.range, rows: m.rows},
     jsonName: `${m.reportId}.json`, footer: `เลขที่รายงาน ${m.reportId}  ·  ทะเบียน ${plate}`});
 }
