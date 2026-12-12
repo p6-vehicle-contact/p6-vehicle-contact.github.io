@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.143",
+  "backendVersion": "0.9.144",
   "persistenceEngine": "firestore",
   "dualWrite": false,
-  "updatedAt": "2026-12-10T00:00:00Z",
-  "note": "0.9.143 = the nightly job fits its 15-minute limit: drive-photo-housekeeping trashes at most 200 files per night (was 1000; ~2 s each through the bridge, the 2026-12-09 run stopped at 900 s). The rest waits for the next night (truncated:true). No API, table or index change. 91 operations."
+  "updatedAt": "2026-12-12T00:00:00Z",
+  "note": "0.9.144 = a retention job of a vehicle that is ACTIVE again (a restore from a backup brings a cancelled vehicle back while its job stays) can no longer be approved or executed: nothing is deleted. Found by the whole-system restore UAT. No API, table or index change. 91 operations."
 }

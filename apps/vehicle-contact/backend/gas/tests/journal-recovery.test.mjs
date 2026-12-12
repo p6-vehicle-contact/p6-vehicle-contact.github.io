@@ -175,6 +175,7 @@ test('DSEQ09-03 executeDeletion partial write removes photos but leaves contacts
  const sub=assertOk(assert,h.call('registrations.submit',ctx.payload),'submit');
  assertOk(assert,h.as('reg','registrations.review',{requestId:sub.requestId,decision:'APPROVE',stickerCategory:'NCO',platePhotoVerified:true}),'approve');
  const vid=sub.vehicleId;
+ h.store.update('vc_vehicles',{vehicle_id:vid},{status:'INACTIVE'}); // a retention job belongs to a CANCELLED vehicle (an ACTIVE one is never deleted)
  h.seed('vc_retention_jobs',[{job_id:'job-del-03',vehicle_id:vid,due_at:'2020-01-01T00:00:00.000Z',status:'DELETION_APPROVED',
   approved_by:'u-sys',approved_at:h.now(),attempts:0,last_error:'',legal_hold:false,created_at:h.now(),updated_at:h.now()}]);
  h.setWriteFailure('vc_vehicle_contacts'); // photo rows removed first, then contact removal fails
