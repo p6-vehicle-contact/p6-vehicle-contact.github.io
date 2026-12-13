@@ -3,6 +3,7 @@
 **Document ID:** P6VC-HANDOVER-001
 **Last verified live:** 2026-11-28 (Asia/Bangkok) — backend **0.9.74** / FE **0.9.25**. **p6vc-core is the only backend** (64/64); p6vc-api is deleted; full automated test PASS 12/12. Session handoff: [HANDOFF_NEXT_SESSION_20261128.md](HANDOFF_NEXT_SESSION_20261128.md).
 **Status:** current. Read [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) (what runs, last proof) with this page (how to work, next steps).
+**The main flow in one picture:** [SEQ_REGISTRATION_TO_STICKER.md](SEQ_REGISTRATION_TO_STICKER.md) (request → approval → sticker).
 
 ## 1. Ready-to-paste next-AI prompt
 
