@@ -7,6 +7,13 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 
 export async function auditChecks({test, request, ok, denied, adminToken, state}) {
+  // owner 2026-12-13: vehicles by room / by person; the search officer may not ask
+  await test('VEHICLES.REPORT','vehicles.report',async()=>{
+   const rooms=ok(await request('vehicles.report',{kind:'ROOM',format:'VIEW'},state.tokens.reg));assert.ok(Array.isArray(rooms.rows)&&rooms.kind==='ROOM');
+   const people=ok(await request('vehicles.report',{kind:'PERSON',format:'VIEW'},state.tokens.reg));assert.ok(people.vehicleCount>=1);
+   const pdf=ok(await request('vehicles.report',{kind:'PERSON',format:'PDF'},state.tokens.reg));assert.match(pdf.sha256,/^[0-9a-f]{64}$/);
+   denied(await request('vehicles.report',{kind:'ROOM',format:'VIEW'},state.tokens.staff),'FORBIDDEN');
+  });
   await test('AUDIT.QUERY', 'audit.query', async () => {
     assert.ok(ok(await request('audit.query', {vehicleId: state.approved.vehicleId, limit: 100}, adminToken)).length > 0);
   });

@@ -74,6 +74,8 @@ export const CHANGE_LABEL = Object.freeze({
   USER_ACTIVITY_VIEWED: 'ดูประวัติการใช้งานของผู้ใช้',
   USER_ACTIVITY_REPORTED: 'ออกรายงานประวัติการใช้งาน',
   VEHICLE_ACCESS_REPORTED: 'ออกรายงานผู้เปิดดูข้อมูลรถ',
+  VEHICLE_REPORT_VIEWED: 'เปิดรายงานรถตามห้อง / ตามคน',
+  VEHICLE_REPORT_EXPORTED: 'ดาวน์โหลดรายงานรถ',
   EDITOR_ADMIN_PASSWORD_RESET: 'ตั้งรหัสผ่านผู้ดูแลใหม่',
   JOB_ADMIN_BOOTSTRAP: 'สร้างผู้ดูแลคนแรก',
   JOB_ADMIN_PASSWORD_RESET: 'ตั้งรหัสผ่านผู้ดูแลใหม่ (งานระบบ)',

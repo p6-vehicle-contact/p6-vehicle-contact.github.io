@@ -487,6 +487,13 @@
       "enabled": false
     },
     {
+      "id": "VC-VEH-REPORT",
+      "operation": "vehicles.report",
+      "requiredPermission": "vehicle.report",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-AUDIT-007",
       "operation": "audit.phoneHistory",
       "requiredPermission": "audit.read",

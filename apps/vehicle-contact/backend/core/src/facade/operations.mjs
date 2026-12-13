@@ -61,6 +61,7 @@ import {photosList, photosReplace, retentionListDue, retentionListExecutable, re
 import {auditUserActivity} from '../use-cases/user-activity.mjs';
 import {auditUserActivityReport, auditVerifyActivityReport} from '../use-cases/user-activity-report.mjs';
 import {auditVehicleAccessReport} from '../use-cases/vehicle-access-report.mjs';
+import {vehiclesReport} from '../use-cases/vehicle-report.mjs';
 import {DISK_STAGE} from './backup-stage-disk.mjs'; // VC-ADR-081: a backup set is staged on disk before the pipeline
 import {usersCreate, usersList, usersUpdate, usersSuspend, usersReactivate, usersResetPassword, usersAssignRoles,
   organizationsList, organizationsCreate, organizationsUpdate, organizationsDisable, organizationsEnable,
@@ -164,6 +165,7 @@ export const USE_CASES = Object.freeze({
   'audit.userActivity': auditUserActivity, // UC-ADMIN-13 (VC-ADR-090): one user's activity
   'audit.userActivityReport': auditUserActivityReport, // UC-ADMIN-13 PR 2: the complete report as a PDF, its SHA-256 recorded
   'audit.verifyActivityReport': auditVerifyActivityReport, // UC-ADMIN-13 PR 2: is this file one the system issued?
+  'vehicles.report': vehiclesReport, // owner 2026-12-13: vehicles by room / by person, screen + Excel + PDF
   'audit.vehicleAccessReport': auditVehicleAccessReport, // UC-ADMIN-13: who opened this vehicle in a range, as a PDF
   'audit.phoneHistory': auditPhoneHistory, // VC-ADR-094: the system admin looks up one mobile number's history
   // N3: users (core password port, shared session revoke), organizations, campaigns
