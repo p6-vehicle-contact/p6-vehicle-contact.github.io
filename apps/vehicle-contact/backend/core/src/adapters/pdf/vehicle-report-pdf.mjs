@@ -30,7 +30,7 @@ export async function renderVehicleReport(m) {
   const report = openReport({title: `${m.title} ${m.reportId}`, subject: m.title, generatedAt: m.generatedAt}), {doc} = report;
   heading(doc, m.title);
   pairs(doc, [['เลขที่รายงาน', m.reportId], ['ผู้ออกรายงาน', `${m.maker.username}  (${m.maker.displayName || '-'})`],
-    ['ออกรายงานเมื่อ', thaiDateTime(m.generatedAt)],
+    ['ออกรายงานเมื่อ', thaiDateTime(m.generatedAt)], ['ข้อมูล ณ', thaiDateTime(m.dataAt || m.generatedAt)],
     ['จำนวน', `${m.rowCount.toLocaleString('en-US')} ${UNIT[m.kind]} · รถ ${m.vehicleCount.toLocaleString('en-US')} คัน`],
     ...(m.kind === 'ROOM' ? [['โควตา', `ห้องละไม่เกิน ${m.perRoom} คัน`]] : [])]);
   paragraph(doc, NOTE[m.kind]);

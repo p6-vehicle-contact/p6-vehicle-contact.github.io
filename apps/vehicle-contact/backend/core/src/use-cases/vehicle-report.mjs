@@ -1,6 +1,8 @@
 // vehicles.report (owner 2026-12-13 "แต่ละห้องมีรถกี่คัน อะไรบ้าง / แต่ละคนมีรถกี่คัน อะไรบ้าง"): ACTIVE vehicles grouped by
-// room, or by the primary contact's phone. One read round of the vehicles, contacts and labels; the same rows answer the
-// screen, the Excel file (built in the browser) and the PDF. Every time it is opened or downloaded one audit row is written.
+// room, or by the primary contact's phone. The same rows answer the screen, the Excel file (built in the browser) and the
+// PDF. Every time it is opened or downloaded one audit row is written. The whole-table reads are kept for a short while (free
+// tier: a tab change or a download must not read every vehicle again), so a report can be up to DATA_KEEP_MS old; it says
+// when its data was read (`dataAt`).
 //   ROOM    one row per building + room that has a vehicle; `over` = more than N; `reason` = the last recorded override
 //   EXPIRY  one row per vehicle whose sticker has expired or ends within 30 days, the soonest first (to phone them)
 //   PERSON  one row per primary contact phone ("a person" = the phone, owner brief 2026-12-13); `manyNames` when the same
@@ -17,6 +19,18 @@ export const REPORT_FORMATS = Object.freeze(['VIEW', 'EXCEL', 'PDF']);
 export const KIND_TITLE = Object.freeze({ROOM: 'รายงานรถตามห้องพัก', PERSON: 'รายงานรถตามคนที่ให้ติดต่อ',
   EXPIRY: 'รายงานสติกเกอร์หมดอายุและใกล้หมดอายุ'});
 const ID_PREFIX = {ROOM: 'VRR', PERSON: 'VRP', EXPIRY: 'VRE'};
+
+export const DATA_KEEP_MS = 120000;
+// per store object (one per server instance); a failed read is not kept
+const kept = new WeakMap();
+async function reading(store, name, at, read) {
+  const mine = kept.get(store) || kept.set(store, new Map()).get(store);
+  const hit = mine.get(name), age = hit ? Date.parse(at) - Date.parse(hit.at) : -1;
+  if (age >= 0 && age < DATA_KEEP_MS) return hit;
+  const fresh = {at, value: await read()};
+  mine.set(name, fresh);
+  return fresh;
+}
 
 const PROVINCES = new Map(PROVINCE_LIST);
 const text = v => String(v == null ? '' : v);
@@ -72,8 +86,10 @@ function personRows(vehicles) {
 
 // expired or ending within the renewal window, the soonest first
 async function expiryRows(store, vehicles, at) {
-  const [settingRow, qrs] = await store.readMany([{kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}},
-    {kind: 'list', name: 'vc_qr_tokens'}]); // all, ACTIVE filtered here: no new index
+  const [[settingRow], stickers] = await Promise.all([
+    store.readMany([{kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}}]),
+    reading(store, 'stickers', at, () => store.readMany([{kind: 'list', name: 'vc_qr_tokens'}]))]); // all, ACTIVE filtered here: no new index
+  const [qrs] = stickers.value;
   const setting = readStickerExpiry(settingRow), active = new Map((qrs || []).filter(q => q.status === 'ACTIVE').map(q => [text(q.vehicle_id), q]));
   const limit = addDays(thaiDate(at), RENEW_WINDOW_DAYS);
   const truncated = (qrs || []).length >= MAX_LIMIT;
@@ -82,7 +98,7 @@ async function expiryRows(store, vehicles, at) {
     .map(({v, validUntil, expired}) => ({validUntil, expired, name: v.contactName, phone: v.phone, organization: v.organization,
       buildingCode: v.buildingCode, room: v.room, count: 1, vehicles: [v]}))
     .sort((a, b) => a.validUntil.localeCompare(b.validUntil) || byThai(a.vehicles[0].plate, b.vehicles[0].plate));
-  return {rows, truncated};
+  return {rows, truncated, dataAt: stickers.at};
 }
 
 // one typed word matches the room, the plate, the contact's name or the phone of any vehicle in the row
@@ -94,12 +110,13 @@ export async function vehiclesReport(p, actor, {store, id, now, reports}) {
   if (f.format === 'PDF' && !reports) throw new Error('REPORTS_NOT_CONFIGURED');
   // only declared indexes (no new composite index): contacts are filtered here, colours are read one by one, the override
   // reasons only for the vehicles of over-full rooms (vc_change_audit by entity_id, as the vehicle history does)
-  const [vehicleRows, contactRows, orgRows, settingRow, maker] = await store.readMany([
-    {kind: 'list', name: 'vc_vehicles', filter: {status: 'ACTIVE'}},
-    {kind: 'list', name: 'vc_vehicle_contacts'},
-    {kind: 'list', name: 'vc_organizations'},
-    residenceRead,
-    {kind: 'one', name: 'vc_users', filter: {user_id: actor.userId}}]);
+  const [tables, [settingRow, maker]] = await Promise.all([
+    reading(store, 'vehicles', now(), () => store.readMany([
+      {kind: 'list', name: 'vc_vehicles', filter: {status: 'ACTIVE'}},
+      {kind: 'list', name: 'vc_vehicle_contacts'},
+      {kind: 'list', name: 'vc_organizations'}])),
+    store.readMany([residenceRead, {kind: 'one', name: 'vc_users', filter: {user_id: actor.userId}}])]);
+  const [vehicleRows, contactRows, orgRows] = tables.value;
   const setting = readResidence(settingRow);
   const orgs = new Map((orgRows || []).map(o => [text(o.organization_id), text(o.name)]));
   const colorCodes = [...new Set((vehicleRows || []).map(v => text(v.color)).filter(c => /^[A-Z0-9_]{1,40}$/.test(c)))];
@@ -133,7 +150,8 @@ export async function vehiclesReport(p, actor, {store, id, now, reports}) {
   if (f.q) rows = rows.filter(r => matches(r, f.q));
 
   const generatedAt = now(), reportId = reportIdOf(ID_PREFIX[f.kind], generatedAt, id);
-  const result = {kind: f.kind, title: KIND_TITLE[f.kind], reportId, generatedAt, rowCount: rows.length,
+  const dataAt = expiring && expiring.dataAt < tables.at ? expiring.dataAt : tables.at;
+  const result = {kind: f.kind, title: KIND_TITLE[f.kind], reportId, generatedAt, dataAt, rowCount: rows.length,
     vehicleCount: rows.reduce((n, r) => n + r.count, 0), truncated: (vehicleRows || []).length >= MAX_LIMIT || (contactRows || []).length >= MAX_LIMIT || Boolean(expiring && expiring.truncated), perRoom: setting.perRoom,
     buildings: setting.buildings.map(({code, label}) => ({code, label})),
     organizations: [...orgs].map(([organizationId, name]) => ({organizationId, name})).sort((a, b) => byThai(a.name, b.name))};
