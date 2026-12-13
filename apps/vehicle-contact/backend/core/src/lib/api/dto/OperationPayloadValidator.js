@@ -81,6 +81,7 @@ const SCHEMAS={
  'qr.issue':[{vehicleId:'s',reason:'s'},{note:'s'}],
  'qr.revoke':[{vehicleId:'s',reason:'s'},{note:'s'}],
  'qr.replace':[{vehicleId:'s',reason:'s'},{note:'s'}],
+ 'qr.renew':[{vehicleId:'s'},{}],
  'qr.history':[{vehicleId:'s'},{}],
  'qr.export':[{vehicleIds:'a'},{}],
  'qr.markPrinted':[{vehicleIds:'a'},{}],

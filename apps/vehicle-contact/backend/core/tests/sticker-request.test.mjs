@@ -82,7 +82,7 @@ test('STK-05 rejected: no new QR; a LOST sticker stays revoked (staff can issue 
 
 test('STK-06 refused alike: not his / no such vehicle; staff FORBIDDEN; not ACTIVE; bad reason or note; nothing written', async () => {
   const h = createAcceptanceHarness();
-  assert.deepEqual(STICKER_REASONS, ['LOST', 'DAMAGED', 'STOLEN', 'OTHER']);
+  assert.deepEqual(STICKER_REASONS, ['LOST', 'DAMAGED', 'STOLEN', 'OTHER', 'RENEW']);
   const other = await ownedVehicle(h, 'u-someone-else'), mine = await ownedVehicle(h);
   const snap = () => JSON.stringify([h.read('vc_change_requests'), h.read('vc_qr_tokens')]);
   const before = snap();

@@ -480,6 +480,22 @@
           "required": false,
           "classification": "restricted",
           "notes": "S5 / VC-ADR-032 B: the QR code itself, stored so admins can show and reprint it; returned only by qr.export (qr.manage)"
+        },
+        {
+          "name": "valid_from",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "sticker expiry (owner 2026-12-13): Thai date the sticker starts to count, when expiry was on at issue"
+        },
+        {
+          "name": "valid_until",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "internal",
+          "notes": "sticker expiry: last valid Thai date; moved forward by a renewal; empty = see the sticker_expiry setting"
         }
       ]
     },

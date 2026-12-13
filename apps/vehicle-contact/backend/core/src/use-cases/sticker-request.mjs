@@ -5,9 +5,11 @@
 // changes.review) = the new QR in the same commit as the decision: every ACTIVE QR revoked, one new ACTIVE QR issued (the
 // store's print-state rule puts the vehicle back in the print queue); the owner picks the sticker up at the unit.
 import {QR_REASONS} from '../lib/domain/policies/QrReasonPolicy.js';
+import {STICKER_EXPIRY_KEY, readStickerExpiry, stickerPeriod, renewedUntil} from '../lib/domain/policies/StickerExpiryPolicy.js';
 
 export const STICKER_REQUEST = 'STICKER';
-export const STICKER_REASONS = Object.freeze(['LOST', 'DAMAGED', 'STOLEN', 'OTHER']);
+// RENEW (owner 2026-12-13): keep the same sticker, move its end date forward; no new photos
+export const STICKER_REASONS = Object.freeze(['LOST', 'DAMAGED', 'STOLEN', 'OTHER', 'RENEW']);
 const REVOKE_AT_ONCE = new Set(['LOST', 'STOLEN']);
 
 const need = (v, name, max = 200) => {
@@ -30,14 +32,16 @@ export async function stickersRequest(p, a, {store, now, id}) {
   const vehicleId = need(p.vehicleId, 'VEHICLE_ID');
   if (!STICKER_REASONS.includes(p.reason)) throw new Error('INVALID_REASON');
   const note = noteOf(p.reason, p.note);
-  const [vehicle, pending, qrs] = await store.readMany([
+  const [vehicle, pending, qrs, expiry] = await store.readMany([
     {kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: vehicleId}},
     {kind: 'list', name: 'vc_change_requests', filter: {vehicle_id: vehicleId}}, // one field: no new index (a vehicle has few)
-    {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: vehicleId}}]);
+    {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: vehicleId}},
+    {kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}}]);
   if (!vehicle || !a || vehicle.owner_user_id !== a.userId) throw new Error('OWNERSHIP_NOT_VERIFIED'); // not his = not there
   if (vehicle.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
   if ((pending || []).some(r => r.request_type === STICKER_REQUEST && r.status === 'PENDING')) throw new Error('STICKER_REQUEST_PENDING');
   const at = now(), requestId = id();
+  if (p.reason === 'RENEW') renewedUntil((qrs || []).find(q => q.status === 'ACTIVE'), readStickerExpiry(expiry), at); // refuses when not due
   const revoked = REVOKE_AT_ONCE.has(p.reason) ? revokeWrites(qrs || [], at, a.userId, p.reason, note) : [];
   await store.writeMany([
     {op: 'insert', table: 'vc_change_requests', data: {change_id: requestId, vehicle_id: vehicleId, request_type: STICKER_REQUEST,
@@ -52,16 +56,23 @@ export async function stickersRequest(p, a, {store, now, id}) {
 // update + its own audit row). The vehicle must still be ACTIVE; the new QR carries the owner's reason.
 export async function stickerApprovalWrites(r, a, {store, id, sha256}, at) {
   const {reason, note} = JSON.parse(r.proposed_delta);
-  if (!QR_REASONS.issue.includes(reason)) throw new Error('INVALID_REQUEST_STATE');
-  const [vehicle, qrs] = await store.readMany([
+  if (reason !== 'RENEW' && !QR_REASONS.issue.includes(reason)) throw new Error('INVALID_REQUEST_STATE');
+  const [vehicle, qrs, expiry] = await store.readMany([
     {kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: r.vehicle_id}},
-    {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: r.vehicle_id}}]);
+    {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: r.vehicle_id}},
+    {kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}}]);
   if (!vehicle || vehicle.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
   const all = qrs || [], active = all.filter(q => q.status === 'ACTIVE');
   const last = active[0] || [...all].sort((x, y) => String(y.issued_at || '').localeCompare(String(x.issued_at || '')))[0];
+  const setting = readStickerExpiry(expiry);
+  if (reason === 'RENEW') {
+    if (!active[0]) throw new Error('INVALID_REQUEST_STATE');
+    return [{op: 'update', table: 'vc_qr_tokens', key: {qr_id: active[0].qr_id}, fields: {valid_until: renewedUntil(active[0], setting, at)}},
+      auditRow(id, at, a.userId, 'qr', r.vehicle_id, 'STICKER_RENEWED')];
+  }
   const token = id();
   return [...revokeWrites(active, at, a.userId, reason, note || ''),
     {op: 'insert', table: 'vc_qr_tokens', data: {qr_id: id(), vehicle_id: r.vehicle_id, token_digest: sha256(token), qr_token: token,
-      issued_at: at, revoked_at: '', issued_by: a.userId, reason, issue_note: note || '', replaces_qr_id: last ? last.qr_id : '', status: 'ACTIVE'}},
+      issued_at: at, revoked_at: '', issued_by: a.userId, reason, issue_note: note || '', replaces_qr_id: last ? last.qr_id : '', status: 'ACTIVE', ...stickerPeriod(setting, at)}},
     auditRow(id, at, a.userId, 'qr', r.vehicle_id, 'QR_REPLACED')];
 }

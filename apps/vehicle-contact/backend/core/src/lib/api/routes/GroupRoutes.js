@@ -12,7 +12,7 @@ const GROUPS=Object.freeze({
  vehicles:Object.freeze(['lookup','detail','update','cancel','retire','history','listMine','list','photo','report']),
  contacts:Object.freeze(['read','update']),
  changes:Object.freeze(['submit','listPending','review','listMine']),
- qr:Object.freeze(['resolve','issue','revoke','replace','history','export','markPrinted']),
+ qr:Object.freeze(['resolve','issue','revoke','replace','history','export','markPrinted','renew']),
  photos:Object.freeze(['upload','list','replace']),
  retention:Object.freeze(['listDue','listExecutable','approve','execute','jobStatus']),
  audit:Object.freeze(['query','export','userActivity','userActivityReport','verifyActivityReport','vehicleAccessReport','phoneHistory']),

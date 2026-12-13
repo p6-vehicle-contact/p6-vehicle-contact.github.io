@@ -6,6 +6,7 @@
 //  - listPending reads one bounded window + COUNT in one round instead of every pending request.
 // The QR token of an approval is derived (deriveSecret = HMAC with the auth pepper, the same key as the legacy engine), so a
 // replay or a recovery returns the same token from either engine.
+import {STICKER_EXPIRY_KEY, readStickerExpiry, stickerPeriod} from '../lib/domain/policies/StickerExpiryPolicy.js';
 import {pageWindow, pageOf} from '../lib/application/pagination/Pagination.js';
 import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {organizeVehiclePhotosFlow} from '../lib/application/flows/PhotoLayoutFlow.js';
@@ -176,7 +177,10 @@ const reviewToken = (deps, eventId, requestId) => deps.deriveSecret('registratio
 const activeByPlate = (store, app) => store.list('vc_vehicles',
   {plate_normalized: String(app.plate_normalized), province_code: String(app.province_code), status: 'ACTIVE'});
 
-function approvalRows(detail, request, app, token, at, sha256) {
+// sticker expiry: the dates a sticker issued now carries
+const periodAt = async (store, at) => stickerPeriod(readStickerExpiry(await store.one('vc_settings', {key: STICKER_EXPIRY_KEY})), at);
+
+function approvalRows(detail, request, app, token, at, sha256, period = {}) {
   return [
     {op: 'insert', table: 'vc_vehicles', data: {vehicle_id: request.vehicle_id, plate_normalized: app.plate_normalized, province_code: app.province_code,
       vehicle_type: app.vehicle_type, make: app.make, model: app.model, color: app.color, status: 'ACTIVE', version: 1,
@@ -188,7 +192,7 @@ function approvalRows(detail, request, app, token, at, sha256) {
     ...app.photos.map(f => ({op: 'insert', table: 'vc_vehicle_photos', data: {photo_id: f.photoId, vehicle_id: request.vehicle_id,
       slot: f.slot, storage_ref: f.storageRef, mime_type: f.mimeType, size_bytes: f.sizeBytes, status: 'ACTIVE', version: 1, created_at: at}})),
     {op: 'insert', table: 'vc_qr_tokens', data: {qr_id: detail.qrId, vehicle_id: request.vehicle_id, token_digest: sha256(token), qr_token: token,
-      issued_at: at, revoked_at: '', issued_by: detail.actorId, reason: 'REGISTRATION_APPROVED', status: 'ACTIVE'}}
+      issued_at: at, revoked_at: '', issued_by: detail.actorId, reason: 'REGISTRATION_APPROVED', status: 'ACTIVE', ...period}}
   ];
 }
 
@@ -200,7 +204,7 @@ async function commitReview(eventId, detail, request, app, requestVersion, deps)
   if (approve && (await activeByPlate(store, app)).some(v => v.vehicle_id !== request.vehicle_id)) throw new Error('DUPLICATE_VEHICLE');
   const writes = [{op: 'insert', table: 'vc_operation_journal', data: {event_id: eventId, operation: REVIEW, entity_id: request.request_id,
     actor_id: detail.actorId, status: 'APPLIED', detail_json: JSON.stringify(detail), created_at: at}}];
-  if (approve) writes.push(...approvalRows(detail, request, app, token, at, sha256));
+  if (approve) writes.push(...approvalRows(detail, request, app, token, at, sha256, await periodAt(store, at)));
   if (approve && detail.residence) { // VC-ADR-095: N per room, counted and guarded in this same commit
     const quota = await roomQuota(store, detail.residence, request.vehicle_id, detail.perRoom), reason = quotaReasonOf(quota, detail.quotaReason);
     writes.push(guardWrite(quota, {vehicleId: request.vehicle_id, at, actorId: detail.actorId}));
@@ -275,7 +279,7 @@ async function applyReview(journal, detail, request, app, deps) {
     const at = now(), writes = [];
     if (detail.decision === 'APPROVE') {
       if ((await activeByPlate(store, app)).some(v => v.vehicle_id !== request.vehicle_id)) throw new Error('DUPLICATE_VEHICLE');
-      writes.push(...approvalRows(detail, request, app, reviewToken(deps, journal.event_id, request.request_id), at, sha256));
+      writes.push(...approvalRows(detail, request, app, reviewToken(deps, journal.event_id, request.request_id), at, sha256, await periodAt(store, at)));
     }
     writes.push({op: 'update', table: 'vc_registration_requests', key: {request_id: request.request_id},
       fields: {status: reviewStatus(detail.decision), reviewed_by: detail.actorId, reviewed_at: at}});

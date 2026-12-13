@@ -14,6 +14,12 @@ export async function auditChecks({test, request, ok, denied, adminToken, state}
    const pdf=ok(await request('vehicles.report',{kind:'PERSON',format:'PDF'},state.tokens.reg));assert.match(pdf.sha256,/^[0-9a-f]{64}$/);
    denied(await request('vehicles.report',{kind:'ROOM',format:'VIEW'},state.tokens.staff),'FORBIDDEN');
   });
+  // owner 2026-12-13: renewal at the desk — refused while expiry is off (or the new sticker is not due); staff may not
+  await test('QR.RENEW','qr.renew',async()=>{
+   const r=await request('qr.renew',{vehicleId:state.approved.vehicleId},state.tokens.reg);
+   assert.equal(r.ok,false);assert.ok(['STICKER_NO_EXPIRY','STICKER_NOT_DUE'].includes(r.error.code),r.error.code);
+   denied(await request('qr.renew',{vehicleId:state.approved.vehicleId},state.tokens.staff),'FORBIDDEN');
+  });
   await test('AUDIT.QUERY', 'audit.query', async () => {
     assert.ok(ok(await request('audit.query', {vehicleId: state.approved.vehicleId, limit: 100}, adminToken)).length > 0);
   });

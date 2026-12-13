@@ -48,7 +48,7 @@ import {stickersRequest} from '../use-cases/sticker-request.mjs';
 import {ownersIssueActivationCode} from '../use-cases/activation-code.mjs';
 import {registrationsApplicantHistory} from '../use-cases/applicant-history.mjs';
 import {auditPhoneHistory} from '../use-cases/phone-history.mjs';
-import {qrIssue, qrRevoke, qrReplace, qrExport} from '../use-cases/qr-manage.mjs';
+import {qrIssue, qrRevoke, qrReplace, qrExport, qrRenew} from '../use-cases/qr-manage.mjs';
 import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
 import {backupRestorePreview, backupRestoreRows} from '../use-cases/backup-restore.mjs';
 import {backupNow} from '../use-cases/backup-now.mjs';
@@ -140,6 +140,7 @@ export const USE_CASES = Object.freeze({
   // N1b PR 4: vehicle administration + owner change requests (one commit per write path; change lists = window + COUNT)
   'vehicles.update': vehiclesUpdate,
   'vehicles.cancel': vehiclesCancel,
+  'qr.renew': qrRenew, // owner 2026-12-13: the approver renews a sticker at the desk
   'stickers.request': stickersRequest, // VC-ADR-092 PR 2: the owner asks for a new sticker (LOST / STOLEN revoked at once)
   'vehicles.retire': vehiclesRetire, // VC-ADR-092: the owner stops using his own vehicle (at once, the reason kept)
   'contacts.update': contactsUpdate,
