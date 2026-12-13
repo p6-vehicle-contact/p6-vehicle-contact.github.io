@@ -60,7 +60,7 @@ const session = useSessionStore()
 // F12: the server refused the session while in use → back to sign-in (the reload path does the same in the router guard)
 const router = useRouter()
 const route = useRoute()
-watch(() => wantsReadableText(route, session.roles), applyReadableText, { immediate: true })
+watch(() => wantsReadableText(route, session.roles), (on) => applyReadableText(on), { immediate: true }) // one argument: the watcher also passes the old value
 watch(() => session.sessionExpiredAt, (at) => {
   if (!at || route.name === 'sign-in' || !route.matched.some((r) => r.meta?.requiresAuth)) return
   router.replace({ name: 'sign-in', query: { reason: 'session-expired', redirect: route.fullPath } })

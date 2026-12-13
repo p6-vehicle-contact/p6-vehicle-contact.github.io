@@ -61,3 +61,16 @@ describe('RD3-06 the campaign link says why it does not work (B-26 / B-33)', () 
     expect(labels).not.toContain("'บันทึกการเปลี่ยนแปลง'")
   })
 })
+
+describe('RD3-08 the 16px class follows every change of page or account, not only the first', () => {
+  it('the watcher hands applyReadableText one argument (its second one is the document element, not the old value)', async () => {
+    const { nextTick, ref, watch } = await import('vue')
+    expect(read('src/App.vue')).toContain('(on) => applyReadableText(on), { immediate: true }')
+    const root = { classList: { on: null, toggle(name, on) { this.on = on } } }
+    const wanted = ref(true)
+    watch(wanted, (on) => applyReadableText(on, root), { immediate: true })
+    wanted.value = false
+    await nextTick()
+    expect(root.classList.on).toBe(false)
+  })
+})
