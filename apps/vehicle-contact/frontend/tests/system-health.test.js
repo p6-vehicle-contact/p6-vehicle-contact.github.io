@@ -10,6 +10,11 @@ describe('system health words', () => {
     expect(describeCheck({ id: 'stuck', level: 'WARN', operations: 1, deletions: 0 }).todo).toContain('ห้ามกด')
     expect(describeCheck({ id: 'queue', level: 'OK', registrations: 0, changes: 0, oldestDays: 0 }).lines).toHaveLength(2)
   })
+  it('SHW-04 a safe backup with failed clean-up is not told as a failed backup', () => {
+    const card = describeCheck({ id: 'backup', level: 'WARN', lastAt: 'x', status: 'PARTIAL', backupComplete: true })
+    expect(card.lines[0]).toContain('สำเร็จครบ')
+    expect(card.todo).toContain('ข้อมูลสำรองครบแล้ว')
+  })
   it('SHW-02 an unreadable or unknown part is told, never shown as fine', () => {
     expect(describeCheck({ id: 'photos', level: 'FAIL', unreadable: true }).lines).toEqual(['ตรวจหัวข้อนี้ไม่ได้'])
     expect(levelView('???').label).toBe('มีปัญหา')

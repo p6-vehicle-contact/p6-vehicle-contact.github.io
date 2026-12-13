@@ -33,7 +33,7 @@ test('SH-02 each trouble shows at its own check', async () => {
     oldest: {vc_registration_requests: {submitted_at: '2026-12-01T00:00:00.000Z'}}});
   const r = await systemHealthCheck({}, {}, ctx(store, [{id: 'gone', exists: false, trashed: false}]));
   assert.equal(of(r, 'backup').level, 'FAIL', 'never ran');
-  assert.equal(of(r, 'photos').level, 'WARN');
+  assert.equal(of(r, 'photos').level, 'FAIL', 'none of them opens');
   assert.deepEqual([of(r, 'stuck').level, of(r, 'stuck').operations, of(r, 'stuck').deletions], ['WARN', 1, 2]);
   assert.deepEqual([of(r, 'queue').level, of(r, 'queue').registrations, of(r, 'queue').oldestDays], ['WARN', 3, 12]);
   assert.equal(r.level, 'FAIL');
@@ -56,4 +56,18 @@ test('SH-04 through the core: the system admin only; it answers on the real stor
   assert.equal(r.checks.length, 6);
   assert.deepEqual(r.checks.filter(c => c.unreadable && c.id !== 'photos'), []);
   for (const who of ['reg', 'staff', 'owner']) assertError(assert, await h.as(who, 'system.healthCheck', {}), 'FORBIDDEN', who);
+});
+
+test('SH-05 a hanging bridge, a part of the photos gone, a delete that died half way', async () => {
+  const hanging = {...ctx(fakeStore({settings: good, photos: [{storage_ref: 'a'}]})), checkDeadlineMs: 30, mediaOf: () => ({stat: () => new Promise(() => {})})};
+  const slow = await systemHealthCheck({}, {}, hanging);
+  assert.equal(of(slow, 'photos').unreadable, true);
+  assert.equal(of(slow, 'queue').level, 'OK');
+  const some = await systemHealthCheck({}, {}, ctx(fakeStore({settings: good, photos: [{storage_ref: 'a'}, {storage_ref: 'b'}]}),
+    [{id: 'a', exists: true, trashed: false}, {id: 'b', exists: true, trashed: true}]));
+  assert.equal(of(some, 'photos').level, 'WARN');
+  const died = fakeStore({settings: good});
+  died.readMany = async reqs => reqs.map(r => r.kind === 'count' ? 0
+    : r.filter.status === 'DELETION_IN_PROGRESS' ? [{updated_at: '2026-12-10T00:00:00.000Z'}, {updated_at: NOW}] : []);
+  assert.equal(of(await systemHealthCheck({}, {}, ctx(died)), 'stuck').deletions, 1);
 });

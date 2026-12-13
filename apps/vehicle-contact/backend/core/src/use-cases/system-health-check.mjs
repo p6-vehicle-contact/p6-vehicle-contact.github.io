@@ -11,12 +11,18 @@ import {STICKER_EXPIRY_KEY, readStickerExpiry} from '../lib/domain/policies/Stic
 export const SLOW_DATABASE_MS = 3000;
 export const OLD_QUEUE_DAYS = 7;
 export const PHOTO_SAMPLE = 5;
+// the browser gives up at 60 s and the bridge retries for longer: one slow part must not take the whole page with it
+export const CHECK_DEADLINE_MS = 20000;
+const STUCK_DELETION_MS = 86400000;
 
 const RANK = {OK: 0, WARN: 1, FAIL: 2};
 export const worstOf = levels => levels.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'OK');
-const guard = async (id, check) => {
-  try { return {id, ...await check()}; }
+const guard = async (id, check, deadlineMs) => {
+  let timer;
+  const late = new Promise((_resolve, reject) => { timer = setTimeout(() => reject(new Error('CHECK_TIMEOUT')), deadlineMs); });
+  try { return {id, ...await Promise.race([check(), late])}; }
   catch { return {id, level: 'FAIL', unreadable: true}; }
+  finally { clearTimeout(timer); }
 };
 
 async function settingsRows(store) {
@@ -33,7 +39,7 @@ async function photos(ctx) {
   const started = Date.now();
   const answer = await ctx.mediaOf().stat(refs);
   const found = (answer.files || []).filter(f => f.exists && !f.trashed).length;
-  return {level: refs.length && !found ? 'WARN' : 'OK', ms: Date.now() - started, sampled: refs.length, found};
+  return {level: found === refs.length ? 'OK' : found ? 'WARN' : 'FAIL', ms: Date.now() - started, sampled: refs.length, found};
 }
 
 async function queue(store, at) {
@@ -48,11 +54,15 @@ async function queue(store, at) {
   return {level: oldestDays >= OLD_QUEUE_DAYS ? 'WARN' : 'OK', registrations: Number(regCount), changes: Number(changeCount), oldestDays};
 }
 
-async function stuck(store) {
-  const [operations, deletions] = await store.readMany([
+async function stuck(store, at) {
+  const [operations, failed, running] = await store.readMany([
     {kind: 'count', name: 'vc_operation_journal', filter: {status: 'RECOVERY_REQUIRED'}},
-    {kind: 'count', name: 'vc_retention_jobs', filter: {status: 'DELETION_FAILED'}}]);
-  return {level: Number(operations) + Number(deletions) > 0 ? 'WARN' : 'OK', operations: Number(operations), deletions: Number(deletions)};
+    {kind: 'count', name: 'vc_retention_jobs', filter: {status: 'DELETION_FAILED'}},
+    {kind: 'list', name: 'vc_retention_jobs', filter: {status: 'DELETION_IN_PROGRESS'}}]);
+  // a delete that died half way stays IN_PROGRESS and is never retried: a day later it counts as stuck
+  const died = (running || []).filter(r => !(Date.parse(at) - Date.parse(r.updated_at) < STUCK_DELETION_MS)).length;
+  const deletions = Number(failed) + died;
+  return {level: Number(operations) + deletions > 0 ? 'WARN' : 'OK', operations: Number(operations), deletions};
 }
 
 function backup(rows, at) {
@@ -70,14 +80,15 @@ function switches(rows, at) {
 }
 
 export async function systemHealthCheck(_p, _actor, ctx) {
-  const at = ctx.now();
+  const at = ctx.now(), deadline = ctx.checkDeadlineMs || CHECK_DEADLINE_MS;
+  const one = (id, check) => guard(id, check, deadline);
   const settings = settingsRows(ctx.store);
   const checks = await Promise.all([
-    guard('database', async () => { const {ms} = await settings; return {level: ms >= SLOW_DATABASE_MS ? 'WARN' : 'OK', ms}; }),
-    guard('photos', () => photos(ctx)),
-    guard('backup', async () => backup((await settings).rows, at)),
-    guard('stuck', () => stuck(ctx.store)),
-    guard('queue', () => queue(ctx.store, at)),
-    guard('switches', async () => switches((await settings).rows, at))]);
+    one('database', async () => { const {ms} = await settings; return {level: ms >= SLOW_DATABASE_MS ? 'WARN' : 'OK', ms}; }),
+    one('photos', () => photos(ctx)),
+    one('backup', async () => backup((await settings).rows, at)),
+    one('stuck', () => stuck(ctx.store, at)),
+    one('queue', () => queue(ctx.store, at)),
+    one('switches', async () => switches((await settings).rows, at))]);
   return {checkedAt: at, level: worstOf(checks.map(c => c.level)), checks};
 }
