@@ -47,7 +47,7 @@ describe('RD3 readability round 3 (UAT B-30..B-35, owner 2026-12-12)', () => {
 describe('RD3-06 the campaign link says why it does not work (B-26 / B-33)', () => {
   it('each reason has its own Thai sentence, and the intake page uses them', () => {
     const page = read('src/pages/RegistrationIntakePage.vue')
-    expect(page).toContain('...campaignLinkErrors')
+    expect(page).toContain('publicFormErrors')
     const errors = read('src/domain/registrations/campaign-link-errors.js')
     for (const code of ['CAMPAIGN_REVOKED', 'CAMPAIGN_NOT_STARTED', 'CAMPAIGN_ENDED', 'CAMPAIGN_FULL', 'CAMPAIGN_INVALID']) expect(errors).toContain(code)
     expect(errors).toContain('ถูกยกเลิกแล้ว')
@@ -72,5 +72,14 @@ describe('RD3-08 the 16px class follows every change of page or account, not onl
     wanted.value = false
     await nextTick()
     expect(root.classList.on).toBe(false)
+  })
+})
+
+describe('RD3-09 the public request form says how many cars a room may register (owner 2026-12-13)', () => {
+  it('shows the rule only, on the public form only', () => {
+    const fields = read('src/features/registrations/components/ResidenceFields.vue')
+    expect(fields).toContain('ห้องหนึ่งลงได้ {{ quota }} คัน หากเกิน เจ้าหน้าที่จะพิจารณาเป็นกรณี')
+    expect(fields).toContain('v-if="quota > 0"')
+    expect(read('src/pages/RegistrationIntakePage.vue')).toContain(':quota="isPublic ? residenceSetting.perRoom : 0"')
   })
 })

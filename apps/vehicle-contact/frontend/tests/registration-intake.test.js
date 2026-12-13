@@ -85,8 +85,10 @@ describe('registration intake state and page contracts', () => {
     expect(menu).toContain("route: 'registration-intake'")
     expect(page).toContain('<PageTemplateComponent')
     expect(page).toContain('<OperationalContextStrip')
-    expect(page).toContain('type="file"')
-    expect(page).toContain('capture="environment"')
+    const photo = readFileSync(new URL('../src/features/registrations/components/PhotoSlotCard.vue', import.meta.url), 'utf8')
+    expect(page).toContain('<PhotoSlotCard')
+    expect(photo).toContain('type="file"')
+    expect(photo).toContain('capture="environment"')
     expect(page).toContain('ตรวจทานก่อนส่ง') // R4: the review step is the confirmation
     expect(page).not.toContain('<ConfirmDialog')
     expect(page).not.toContain('localStorage')
