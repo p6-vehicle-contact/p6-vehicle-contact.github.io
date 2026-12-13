@@ -157,11 +157,22 @@ export function* vehicleDetailFlow(p, actor, deps) {
   return {...out, sticker: resolveSticker(out.stickerCategory, l), stickerCategories: choices, residence};
 }
 
+// owner 2026-12-12 (UAT B-28): the last 100 history rows, each with who did it (display name). At most 10 different people,
+// one read each; a name that is not found stays empty. The row keeps every field it had. Only vehicles.history (the history tab)
+// does this; the vehicle view (lookup / detail) keeps its single read round and its four-field rows.
+function* historyWithActors(rows) {
+  const last = rows.slice(-100);
+  const actorIds = [...new Set(last.map(x => x.actor_id).filter(Boolean))].slice(0, 10);
+  const people = actorIds.length ? yield {reads: actorIds.map(id => ({kind: 'one', name: 'vc_users', filter: {user_id: id}}))} : [];
+  const nameOf = new Map(actorIds.map((id, i) => [id, people[i] && people[i].display_name || '']));
+  return last.map(x => ({...x, actor_name: nameOf.get(x.actor_id) || ''}));
+}
+
 // vehicles.history: the vehicle's change-audit trail, the last 100 entries in insertion order
 export function* vehicleHistoryFlow(p) {
   const vehicleId = need(p.vehicleId, 'VEHICLE_ID');
   const [rows] = yield {reads: [{kind: 'list', name: 'vc_change_audit', filter: {entity_id: vehicleId}}]};
-  return rows.slice(-100);
+  return yield* historyWithActors(rows);
 }
 
 // contacts.read: the active contacts of an active vehicle (always logged — CONTACT cannot be switched off)

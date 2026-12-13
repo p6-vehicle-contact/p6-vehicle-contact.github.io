@@ -37,7 +37,7 @@ test('ACTOR-02 CAMPAIGN: anonymous validate, revoke, quotas, invalid token and r
  assert.equal(assertOk(assert,(await h.as('sys','campaigns.list',{})),'admin campaign list').length,1);
  assertError(assert,(await h.as('staff','campaigns.create',{startsAt:'2026-11-17T00:00:00.000Z',endsAt:'2026-11-20T00:00:00.000Z',maxSubmissions:5})),'FORBIDDEN','staff campaign creation');
  assertOk(assert,(await h.as('sys','campaigns.revoke',{campaignId:c.campaignId})),'revoke campaign');
- assertError(assert,(await h.call('campaigns.validate',{campaignToken:c.campaignToken})),'CAMPAIGN_INVALID','revoked campaign');
+ assertError(assert,(await h.call('campaigns.validate',{campaignToken:c.campaignToken})),'CAMPAIGN_REVOKED','revoked campaign');
  assertError(assert,(await h.call('campaigns.validate',{campaignToken:'x'.repeat(64)})),'CAMPAIGN_INVALID','bad campaign token');
 });
 test('ACTOR-03 REGISTRATION: anonymous 5-photo staging, idempotent submit, admin approval, QR and staff cross-org lookup',async ()=>{
