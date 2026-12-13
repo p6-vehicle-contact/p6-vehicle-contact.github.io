@@ -26,14 +26,15 @@ describe('shared responsive input primitives', () => {
     expect(pagination).toContain('aria-label="เลือกหน้าปัจจุบัน"')
     expect(pagination).toContain('Array.from({ length: totalPages.value }')
     expect(pagination).toContain('v-for="option in pageOptions"')
-    expect(pagination).toContain('<AppIcon name="previous"')
-    expect(pagination).toContain('<AppIcon name="next"')
+    // owner 2026-12-13: the arrows are the daisyUI « » (the accessible names above stay)
+    expect(pagination).toContain('«</button>')
+    expect(pagination).toContain('»</button>')
     expect(pagination).toContain('min-h-11')
     expect(pagination).toContain('flex-col')
     // owner 2026-12-03: always two lines (count + page size, then the pages) — no one-row layout in narrow panels
     expect(pagination).not.toContain('sm:flex-row')
-    expect(pagination).toContain('grid w-full')
-    expect(pagination).toContain('whitespace-nowrap" type="button"')
+    // owner 2026-12-13: the pages are one centred daisyUI join on their own line
+    expect(pagination).toContain('class="join w-full sm:w-auto"')
   })
 
   it('uses dependency-free inline SVG with decorative and labelled modes', () => {
