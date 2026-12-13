@@ -8,6 +8,11 @@ export async function systemChecks({test, request, adminToken}) {
     const r = await request('system.mode', {});
     assert.equal(r.ok, true, r.error?.code); assert.ok(['DEVELOPMENT', 'PREPARED', 'DEMO', 'PRODUCTION'].includes(r.data.mode), r.data.mode);
   });
+  await test('SYSTEM.HEALTHCHECK', 'system.healthCheck', async () => {
+    const r = await request('system.healthCheck', {}, adminToken);
+    assert.equal(r.ok, true, r.error?.code); assert.equal(r.data.checks.length, 6);
+    assert.deepEqual(r.data.checks.filter(c => c.unreadable).map(c => c.id), [], 'every part must be readable on live');
+  });
   let off = false;
   await test('SYSTEM.MAINTENANCE.STATUS', 'system.maintenance.status', async () => {
     const r = await request('system.maintenance.status', {});

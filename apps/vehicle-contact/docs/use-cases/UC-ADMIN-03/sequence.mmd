@@ -25,3 +25,8 @@ sequenceDiagram
   end
   Note over Core,DB: Every later log write follows the policy: a switched-off kind is not written, a kept row gets expire_at (Firestore TTL)
   Note over Admin,FE: Test-data reset is UC-ADMIN-04 and the go-live init is UC-ADMIN-05
+  Admin->>FE: Open the system health page
+  FE->>Core: system.healthCheck
+  Core->>Core: Session check, require system.settings.read
+  Core->>DB: Settings, queue counts, stuck work, newest photo rows (read only)
+  Core-->>FE: Six checks, OK / WARN / FAIL (a part that cannot be read = FAIL, the others still answer)

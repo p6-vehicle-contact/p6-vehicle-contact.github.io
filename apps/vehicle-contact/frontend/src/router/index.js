@@ -27,6 +27,7 @@ const SystemSettingsPage = () => import('../pages/SystemSettingsPage.vue')
 const RetentionApprovalPage = () => import('../pages/RetentionApprovalPage.vue')
 const AuditReviewPage = () => import('../pages/AuditReviewPage.vue')
 const VehicleReportPage = () => import('../pages/VehicleReportPage.vue')
+const SystemHealthPage = () => import('../pages/SystemHealthPage.vue')
 
 export const router = createRouter({
   history: createWebHashHistory(),
@@ -56,6 +57,7 @@ export const router = createRouter({
         { path: 'admin/qr', name: 'qr-governance', component: QrGovernancePage, meta: { title: 'จัดการ QR', requiredPermissions: ['qr.manage'] } },
         { path: 'admin/settings', name: 'system-settings', component: SystemSettingsPage, meta: { title: 'ตั้งค่าระบบ', requiredPermissions: ['system.settings.read'] } },
         { path: 'admin/retention', name: 'retention-approval', component: RetentionApprovalPage, meta: { title: 'การเก็บรักษาข้อมูล', requiredPermissions: ['retention.read'] } },
+        { path: 'system-health', name: 'system-health', component: SystemHealthPage, meta: { title: 'สุขภาพระบบ', requiredPermissions: ['system.settings.read'] } },
         { path: 'reports/vehicles', name: 'vehicle-report', component: VehicleReportPage, meta: { title: 'รายงานรถ', requiredPermissions: ['vehicle.report'] } },
         { path: 'admin/audit', name: 'audit-review', component: AuditReviewPage, meta: { title: 'ตรวจสอบ Audit', requiredPermissions: ['audit.read'] } },
       ],

@@ -32,6 +32,8 @@ Unauthorized get/update, unsupported keys, invalid integer ranges are denied; he
 ## 7. Development notes / explicit gaps
 The test-data reset (`system.reset.*`) moved to [UC-ADMIN-04](../UC-ADMIN-04/specification.md) and the go-live init is [UC-ADMIN-05](../UC-ADMIN-05/specification.md) (VC-ADR-062). Health is a special public route in Router, not one of the 50 session-protected RBAC operations (5 roles × 50 = 250 checks).
 
+- `system.healthCheck`: (owner 2026-12-13): the system admin reads six checks on demand (database, photos through the bridge, nightly backup, stuck work, approval queue, switches). Read only; counts and codes, never a row. BUILT, not yet live.
+
 ## 8. Approval conditions
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
@@ -68,4 +70,9 @@ sequenceDiagram
   end
   Note over Core,DB: Every later log write follows the policy: a switched-off kind is not written, a kept row gets expire_at (Firestore TTL)
   Note over Admin,FE: Test-data reset is UC-ADMIN-04 and the go-live init is UC-ADMIN-05
+  Admin->>FE: Open the system health page
+  FE->>Core: system.healthCheck
+  Core->>Core: Session check, require system.settings.read
+  Core->>DB: Settings, queue counts, stuck work, newest photo rows (read only)
+  Core-->>FE: Six checks, OK / WARN / FAIL (a part that cannot be read = FAIL, the others still answer)
 ```

@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 93,
-    "sessionProtectedOperations": 83,
+    "operations": 94,
+    "sessionProtectedOperations": 84,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -22,7 +22,7 @@
     "testsPassed": "live suite 112/112 through p6vc-core + DATA_PROOF (Firestore read-back); live UI journey 11/11 + 58 page views",
     "operationCoverage": "64/72 proven live (2026-11-29); the 8 lifecycle operations of VC-ADR-068 B3 are tested offline (LC-01..11), live proof pending",
     "verifiedOn": "2026-11-29 (full test PASS 12/12)",
-    "scope": "DEV synthetic data; not business UAT, destructive retention execution, real OIDC provider, physical QR, PDPA/security or production release approval qr.renew, vehicles.report (2026-12-13): built and tested offline; not yet run live."
+    "scope": "DEV synthetic data; not business UAT, destructive retention execution, real OIDC provider, physical QR, PDPA/security or production release approval qr.renew, vehicles.report (2026-12-13): built and tested offline; not yet run live. system.healthCheck (2026-12-13): built and tested offline; not yet run live."
   },
   "cases": [
     {
@@ -212,7 +212,8 @@
       "ops": [
         "system.health",
         "system.config.get",
-        "system.config.update"
+        "system.config.update",
+        "system.healthCheck"
       ],
       "tests": [
         "LOG-01",
@@ -220,7 +221,9 @@
         "LIVE-01",
         "LIVE-02",
         "ACTOR-01",
-        "MATRIX-00"
+        "MATRIX-00",
+        "SH-01",
+        "SH-04"
       ],
       "pre": "Public health may be checked without credentials; settings require a server-verified SYSTEM_ADMIN session.",
       "success": "Health returns minimal status; settings allow idle_timeout_minutes (1–480) and retention_days (1–3650), audit writes. The test-data reset is UC-ADMIN-04 and the go-live init UC-ADMIN-05 (VC-ADR-062). VC-ADR-040: system.config.get/update also carry log_policy (5 kinds of log: on/off + keep days; CONTACT, CHANGE and LOGIN cannot be switched off) and log_counts; kept log rows expire by Firestore TTL.",
@@ -234,10 +237,12 @@
       "status": "LIVE_DEV_API_SCOPE_VERIFIED_UAT_AND_RELEASE_OPEN",
       "source": [
         "backend/core/src/lib/api/groups/system/SystemGroup.js",
-        "backend/core/src/use-cases/settings.mjs"
+        "backend/core/src/use-cases/settings.mjs",
+        "backend/core/src/use-cases/system-health-check.mjs"
       ],
       "testSources": [
-        "backend/gas/tests/actor-rbac-matrix.test.mjs"
+        "backend/gas/tests/actor-rbac-matrix.test.mjs",
+        "backend/core/tests/system-health-check.test.mjs"
       ],
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)"
     },

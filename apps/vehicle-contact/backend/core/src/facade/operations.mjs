@@ -62,6 +62,7 @@ import {auditUserActivity} from '../use-cases/user-activity.mjs';
 import {auditUserActivityReport, auditVerifyActivityReport} from '../use-cases/user-activity-report.mjs';
 import {auditVehicleAccessReport} from '../use-cases/vehicle-access-report.mjs';
 import {vehiclesReport} from '../use-cases/vehicle-report.mjs';
+import {systemHealthCheck} from '../use-cases/system-health-check.mjs';
 import {DISK_STAGE} from './backup-stage-disk.mjs'; // VC-ADR-081: a backup set is staged on disk before the pipeline
 import {usersCreate, usersList, usersUpdate, usersSuspend, usersReactivate, usersResetPassword, usersAssignRoles,
   organizationsList, organizationsCreate, organizationsUpdate, organizationsDisable, organizationsEnable,
@@ -121,6 +122,7 @@ export const USE_CASES = Object.freeze({
   'system.maintenance.status': maintenanceStatus,
   'system.maintenance.set': maintenanceSet,
   'system.maintenance.clear': maintenanceClear,
+  'system.healthCheck': systemHealthCheck, // owner 2026-12-13: the system health page
   // N1b PR 1: QR history uses the core's async Firestore store.
   'qr.history': qrHistory,
   // N1b PR 2: owner-scoped vehicle list, page/count/sticker setting in one read round.
@@ -286,7 +288,7 @@ export function createCoreFacade({store, media = null, passwords = null, google 
         await refreshMaintenance(raw);
         if (!MAINTENANCE_OPEN_OPS.includes(op) && maintenanceActive() && !exempt(principal && principal.roles)) throw new Error('MAINTENANCE_MODE');
         const media = MEDIA_OPERATIONS.has(op) && (op !== 'system.reset.execute' || resetEnabled) ? mediaOf() : null;
-        const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, logs, backupStage: DISK_STAGE,
+        const result = own(useCases) ? await useCases[op](payload, principal, {store: s, now, id, sha256, media, mediaOf, logs, backupStage: DISK_STAGE,
             passwords, resetEnabled, deriveSecret, retentionExecuteEnabled, dataOwnerUserId, lifecycleRunner, reports, refreshLogPolicy: () => { policy.at = -Infinity; },
             refreshMaintenance: () => { maint.at = -Infinity; }, refreshCaptcha: () => { cap.at = -Infinity; },
             ipDigest: IP_LIMITED_OPS.has(op) ? ipDigestOf(clientIp(), deriveSecret, sha256) : ''})
