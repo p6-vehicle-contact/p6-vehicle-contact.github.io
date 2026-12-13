@@ -4,7 +4,7 @@ import RoleMenuGrid from '../components/dashboard/RoleMenuGrid.vue'
 import PendingWorkPanel from '../components/dashboard/PendingWorkPanel.vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import OperationalContextStrip from '../components/page/OperationalContextStrip.vue'
-import { labelsForRoles } from '../domain/identity/role-presentation.js'
+import { labelsForRoles, roleHint } from '../domain/identity/role-presentation.js'
 import { usePendingWork } from '../features/dashboard/usePendingWork.js'
 import { useNightlyRun } from '../features/dashboard/useNightlyRun.js'
 import NightlyRunNotice from '../features/settings/components/NightlyRunNotice.vue'
@@ -22,10 +22,11 @@ const nightly = useNightlyRun(permissions) // VC-ADR-089 M2
   >
     <template #actions>
       <div class="flex flex-wrap gap-2" role="group" aria-label="หน้าที่ของผู้ใช้">
-        <span v-for="(label, index) in labelsForRoles(roles)" :key="roles[index]" class="badge badge-ghost" :title="roles[index]">{{ label }}</span>
+        <span v-for="(label, index) in labelsForRoles(roles)" :key="roles[index]" class="badge badge-ghost">{{ label }}</span>
       </div>
     </template>
     <template #context><OperationalContextStrip :roles="roles" :transport="transport" :expires-at="session?.expiresAt" /></template>
+    <p v-if="roleHint(roles)" class="text-base" data-role-hint>{{ roleHint(roles) }}</p>
     <NightlyRunNotice :run="nightly.run.value" problems-only />
     <PendingWorkPanel :items="pending.items.value" @retry="pending.refresh" />
     <section>

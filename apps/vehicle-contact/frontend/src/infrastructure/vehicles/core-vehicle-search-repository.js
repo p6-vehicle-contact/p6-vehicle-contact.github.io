@@ -89,6 +89,7 @@ export function mapVehicleHistory(value) {
     id: requiredText(item?.audit_id),
     action: requiredText(item?.action),
     summary: optionalText(item?.redacted_summary),
+    actorName: optionalText(item?.actor_name),
     occurredAt: requiredText(item?.created_at),
   }))
 }

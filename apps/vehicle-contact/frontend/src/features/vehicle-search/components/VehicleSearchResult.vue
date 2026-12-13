@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { provinceLabel } from '../../../domain/reference/provinces.js'
+import { historyLabel } from '../../../domain/vehicles/history-labels.js'
 import { formatThaiPhone, orderContacts, photoSlotLabel, relationshipLabel, telHref } from '../../../domain/reference/vehicle-presentation.js'
 
 // Owner 2026-11-26: "รูปของรถ ไม่แสดง · UI เรียงไม่เป็นระเบียบ · ต้องไม่สร้างความสับสน". One clear order for the
@@ -22,11 +23,6 @@ const province = computed(() => provinceLabel(vehicle.value.province) || `รห
 const typeText = computed(() => vehicle.value.labels?.vehicleType || vehicle.value.vehicleType)
 const colorText = computed(() => vehicle.value.labels?.color || vehicle.value.color)
 const makeModel = computed(() => [vehicle.value.brand, vehicle.value.model].filter(Boolean).join(' ') || 'ไม่ระบุยี่ห้อ/รุ่น')
-const historyLabels = Object.freeze({
-  VEHICLE_UPDATED: 'แก้ไขข้อมูลยานพาหนะ', CONTACT_UPDATED: 'แก้ไขผู้ประสานงาน',
-  REGISTRATION_APPROVED: 'อนุมัติการลงทะเบียน', VEHICLE_CANCELLED: 'ยกเลิกยานพาหนะ', PHOTO_REPLACED: 'เปลี่ยนรูปประกอบ',
-})
-const historyLabel = (action) => historyLabels[action] || 'บันทึกการเปลี่ยนแปลง'
 const thaiDateTime = (value) => {
   if (!value || Number.isNaN(Date.parse(value))) return 'ไม่ระบุเวลา'
   return new Intl.DateTimeFormat('th-TH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Bangkok' }).format(new Date(value))

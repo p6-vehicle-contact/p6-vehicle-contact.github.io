@@ -14,7 +14,7 @@ describe('vehicle detail history repository', () => {
     const repository = createCoreVehicleDetailRepository({ callOperation })
     const result = await repository.history('v-1')
     expect(callOperation).toHaveBeenCalledWith('vehicles.history', { vehicleId: 'v-1' }, { signal: undefined })
-    expect(result.history).toEqual([{ id: 'a1', action: 'VEHICLE_UPDATED', summary: 'summary', occurredAt: '2026-11-20T00:00:00.000Z' }])
+    expect(result.history).toEqual([{ id: 'a1', action: 'VEHICLE_UPDATED', summary: 'summary', actorName: '', occurredAt: '2026-11-20T00:00:00.000Z' }])
     expect(result.requestId).toBe('h')
     expect(JSON.stringify(result)).not.toContain('secret')
   })

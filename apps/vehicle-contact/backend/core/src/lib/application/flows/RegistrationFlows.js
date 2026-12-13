@@ -20,8 +20,18 @@ export function campaignRead(token, deps) {
   if (typeof token !== 'string' || !/^[a-f0-9]{64}$/i.test(token)) throw new Error('CAMPAIGN_INVALID');
   return {kind: 'one', name: 'vc_campaigns', filter: {token_digest: deps.sha256(token.toLowerCase())}};
 }
-export function checkCampaign(row, deps, {requireCapacity = true} = {}) {
+// reasons: the link page (campaigns.validate) tells the person WHY the link does not work (owner 2026-12-12, UAT B-26 / B-33).
+// Only the holder of the 64-hex code gets this; a wrong code stays CAMPAIGN_INVALID, and so does everything on the submit path.
+function campaignReason(row, now) {
+  if (row.status !== 'ACTIVE' || row.revoked_at) return 'CAMPAIGN_REVOKED';
+  if (Date.parse(row.starts_at) > now) return 'CAMPAIGN_NOT_STARTED';
+  if (Date.parse(row.ends_at) <= now) return 'CAMPAIGN_ENDED';
+  if (Number(row.submitted_count) >= Number(row.max_submissions)) return 'CAMPAIGN_FULL';
+  return '';
+}
+export function checkCampaign(row, deps, {requireCapacity = true, reasons = false} = {}) {
   const now = Date.parse(deps.now());
+  if (reasons && row) { const reason = campaignReason(row, now); if (reason && (requireCapacity || reason !== 'CAMPAIGN_FULL')) throw new Error(reason); }
   if (!row || row.status !== 'ACTIVE' || row.revoked_at || Date.parse(row.starts_at) > now || Date.parse(row.ends_at) <= now
     || requireCapacity && Number(row.submitted_count) >= Number(row.max_submissions)) throw new Error('CAMPAIGN_INVALID');
   return row;
@@ -34,7 +44,7 @@ export function* getCampaignFlow(token, options, deps) {
 // and the reference lists (the public form has no session for references.registration)
 export function* campaignValidateFlow(p, a, deps) {
   const [row, stickerRow, policyRow, publicRow, residenceRow] = yield {reads: [campaignRead(p.campaignToken, deps), stickerRead, photoPolicyRead, publicRegistrationRead, residenceRead]};
-  const campaign = checkCampaign(row, deps);
+  const campaign = checkCampaign(row, deps, {reasons: true});
   const base = {valid: true, campaignId: campaign.campaign_id,
     stickerCategories: withInk(stickerList(stickerRow)).filter(c => c.active).map(({code, label}) => ({code, label})),
     photoPolicy: readPhotoPolicy(policyRow), // VC-ADR-049: the device resizes every photo to this before uploading
