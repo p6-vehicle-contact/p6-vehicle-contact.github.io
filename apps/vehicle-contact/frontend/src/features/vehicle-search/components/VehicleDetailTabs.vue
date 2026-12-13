@@ -6,6 +6,7 @@ import { formatBangkokDateTime } from '../../../domain/time/bangkok-date-time.js
 import QrHistoryTable from '../../qr-governance/components/QrHistoryTable.vue'
 import VehicleQrImage from '../../qr-governance/components/VehicleQrImage.vue'
 import { stickerText } from '../../../domain/reference/sticker-categories.js'
+import { historyLabel } from '../../../domain/vehicles/history-labels.js'
 
 // R7 (owner: "ทำไมไม่มีภาพรถ และข้อมูลอื่นๆ เพื่อประกอบการพิจารณาครบมั้ย" + "ใช้ tabs บ้าง"):
 // the full vehicle record for decision making, split into tabs. Photos load only when their tab
@@ -72,10 +73,6 @@ const recordFacts = computed(() => {
   ]
 })
 const primaryContact = computed(() => contacts.value[0] || null)
-const historyLabels = Object.freeze({
-  VEHICLE_UPDATED: 'แก้ไขข้อมูลยานพาหนะ', CONTACT_UPDATED: 'แก้ไขผู้ประสานงาน',
-  REGISTRATION_APPROVED: 'อนุมัติการลงทะเบียน', VEHICLE_CANCELLED: 'ยกเลิกยานพาหนะ', PHOTO_REPLACED: 'เปลี่ยนรูปประกอบ',
-})
 
 // VC-ADR-050 PR B: a photo with Drive links shows at once (thumbnail in the strip, full size in the viewer); the audited API
 // path is the fallback when a link fails to load (e.g. a file uploaded before link sharing)
@@ -221,8 +218,8 @@ const currentSlot = computed(() => vehicle.value.photos.find((p) => p.photoId ==
       <div class="card-body p-5">
         <div v-if="!result.history.length" class="alert shadow-none">ยังไม่มีประวัติ (รถที่ลงทะเบียนก่อนเวอร์ชัน 0.9.14 จะไม่มีเหตุการณ์อนุมัติในประวัตินี้)</div>
         <div v-else class="p6-table-wrap"><table class="p6-table" aria-label="ประวัติการเปลี่ยนแปลง">
-          <thead><tr><th>เมื่อ</th><th>รายการ</th></tr></thead>
-          <tbody><tr v-for="entry in result.history" :key="entry.id"><td class="p6-col-date">{{ formatBangkokDateTime(entry.occurredAt, '-') }}</td><td class="p6-col-text">{{ historyLabels[entry.action] || 'บันทึกการเปลี่ยนแปลง' }}</td></tr></tbody>
+          <thead><tr><th>เมื่อ</th><th>รายการ</th><th>โดย</th></tr></thead>
+          <tbody><tr v-for="entry in result.history" :key="entry.id"><td class="p6-col-date">{{ formatBangkokDateTime(entry.occurredAt, '-') }}</td><td class="p6-col-text">{{ historyLabel(entry.action) }}</td><td class="p6-col-text">{{ entry.actorName || '-' }}</td></tr></tbody>
         </table></div>
       </div>
     </section>
