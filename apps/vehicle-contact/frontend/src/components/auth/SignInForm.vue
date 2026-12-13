@@ -30,7 +30,9 @@ async function submit() {
   // the password is not cleared here: the form unmounts on the route change, and browsers offer "save password"
   // only when the field still holds it at that moment (bug 2026-12-04: "กดจำ แต่ครั้งหน้ายังต้องใส่รหัสเอง")
   const back = safeRedirect(route.query.redirect)
-  await router.replace(back || { name: 'dashboard' })
+  // owner 2026-12-13: an account that only owns vehicles lands on them, not on the menu
+  const ownerOnly = auth.roles.length > 0 && auth.roles.every((role) => role === 'OWNER')
+  await router.replace(back || { name: ownerOnly ? 'my-vehicles' : 'dashboard' })
 }
 </script>
 <template>

@@ -49,7 +49,7 @@ function changePageSize(event) {
   <nav ref="bar" class="flex min-w-0 flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-3" :aria-label="label">
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <p class="text-sm text-base-content/70" aria-live="polite">แสดง {{ firstItem }}–{{ lastItem }} จาก {{ totalItems }} รายการ</p>
-      <label class="flex min-h-11 items-center gap-2 text-sm"><span class="whitespace-nowrap">รายการต่อหน้า</span><select class="select select-bordered select-sm min-h-11 min-w-20" :value="pageSize" :disabled="disabled" aria-label="จำนวนรายการต่อหน้า" @change="changePageSize"><option v-for="option in sizeChoices" :key="option" :value="option">{{ option }}</option></select></label>
+      <label v-if="totalItems > 5" class="flex min-h-11 items-center gap-2 text-sm"><span class="whitespace-nowrap">รายการต่อหน้า</span><select class="select select-bordered select-sm min-h-11 min-w-20" :value="pageSize" :disabled="disabled" aria-label="จำนวนรายการต่อหน้า" @change="changePageSize"><option v-for="option in sizeChoices" :key="option" :value="option">{{ option }}</option></select></label>
     </div>
     <!-- owner 2026-12-13: the daisyUI pagination look (join + btn, « » arrows) -->
     <div v-if="totalPages > 1" class="flex justify-center">
