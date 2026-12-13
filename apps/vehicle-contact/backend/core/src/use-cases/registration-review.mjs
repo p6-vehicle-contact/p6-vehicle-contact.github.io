@@ -14,7 +14,7 @@ import {PHOTO_POLICY_KEY, readPhotoPolicy} from '../lib/domain/policies/PhotoPol
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker, stickerCategory, stickerInk}
   from '../lib/domain/policies/StickerCategoryPolicy.js';
 import {REJECTED_DAYS_KEY, readRejectedDays, rejectedExpireAt} from '../lib/domain/policies/RejectedRetentionPolicy.js';
-import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
+import {parseRejectReason, parseRejectDetail} from '../lib/domain/policies/RejectReasons.js';
 import {RECEIPT} from '../lib/domain/policies/PublicRegistrationPolicy.js';
 import {residenceRead, readResidence} from '../lib/domain/policies/ResidencePolicy.js';
 import {reviewResidence, residenceReviewView, residenceSummaryOf} from './residence-review.mjs';
@@ -166,6 +166,7 @@ async function reviewOnce(p, requestId, actor, deps) {
   const detail = {operation: REVIEW, requestId, vehicleId: r.vehicle_id, decision, actorId: actor.userId,
     contactId: id(), qrId: decision === 'APPROVE' ? id() : '', auditId: id(), correlationId: id().slice(0, 16),
     stickerCategory: p.stickerCategory || app.sticker_category || '', reason: decision === 'REJECT' ? parseRejectReason(p.reason) : '',
+    ...(decision === 'REJECT' && parseRejectDetail(p.reasonDetail) ? {reasonDetail: parseRejectDetail(p.reasonDetail)} : {}),
     ...(decision === 'APPROVE' && p.residence ? {residence: p.residence, perRoom: p.perRoom, quotaReason: p.quotaReason || ''} : {})};
   return commitReview(eventId, detail, r, app, versioned.version, deps);
 }
@@ -209,7 +210,7 @@ async function commitReview(eventId, detail, request, app, requestVersion, deps)
   const expiry = approve ? '' : rejectedExpireAt(at, readRejectedDays(await store.one('vc_settings', {key: REJECTED_DAYS_KEY})));
   writes.push({op: 'update', table: 'vc_registration_requests', key: {request_id: request.request_id},
     fields: {status: reviewStatus(detail.decision), reviewed_by: detail.actorId, reviewed_at: at, ...(expiry ? {expire_at: expiry} : {}),
-      ...(detail.reason ? {review_reason: detail.reason} : {})}, ...(requestVersion ? {ifVersion: requestVersion} : {})});
+      ...(detail.reason ? {review_reason: detail.reason} : {}), ...(detail.reasonDetail ? {review_note: detail.reasonDetail} : {})}, ...(requestVersion ? {ifVersion: requestVersion} : {})});
   if (approve) writes.push({op: 'insert', table: 'vc_change_audit', data: {audit_id: detail.auditId + '-v', actor_id: detail.actorId, entity_type: 'vehicle',
     entity_id: request.vehicle_id, action: 'REGISTRATION_APPROVED', redacted_summary: 'REGISTRATION_APPROVED' + residenceSummaryOf(detail.residence, app), correlation_id: detail.correlationId, created_at: at}});
   writes.push({op: 'insert', table: 'vc_change_audit', data: {audit_id: detail.auditId, actor_id: detail.actorId, entity_type: 'registration',

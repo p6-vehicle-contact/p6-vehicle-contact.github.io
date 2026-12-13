@@ -28,6 +28,7 @@ const searchText = ref('') // MASTER_PLAN phase 1.2: the text in the box; applie
 const pendingDecision = ref(null)
 const platePhotoVerified = ref(false)
 const rejectReason = ref('') // UAT F4: a reject needs a reason code
+const rejectDetail = ref('') // owner 2026-12-13: optional words for the applicant
 // VC-ADR-038 (workflow A): the reviewer confirms or changes the declared person type — it sets the sticker colour.
 const stickerChoice = ref('')
 const stickerChoices = computed(() => work.selected.value?.stickerCategories || [])
@@ -99,9 +100,10 @@ async function confirmDecision() {
   const pending = pendingDecision.value
   pendingDecision.value = null
   if (!pending) return
-  await work.review({ ...pending, platePhotoVerified: pending.decision === 'APPROVE' && platePhotoVerified.value, stickerCategory: pending.decision === 'APPROVE' ? stickerChoice.value : '', reason: pending.decision === 'REJECT' ? rejectReason.value : '', residence: pending.decision === 'APPROVE' ? residenceFields.value : {} })
+  await work.review({ ...pending, platePhotoVerified: pending.decision === 'APPROVE' && platePhotoVerified.value, stickerCategory: pending.decision === 'APPROVE' ? stickerChoice.value : '', reason: pending.decision === 'REJECT' ? rejectReason.value : '', reasonDetail: pending.decision === 'REJECT' ? rejectDetail.value : '', residence: pending.decision === 'APPROVE' ? residenceFields.value : {} })
   platePhotoVerified.value = false
   rejectReason.value = ''
+  rejectDetail.value = ''
 }
 </script>
 
@@ -210,6 +212,7 @@ async function confirmDecision() {
             </div>
             <ResidenceReviewCard v-if="residenceInfo" :key="work.selected.value.requestId" ref="residenceCard" v-model="residenceFields" :info="residenceInfo" :failure-code="work.actionPhase.value === 'error' ? work.failure.value?.code || '' : ''" :disabled="work.actionPhase.value === 'submitting'" />
             <label class="mt-3 flex min-h-11 cursor-pointer items-start gap-2 rounded-box border border-base-300 p-3"><input v-model="platePhotoVerified" class="checkbox checkbox-primary mt-0.5" type="checkbox" /><span><strong class="block">ตรวจสอบภาพป้ายทะเบียนแล้ว</strong><small class="text-base-content/80">ต้องยืนยันก่อนอนุมัติ ระบบจะสร้างยานพาหนะ ผู้ประสานงาน และ QR</small></span></label>
+            <label v-if="rejectReason" class="field-stack mt-3"><span class="label-text font-semibold">รายละเอียดเพิ่มเติม (ผู้ยื่นจะเห็น ไม่บังคับ)</span><textarea v-model="rejectDetail" class="textarea textarea-bordered w-full" rows="2" maxlength="200" placeholder="เช่น รูปด้านหลังเห็นป้ายทะเบียนไม่ชัด กรุณาถ่ายใหม่ (ห้ามใส่ชื่อหรือเบอร์ของคนอื่น)" data-reject-detail></textarea></label>
             <div class="sticky bottom-0 z-10 mt-3 flex flex-col-reverse gap-2 border-t border-base-300 bg-base-100 py-2 sm:static sm:flex-row sm:justify-end sm:border-0 sm:py-0"><label class="flex min-w-0 items-center gap-2 sm:mr-auto"><span class="label-text whitespace-nowrap text-sm">เหตุผลถ้าปฏิเสธ</span><select v-model="rejectReason" class="select select-bordered select-sm min-h-11 min-w-0" data-reject-reason><option value="">เลือกเหตุผล</option><option v-for="r in REJECT_REASONS" :key="r.code" :value="r.code">{{ r.label }}</option></select></label><button class="btn" type="button" :disabled="!rejectReason" @click="requestDecision('REJECT')">ปฏิเสธคำขอ</button><button class="btn btn-primary" type="button" :disabled="!canApprove" @click="requestDecision('APPROVE')">อนุมัติการลงทะเบียน</button></div>
           </template>
         </section>
@@ -222,5 +225,5 @@ async function confirmDecision() {
     </template>
   </PageTemplateComponent>
 
-  <ConfirmDialog :open="Boolean(pendingDecision)" :title="pendingDecision?.decision === 'APPROVE' ? 'อนุมัติการลงทะเบียนหรือไม่' : 'ปฏิเสธคำขอหรือไม่'" :message="pendingDecision?.decision === 'APPROVE' ? 'ระบบจะสร้างข้อมูลยานพาหนะ ผู้ประสานงาน ภาพ และ QR จากคำขอนี้' : `เหตุผล: ${rejectReasonLabel(rejectReason)} — คำขอนี้จะถูกปฏิเสธและไม่สามารถอนุมัติซ้ำจากคิวเดิมได้`" :confirm-label="pendingDecision?.decision === 'APPROVE' ? 'ยืนยันการอนุมัติ' : 'ยืนยันการปฏิเสธ'" :busy="work.actionPhase.value === 'submitting'" @cancel="pendingDecision = null" @confirm="confirmDecision" />
+  <ConfirmDialog :open="Boolean(pendingDecision)" :title="pendingDecision?.decision === 'APPROVE' ? 'อนุมัติการลงทะเบียนหรือไม่' : 'ปฏิเสธคำขอหรือไม่'" :message="pendingDecision?.decision === 'APPROVE' ? 'ระบบจะสร้างข้อมูลยานพาหนะ ผู้ประสานงาน ภาพ และ QR จากคำขอนี้' : `เหตุผล: ${rejectReasonLabel(rejectReason)} ${rejectDetail.trim() ? `(${rejectDetail.trim()}) ` : ''}— คำขอนี้จะถูกปฏิเสธและไม่สามารถอนุมัติซ้ำจากคิวเดิมได้`" :confirm-label="pendingDecision?.decision === 'APPROVE' ? 'ยืนยันการอนุมัติ' : 'ยืนยันการปฏิเสธ'" :busy="work.actionPhase.value === 'submitting'" @cancel="pendingDecision = null" @confirm="confirmDecision" />
 </template>

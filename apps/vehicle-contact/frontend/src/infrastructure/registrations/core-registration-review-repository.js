@@ -106,12 +106,13 @@ export function createCoreRegistrationReviewRepository({ callOperation }) {
         requestId: response.requestId,
       }
     },
-    async review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '', residence = {} }) {
+    async review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '', reasonDetail = '', residence = {} }) {
       const response = await callOperation('registrations.review', {
         requestId,
         decision,
         ...(decision === 'APPROVE' ? { platePhotoVerified, ...(stickerCategory ? { stickerCategory } : {}), ...residenceFields(residence) } : {}),
         ...(decision === 'REJECT' && reason ? { reason } : {}),
+        ...(decision === 'REJECT' && reasonDetail.trim() ? { reasonDetail: reasonDetail.trim() } : {}),
       })
       if (!response.data || response.data.requestId !== requestId || !['APPROVED', 'REJECTED'].includes(response.data.status)) {
         throw new RegistrationReviewContractError()

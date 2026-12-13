@@ -29,7 +29,8 @@ export async function registrationsStatus(p, _principal, {store, now, ipDigest})
   const row = (rows || []).find(r => phoneOf(r).endsWith(last4));
   if (!row || !STATUS_OF[row.status]) throw new Error('RECEIPT_NOT_FOUND');
   return {receiptCode: receipt, status: STATUS_OF[row.status], submittedAt: thaiDay(row.submitted_at),
-    reviewedAt: thaiDay(row.reviewed_at), ...(row.status === 'REJECTED' && row.review_reason ? {reason: row.review_reason} : {})};
+    reviewedAt: thaiDay(row.reviewed_at), ...(row.status === 'REJECTED' && row.review_reason ? {reason: row.review_reason} : {}),
+    ...(row.status === 'REJECTED' && row.review_note ? {note: row.review_note} : {})};
 }
 // the day only (no time leaves), as the submitter counts it: Thailand is UTC+7 all year (live proof 2026-12-02: a request at
 // 05:41 Bangkok showed the previous day when the UTC day was sent)

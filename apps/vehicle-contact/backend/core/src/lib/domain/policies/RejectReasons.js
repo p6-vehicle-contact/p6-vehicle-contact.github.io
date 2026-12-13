@@ -9,3 +9,13 @@ export function parseRejectReason(value) {
   if (!REJECT_REASONS.includes(value)) throw new Error('INVALID_REJECT_REASON');
   return value;
 }
+
+// owner 2026-12-13: the reviewer may add a few words to a rejection. The applicant reads it on the status page, so it lives on
+// the request row only (deleted with the rejected request) and never goes into the audit log.
+export const REJECT_DETAIL_MAX = 200;
+export function parseRejectDetail(value) {
+  if (typeof value !== 'string') return '';
+  const text = value.replace(/\s+/g, ' ').trim();
+  if (text.length > REJECT_DETAIL_MAX) throw new Error('INVALID_REJECT_REASON');
+  return text;
+}

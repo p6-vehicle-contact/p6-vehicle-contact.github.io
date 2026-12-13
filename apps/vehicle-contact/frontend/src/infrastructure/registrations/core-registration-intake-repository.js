@@ -47,7 +47,7 @@ export function createCoreRegistrationIntakeRepository({ callPublicOperation }) 
       const d = response.data
       if (!d || !['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'].includes(d.status)) throw new RegistrationIntakeContractError()
       return { receiptCode: text(d.receiptCode), status: d.status, submittedAt: typeof d.submittedAt === 'string' ? d.submittedAt : '',
-        reviewedAt: typeof d.reviewedAt === 'string' ? d.reviewedAt : '', reason: typeof d.reason === 'string' ? d.reason : '' }
+        reviewedAt: typeof d.reviewedAt === 'string' ? d.reviewedAt : '', reason: typeof d.reason === 'string' ? d.reason : '', note: typeof d.note === 'string' ? d.note : '' }
     },
     // VC-ADR-086 PR 2 (UC-OWNER-02): the owner opens his own account / sets a new password (public; receipt + contact phone)
     async activateOwner({ receiptCode, phone, newPassword }) {
