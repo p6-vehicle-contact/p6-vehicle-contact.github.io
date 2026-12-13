@@ -1,8 +1,8 @@
 // UC-ADMIN-13 PR 2 (VC-ADR-090): one user's activity report — a cover with who / which question / range / reference /
-// counts / what the system keeps, then every row newest first (the IP whole, with IPv4 / IPv6), a signature block.
+// counts / what the system keeps, then every row newest first (the IP whole, with IPv4 / IPv6), room left for the user's own signature.
 // The layout (A4 landscape, Pridi, footer, embedded JSON) is report-layout.mjs.
 import {KIND_LABEL, actionLabel, ipText, rangeEdgeText, resultLabel, thaiDateTime} from '../../lib/domain/policies/ActivityLabels.js';
-import {counts, finish, heading, keptText, openReport, pairs, paragraph, signatures, table} from './report-layout.mjs';
+import {counts, finish, heading, keptText, openReport, pairs, paragraph, signatureSpace, table} from './report-layout.mjs';
 
 // [header, x, width, align, wrap]
 const COLS = [['ลำดับ', 40, 32, 'right'], ['วันเวลา', 78, 92], ['ประเภท', 174, 70], ['รายการ', 248, 120], ['ทะเบียน / คำค้น', 372, 170],
@@ -34,7 +34,7 @@ export async function renderActivityReport(m) {
     + 'รายการทั้งหมดแนบอยู่ในไฟล์นี้เป็นไฟล์ JSON ด้วย');
   await table(doc, COLS, m.rows, (r, i) => [String(i + 1), thaiDateTime(r.at), KIND_LABEL[r.kind] || r.kind, actionLabel(r),
     r.query ? `“${r.query}”` : [r.plate, r.province].filter(Boolean).join(' '), resultLabel(r.result), ipText(r.ip) || '-']);
-  signatures(doc, m.maker);
+  signatureSpace(doc);
   return finish(report, {json: {reportId: m.reportId, title, user: m.subject.username, kinds: m.kinds || [], range: m.range, rows: m.rows},
     jsonName: `${m.reportId}.json`, footer: `เลขที่รายงาน ${m.reportId}  ·  ผู้ใช้ ${m.subject.username}`});
 }
