@@ -2,17 +2,21 @@
 // room, or by the primary contact's phone. One read round of the vehicles, contacts and labels; the same rows answer the
 // screen, the Excel file (built in the browser) and the PDF. Every time it is opened or downloaded one audit row is written.
 //   ROOM    one row per building + room that has a vehicle; `over` = more than N; `reason` = the last recorded override
+//   EXPIRY  one row per vehicle whose sticker has expired or ends within 30 days, the soonest first (to phone them)
 //   PERSON  one row per primary contact phone ("a person" = the phone, owner brief 2026-12-13); `manyNames` when the same
 //           phone was given with different names; a vehicle without a phone is its own row
 import {readResidence, residenceRead} from '../lib/domain/policies/ResidencePolicy.js';
 import {MAX_LIMIT} from '../lib/infrastructure/persistence/firestore/FirestoreRules.js';
 import {recordReport, reportIdOf} from './report-reading.mjs';
 import {phoneText} from '../lib/domain/policies/PhonePolicy.js';
+import {STICKER_EXPIRY_KEY, RENEW_WINDOW_DAYS, readStickerExpiry, stickerState, addDays, thaiDate} from '../lib/domain/policies/StickerExpiryPolicy.js';
 import {PROVINCE_LIST} from './vehicle-search.mjs';
 
-export const REPORT_KINDS = Object.freeze(['ROOM', 'PERSON']);
+export const REPORT_KINDS = Object.freeze(['ROOM', 'PERSON', 'EXPIRY']);
 export const REPORT_FORMATS = Object.freeze(['VIEW', 'EXCEL', 'PDF']);
-export const KIND_TITLE = Object.freeze({ROOM: 'รายงานรถตามห้องพัก', PERSON: 'รายงานรถตามคนที่ให้ติดต่อ'});
+export const KIND_TITLE = Object.freeze({ROOM: 'รายงานรถตามห้องพัก', PERSON: 'รายงานรถตามคนที่ให้ติดต่อ',
+  EXPIRY: 'รายงานสติกเกอร์หมดอายุและใกล้หมดอายุ'});
+const ID_PREFIX = {ROOM: 'VRR', PERSON: 'VRP', EXPIRY: 'VRE'};
 
 const PROVINCES = new Map(PROVINCE_LIST);
 const text = v => String(v == null ? '' : v);
@@ -66,6 +70,21 @@ function personRows(vehicles) {
     .sort((a, b) => b.count - a.count || byThai(a.name, b.name) || byThai(a.phone, b.phone));
 }
 
+// expired or ending within the renewal window, the soonest first
+async function expiryRows(store, vehicles, at) {
+  const [settingRow, qrs] = await store.readMany([{kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}},
+    {kind: 'list', name: 'vc_qr_tokens'}]); // all, ACTIVE filtered here: no new index
+  const setting = readStickerExpiry(settingRow), active = new Map((qrs || []).filter(q => q.status === 'ACTIVE').map(q => [text(q.vehicle_id), q]));
+  const limit = addDays(thaiDate(at), RENEW_WINDOW_DAYS);
+  const truncated = (qrs || []).length >= MAX_LIMIT;
+  const rows = vehicles.map(v => ({...stickerState(active.get(v.vehicleId), setting, at), v}))
+    .filter(x => x.validUntil && x.validUntil <= limit)
+    .map(({v, validUntil, expired}) => ({validUntil, expired, name: v.contactName, phone: v.phone, organization: v.organization,
+      buildingCode: v.buildingCode, room: v.room, count: 1, vehicles: [v]}))
+    .sort((a, b) => a.validUntil.localeCompare(b.validUntil) || byThai(a.vehicles[0].plate, b.vehicles[0].plate));
+  return {rows, truncated};
+}
+
 // one typed word matches the room, the plate, the contact's name or the phone of any vehicle in the row
 const matches = (row, q) => [row.room, row.name, row.phone, ...row.vehicles.flatMap(v => [v.plate, v.contactName, v.phone])]
   .some(x => text(x).toLowerCase().replace(/[\s-]/g, '').includes(q.replace(/[\s-]/g, '')));
@@ -104,15 +123,18 @@ export async function vehiclesReport(p, actor, {store, id, now, reports}) {
     const trails = crowded.length ? await store.readMany(crowded.map(entity_id => ({kind: 'list', name: 'vc_change_audit', filter: {entity_id}}))) : [];
     reasons = overrideReasons(trails.flat().filter(r => r && r.action === 'ROOM_QUOTA_OVERRIDDEN'));
   }
-  let rows = f.kind === 'ROOM' ? roomRows(vehicles, {buildings: setting.buildings, perRoom: setting.perRoom, reasons}) : personRows(vehicles);
+  let rows = f.kind === 'ROOM' ? roomRows(vehicles, {buildings: setting.buildings, perRoom: setting.perRoom, reasons})
+    : f.kind === 'PERSON' ? personRows(vehicles) : [];
+  const expiring = f.kind === 'EXPIRY' ? await expiryRows(store, vehicles, now()) : null;
+  if (expiring) rows = expiring.rows;
   if (f.kind === 'ROOM' && f.buildingCode) rows = rows.filter(r => r.buildingCode === f.buildingCode);
   if (f.kind === 'ROOM' && f.overOnly) rows = rows.filter(r => r.over);
   if (f.minCount) rows = rows.filter(r => r.count >= f.minCount);
   if (f.q) rows = rows.filter(r => matches(r, f.q));
 
-  const generatedAt = now(), reportId = reportIdOf(f.kind === 'ROOM' ? 'VRR' : 'VRP', generatedAt, id);
+  const generatedAt = now(), reportId = reportIdOf(ID_PREFIX[f.kind], generatedAt, id);
   const result = {kind: f.kind, title: KIND_TITLE[f.kind], reportId, generatedAt, rowCount: rows.length,
-    vehicleCount: rows.reduce((n, r) => n + r.count, 0), truncated: (vehicleRows || []).length >= MAX_LIMIT || (contactRows || []).length >= MAX_LIMIT, perRoom: setting.perRoom,
+    vehicleCount: rows.reduce((n, r) => n + r.count, 0), truncated: (vehicleRows || []).length >= MAX_LIMIT || (contactRows || []).length >= MAX_LIMIT || Boolean(expiring && expiring.truncated), perRoom: setting.perRoom,
     buildings: setting.buildings.map(({code, label}) => ({code, label})),
     organizations: [...orgs].map(([organizationId, name]) => ({organizationId, name})).sort((a, b) => byThai(a.name, b.name))};
   const details = {reportId, title: result.title, kind: f.kind, format: f.format, rows: result.rowCount, vehicles: result.vehicleCount,

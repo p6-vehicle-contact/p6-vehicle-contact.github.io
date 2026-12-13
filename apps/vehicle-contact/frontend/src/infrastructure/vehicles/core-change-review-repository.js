@@ -27,7 +27,7 @@ function mapDelta(value) {
 }
 
 // VC-ADR-092 PR 5b: a sticker request (request_type STICKER) carries {reason, note} instead of vehicle fields
-const STICKER_REASONS = ['LOST', 'DAMAGED', 'STOLEN', 'OTHER']
+const STICKER_REASONS = ['LOST', 'DAMAGED', 'STOLEN', 'OTHER', 'RENEW']
 
 function mapPending(value) {
   if (!value || typeof value !== 'object') throw new ChangeReviewContractError()

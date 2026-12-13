@@ -30,6 +30,7 @@ export function createCoreQrGovernanceRepository({ callOperation }) {
     issue: async (vehicleId, reason) => mapResult(await callOperation('qr.issue', { vehicleId, ...why(reason) }), true),
     revoke: async (vehicleId, reason) => mapResult(await callOperation('qr.revoke', { vehicleId, ...why(reason) }), false),
     replace: async (vehicleId, reason) => mapResult(await callOperation('qr.replace', { vehicleId, ...why(reason) }), true),
+    renew: async (vehicleId) => { await callOperation('qr.renew', { vehicleId }) },
     exportCodes: async (vehicleIds) => (await exportSheet(vehicleIds)).items,
     exportSheet,
     // VC-ADR-042: the admin confirms the print → these vehicles leave the "ยังไม่พิมพ์" filter

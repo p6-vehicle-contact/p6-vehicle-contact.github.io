@@ -12,6 +12,9 @@ export const STICKER_REASON_LABELS = Object.freeze({
   STOLEN: 'สติกเกอร์ถูกขโมย',
   OTHER: 'อื่น ๆ (โปรดระบุ)',
 })
+// RENEW (owner 2026-12-13) has its own button; it is not one of the "new sticker" reasons
+export const RENEW_REASON = 'RENEW'
+export const STICKER_REASON_TEXT = Object.freeze({ ...STICKER_REASON_LABELS, [RENEW_REASON]: 'ต่ออายุสติกเกอร์' })
 // LOST / STOLEN: the core revokes the old sticker as soon as the owner asks (owner 2026-12-07 "ยกเลิกทันที")
 export const STICKER_REVOKE_AT_ONCE = Object.freeze(['LOST', 'STOLEN'])
 export const NOTE_MAX = 200

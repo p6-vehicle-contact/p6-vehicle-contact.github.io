@@ -1,3 +1,4 @@
+import { toExpiry } from '../../domain/vehicles/sticker-expiry.js'
 import { callPaginatedOperation, mapPaginatedData } from '../api/pagination-contract.js'
 
 export class MyVehiclesContractError extends Error {
@@ -44,12 +45,15 @@ function mapVehicle(value) {
     // UAT F8: the Thai colour name (backend >= 0.9.90; '' before → the code is shown)
     colorLabel: optionalText(value.colorLabel),
     version: Number.isSafeInteger(value.version) ? value.version : 0,
+    ...(toExpiry(value.stickerExpiry) ? { stickerExpiry: toExpiry(value.stickerExpiry) } : {}),
   })
 }
 
 // VC-ADR-092 PR 5a: the owner's own actions (FE 0.9.83)
 export const RETIRE_REASONS = Object.freeze(['SOLD', 'NOT_USED', 'STOLEN', 'MOVED', 'OTHER'])
 export const STICKER_REASONS = Object.freeze(['LOST', 'DAMAGED', 'STOLEN', 'OTHER'])
+// RENEW keeps the same sticker: its own button, not one of the "new sticker" reasons
+const STICKER_REQUEST_REASONS = Object.freeze([...STICKER_REASONS, 'RENEW'])
 
 // an unknown reason never passes through; a blank note is not sent
 function actionParts(vehicleId, reason, note, reasons) {
@@ -66,7 +70,7 @@ function mapChange(value) {
     vehicleId: requiredText(value.vehicleId),
     requestType,
     // a sticker request carries {reason, note}, never vehicle fields
-    stickerReason: requestType === 'STICKER' && STICKER_REASONS.includes(delta.reason) ? delta.reason : '',
+    stickerReason: requestType === 'STICKER' && STICKER_REQUEST_REASONS.includes(delta.reason) ? delta.reason : '',
     status: requiredText(value.status),
     submittedAt: optionalText(value.submittedAt),
     reviewedAt: optionalText(value.reviewedAt),
@@ -100,7 +104,7 @@ export function createCoreMyVehiclesRepository({ callOperation }) {
       return { vehicleId: response.data.vehicleId, status: 'INACTIVE', responseRequestId: response.requestId }
     },
     async requestSticker({ vehicleId, reason, note }) {
-      const a = actionParts(vehicleId, reason, note, STICKER_REASONS)
+      const a = actionParts(vehicleId, reason, note, STICKER_REQUEST_REASONS)
       const response = await callOperation('stickers.request', { vehicleId: a.vehicleId, reason: a.reason, ...a.withNote })
       const data = response.data
       if (!data || typeof data.requestId !== 'string' || !data.requestId || data.status !== 'PENDING') throw new MyVehiclesContractError()

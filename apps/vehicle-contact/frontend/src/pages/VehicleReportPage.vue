@@ -4,6 +4,7 @@
 import { computed, inject, onMounted, reactive, ref } from 'vue'
 import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import PaginationControl from '../components/common/PaginationControl.vue'
+import ExpiryTable from '../features/vehicle-reports/ExpiryTable.vue'
 import { vehicleReportRepositoryKey } from '../application/vehicles/vehicle-report-port.js'
 import { carText, phoneText, plateText, reportSheet } from '../features/vehicle-reports/report-sheet.js'
 import { xlsx } from '../domain/export/xlsx.js'
@@ -18,7 +19,7 @@ const failure = ref('')
 const busyFile = ref('')
 const page = ref(1)
 const pageSize = ref(10)
-const TABS = [['ROOM', 'ตามห้องพัก'], ['PERSON', 'ตามคน']]
+const TABS = [['ROOM', 'ตามห้องพัก'], ['PERSON', 'ตามคน'], ['EXPIRY', 'สติกเกอร์หมดอายุ']]
 
 const ask = (format) => ({ kind: kind.value, format, q: filters.q.trim(), organizationId: filters.organizationId,
   ...(kind.value === 'ROOM' ? { buildingCode: filters.buildingCode, overOnly: filters.overOnly } : {}), minCount: Number(filters.minCount) || 0 })
@@ -59,7 +60,7 @@ onMounted(load)
         <input v-model="filters.q" class="input input-bordered" type="search" maxlength="80" /></label>
       <label v-if="kind === 'PERSON'" class="field-stack"><span class="label-text font-semibold">มีรถตั้งแต่</span>
         <select v-model.number="filters.minCount" class="select select-bordered"><option :value="0">ทั้งหมด</option><option :value="2">2 คันขึ้นไป</option><option :value="3">3 คันขึ้นไป</option></select></label>
-      <label v-else class="flex min-h-11 cursor-pointer items-center gap-2"><input v-model="filters.overOnly" type="checkbox" class="checkbox" />เฉพาะห้องที่เกินโควตา</label>
+      <label v-else-if="kind === 'ROOM'" class="flex min-h-11 cursor-pointer items-center gap-2"><input v-model="filters.overOnly" type="checkbox" class="checkbox" />เฉพาะห้องที่เกินโควตา</label>
       <button class="btn btn-primary" type="submit" :disabled="phase === 'loading'">ดูรายงาน</button>
     </form>
 
@@ -68,7 +69,7 @@ onMounted(load)
 
     <template v-else-if="phase === 'ready' && report">
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <p class="font-semibold" data-report-summary>{{ report.rowCount }} {{ kind === 'ROOM' ? 'ห้อง' : 'คน' }} · รถ {{ report.vehicleCount }} คัน<template v-if="kind === 'ROOM'"> · โควตาห้องละ {{ report.perRoom }} คัน</template></p>
+        <p class="font-semibold" data-report-summary>{{ kind === 'EXPIRY' ? `หมดอายุหรือใกล้หมดใน 30 วัน ${report.rowCount} คัน` : `${report.rowCount} ${kind === 'ROOM' ? 'ห้อง' : 'คน'} · รถ ${report.vehicleCount} คัน` }}<template v-if="kind === 'ROOM'"> · โควตาห้องละ {{ report.perRoom }} คัน</template></p>
         <div class="flex flex-wrap gap-2">
           <button class="btn min-h-11" type="button" :disabled="Boolean(busyFile) || !report.rowCount" data-report-excel @click="download('EXCEL')"><span v-if="busyFile === 'EXCEL'" class="loading loading-spinner loading-sm"></span>ดาวน์โหลด Excel</button>
           <button class="btn min-h-11" type="button" :disabled="Boolean(busyFile) || !report.rowCount" data-report-pdf @click="download('PDF')"><span v-if="busyFile === 'PDF'" class="loading loading-spinner loading-sm"></span>ดาวน์โหลด PDF</button>
@@ -76,6 +77,10 @@ onMounted(load)
       </div>
       <div v-if="report.truncated" class="alert alert-warning mb-3" role="alert">ข้อมูลมีมากเกินกว่าที่รายงานอ่านได้ในครั้งเดียว ตัวเลขอาจไม่ครบ</div>
       <div v-if="!report.rowCount" class="alert alert-info">ไม่มีข้อมูลตรงกับที่เลือก</div>
+      <template v-else-if="kind === 'EXPIRY'">
+        <ExpiryTable :rows="shown" :title="report.title" />
+        <PaginationControl class="mt-4" :page="page" :page-size="pageSize" :total-items="report.rows.length" label="แบ่งหน้ารายงาน" @update:page="page = $event" @update:page-size="pageSize = $event" />
+      </template>
       <template v-else>
         <div class="p6-table-wrap" tabindex="0" role="region" :aria-label="report.title">
           <table class="p6-table">

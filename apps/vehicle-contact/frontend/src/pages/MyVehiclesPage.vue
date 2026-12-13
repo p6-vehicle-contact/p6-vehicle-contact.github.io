@@ -9,7 +9,9 @@ import PageTemplateComponent from '../components/page/PageTemplateComponent.vue'
 import { formatBangkokDateTime } from '../domain/time/bangkok-date-time.js'
 import { useMyVehicles } from '../features/vehicle-changes/useMyVehicles.js'
 import MyVehicleActions from '../features/vehicle-changes/components/MyVehicleActions.vue'
-import { RETIRE_REASON_LABELS, STICKER_REASON_LABELS } from '../domain/vehicles/owner-actions.js'
+import OwnerStickerRenew from '../features/vehicle-changes/components/OwnerStickerRenew.vue'
+import StickerExpiryNotice from '../components/vehicles/StickerExpiryNotice.vue'
+import { RENEW_REASON, RETIRE_REASON_LABELS, STICKER_REASON_TEXT } from '../domain/vehicles/owner-actions.js'
 import { useSessionStore } from '../stores/session.js'
 import { provinceLabel } from '../domain/reference/provinces.js'
 import { formatThaiPhone, toE164 } from '../domain/reference/vehicle-presentation.js'
@@ -45,14 +47,15 @@ function shortId(value) {
 }
 
 function requestSummary(item) {
-  return item.requestType === 'STICKER' ? `ขอสติกเกอร์ใหม่: ${STICKER_REASON_LABELS[item.stickerReason] || '-'}` : deltaSummary(item.proposedDelta)
+  if (item.stickerReason === RENEW_REASON) return 'ขอต่ออายุสติกเกอร์'
+  return item.requestType === 'STICKER' ? `ขอสติกเกอร์ใหม่: ${STICKER_REASON_TEXT[item.stickerReason] || '-'}` : deltaSummary(item.proposedDelta)
 }
 
 async function actionDone(done) {
   if (done.kind === 'RETIRE') {
     retired.value = { plate: done.plate, reason: RETIRE_REASON_LABELS[done.reason] || done.reason }
     work.clearSelection()
-  } else stickerSent.value = { requestId: done.requestId, revoked: done.revoked }
+  } else stickerSent.value = { requestId: done.requestId, revoked: done.revoked, renew: done.reason === RENEW_REASON }
   await work.load()
 }
 
@@ -122,6 +125,10 @@ async function confirmSubmit() {
               <button class="btn btn-ghost btn-sm" type="button" @click="work.clearSelection">ปิด</button>
             </div>
 
+            <StickerExpiryNotice class="mt-4" :expiry="work.selectedVehicle.value?.stickerExpiry">
+              <OwnerStickerRenew v-if="work.selectedVehicle.value?.stickerExpiry?.renewable" :key="work.selectedVehicle.value.vehicleId" :vehicle="work.selectedVehicle.value" :permissions="permissions" :changes="work.selectedChanges.value" @done="actionDone" />
+            </StickerExpiryNotice>
+
             <div v-if="work.lastSubmitted.value" class="alert alert-success mt-4" role="status"><span>ส่งคำขอแล้ว รอผู้ตรวจสอบอนุมัติ</span></div>
 
             <fieldset class="fieldset mt-5 rounded-box border border-base-300 p-4">
@@ -138,7 +145,8 @@ async function confirmSubmit() {
               <p v-if="!work.canSubmit.value" class="mt-2 text-sm text-base-content/80">เซสชันนี้ไม่มีสิทธิ์ส่งคำขอเปลี่ยนแปลง</p>
             </fieldset>
 
-            <div v-if="stickerSent" class="alert alert-success mt-4" role="status" data-owner-action-result="STICKER"><span>ส่งคำขอสติกเกอร์ใหม่แล้ว รอหน่วยตรวจสอบ แล้วไปรับสติกเกอร์ที่หน่วย<template v-if="stickerSent.revoked"> · สติกเกอร์ใบเดิมใช้ไม่ได้แล้ว</template></span></div>
+            <div v-if="stickerSent && !stickerSent.renew" class="alert alert-success mt-4" role="status" data-owner-action-result="STICKER"><span>ส่งคำขอสติกเกอร์ใหม่แล้ว รอหน่วยตรวจสอบ แล้วไปรับสติกเกอร์ที่หน่วย<template v-if="stickerSent.revoked"> · สติกเกอร์ใบเดิมใช้ไม่ได้แล้ว</template></span></div>
+            <div v-if="stickerSent?.renew" class="alert alert-success mt-4" role="status" data-owner-action-result="RENEW"><span>ส่งคำขอต่ออายุสติกเกอร์แล้ว เมื่อหน่วยอนุมัติ วันหมดอายุจะเลื่อนออกไป ใช้สติกเกอร์ใบเดิมได้เลย</span></div>
             <MyVehicleActions :vehicle="work.selectedVehicle.value" :permissions="permissions" :changes="work.selectedChanges.value" @done="actionDone" />
 
             <div class="mt-5">

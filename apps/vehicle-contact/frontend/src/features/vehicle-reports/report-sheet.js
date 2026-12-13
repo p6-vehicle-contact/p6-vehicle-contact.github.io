@@ -10,7 +10,16 @@ export const carText = (v) => [v.brand, v.model, v.color].filter(Boolean).join('
 const ROOM_HEAD = ['อาคาร', 'ห้อง', 'รถในห้อง (คัน)', 'เกินโควตา', 'เหตุผลที่เกิน', 'ทะเบียน', 'ยี่ห้อ', 'รุ่น', 'สี', 'ผู้ที่ให้ติดต่อ', 'เบอร์โทร', 'หน่วยงาน']
 const PERSON_HEAD = ['ผู้ที่ให้ติดต่อ', 'เบอร์โทร', 'รถของคนนี้ (คัน)', 'หลายชื่อ', 'ทะเบียน', 'ยี่ห้อ', 'รุ่น', 'สี', 'ชื่อในรถคันนี้', 'หน่วยงาน']
 
+const EXPIRY_HEAD = ['ใช้ได้ถึง', 'หมดอายุแล้ว', 'ทะเบียน', 'ยี่ห้อ', 'รุ่น', 'สี', 'ผู้ที่ให้ติดต่อ', 'เบอร์โทร', 'หน่วยงาน', 'อาคาร', 'ห้อง']
+
+function expirySheet(report, issuedAt) {
+  const lines = report.rows.map((r) => { const v = r.vehicles[0]; return [r.validUntil, r.expired ? 'ใช่' : '', plateText(v), v.brand, v.model, v.color, r.name, phoneText(r.phone), r.organization, r.buildingCode || '', r.room || ''] })
+  return { name: 'สติกเกอร์ใกล้หมดอายุ', rows: [[report.title], [`เลขที่รายงาน ${report.reportId} · ออกเมื่อ ${issuedAt} · ${report.rowCount} คัน`], EXPIRY_HEAD, ...lines],
+    boldRows: [0, 2], widths: [14, 12, 18, 14, 14, 10, 24, 14, 24, 10, 10] }
+}
+
 export function reportSheet(report, issuedAt) {
+  if (report.kind === 'EXPIRY') return expirySheet(report, issuedAt)
   const room = report.kind === 'ROOM'
   const lines = report.rows.flatMap((r) => r.vehicles.map((v) => (room
     ? [r.building, r.room, r.count, r.over ? 'เกิน' : '', r.reason || '', plateText(v), v.brand, v.model, v.color, v.contactName, phoneText(v.phone), v.organization]

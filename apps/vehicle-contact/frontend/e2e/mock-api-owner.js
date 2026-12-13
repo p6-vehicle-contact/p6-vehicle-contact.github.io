@@ -1,7 +1,7 @@
 // VC-ADR-092 PR 5a: the owner's own operations like the core — vehicles.listMine (ACTIVE only), changes.listMine / submit,
 // vehicles.retire, stickers.request (one pending sticker request per vehicle; LOST / STOLEN revoked at once). Synthetic data.
 const RETIRE = ['SOLD', 'NOT_USED', 'STOLEN', 'MOVED', 'OTHER']
-const STICKER = ['LOST', 'DAMAGED', 'STOLEN', 'OTHER']
+const STICKER = ['LOST', 'DAMAGED', 'STOLEN', 'OTHER', 'RENEW']
 const noteBad = (reason, note) => (note !== undefined && (typeof note !== 'string' || note.length > 200 || /^[=+@]/.test(note.trim()))) || (reason === 'OTHER' && !String(note || '').trim())
 
 // VC-ADR-092 PR 5c: owners.activate takes the receipt P6-7K3Q-AP or the last code issued (one use); the phone 0812345678

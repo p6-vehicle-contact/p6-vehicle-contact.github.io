@@ -60,6 +60,8 @@ function mapSettings(value) {
     captcha: toCaptcha(value[CAPTCHA_KEY]),
     // VC-ADR-095: buildings + N per room (backend >= 0.9.141; null before that → the card is hidden)
     residence: toResidence(value[RESIDENCE_KEY]),
+    // owner 2026-12-13: sticker expiry in days (null on an older backend → the card is hidden)
+    stickerExpiry: Number.isSafeInteger(value.sticker_expiry?.days) ? Object.freeze({ days: value.sticker_expiry.days, since: String(value.sticker_expiry.since || '') }) : null,
   })
 }
 
@@ -139,6 +141,10 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     async updateResidence({ value, signal }) {
       const residence = { enabled: value.enabled === true, perRoom: value.perRoom, buildings: value.buildings.map(({ code, label, active }) => ({ code, label: label.trim(), active: active !== false })) }
       const response = await callOperation('system.config.update', { values: { [RESIDENCE_KEY]: residence } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updateStickerExpiry({ value, signal }) {
+      const response = await callOperation('system.config.update', { values: { sticker_expiry: { days: value.days } } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {

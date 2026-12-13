@@ -19,6 +19,7 @@ import LifecycleLimitsSettings from '../features/settings/components/LifecycleLi
 import ApplicantWatchSettings from '../features/settings/components/ApplicantWatchSettings.vue'
 import CaptchaSettings from '../features/settings/components/CaptchaSettings.vue'
 import ResidenceSettings from '../features/settings/components/ResidenceSettings.vue'
+import StickerExpirySettings from '../features/settings/components/StickerExpirySettings.vue'
 import StickerPrintSettings from '../features/settings/components/StickerPrintSettings.vue'
 import PublicRegistrationSettings from '../features/settings/components/PublicRegistrationSettings.vue'
 import MaintenanceSettings from '../features/settings/components/MaintenanceSettings.vue'
@@ -91,6 +92,8 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.watchPhase.value" :failure-code="systemSettings.watchFailure.value?.code || ''" @save="systemSettings.saveApplicantWatch" />
       <ResidenceSettings v-if="systemSettings.settings.value?.residence" class="mt-6" :value="systemSettings.settings.value.residence"
         :can-manage="systemSettings.canManage.value" :phase="systemSettings.residencePhase.value" :failure-code="systemSettings.residenceFailure.value?.code || ''" @save="systemSettings.saveResidence" />
+      <StickerExpirySettings v-if="systemSettings.settings.value?.stickerExpiry" class="mt-6" :value="systemSettings.settings.value.stickerExpiry"
+        :can-manage="systemSettings.canManage.value" :phase="systemSettings.expiryPhase.value" :failure-code="systemSettings.expiryFailure.value?.code || ''" @save="systemSettings.saveStickerExpiry" />
       <MaintenanceSettings v-if="isSystemAdmin" class="mt-6" />
       </div>
       <div v-show="tab === 'media'" id="settings-panel-media" role="tabpanel" aria-labelledby="settings-tab-media">

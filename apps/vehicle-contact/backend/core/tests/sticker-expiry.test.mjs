@@ -75,3 +75,14 @@ test('SX-04 the approver renews at the desk; staff and the owner may not; a new 
   assertOk(assert, await h.as('reg', 'qr.replace', {vehicleId: v.vehicleId, reason: 'DAMAGED'}), 'replace');
   assert.equal(active(h, v.vehicleId).valid_until, addDays(active(h, v.vehicleId).valid_from, 100));
 });
+
+test('SX-05 the report lists expired and soon-ending stickers, soonest first, with the phone; PDF too', async () => {
+  const h = createAcceptanceHarness();
+  await set(h, 365);
+  const a = await ownedVehicle(h), b = await ownedVehicle(h), far = await ownedVehicle(h);
+  move(h, a.vehicleId, '2000-02-01'); move(h, b.vehicleId, '2000-01-01');
+  const d = assertOk(assert, await h.as('reg', 'vehicles.report', {kind: 'EXPIRY', format: 'VIEW'}), 'view');
+  assert.deepEqual(d.rows.map(r => r.vehicles[0].vehicleId), [b.vehicleId, a.vehicleId]);
+  assert.ok(d.rows[0].expired && d.rows[0].phone && !d.rows.some(r => r.vehicles[0].vehicleId === far.vehicleId));
+  assert.match(assertOk(assert, await h.as('reg', 'vehicles.report', {kind: 'EXPIRY', format: 'PDF'}), 'pdf').fileName, /^VRE-/);
+});
