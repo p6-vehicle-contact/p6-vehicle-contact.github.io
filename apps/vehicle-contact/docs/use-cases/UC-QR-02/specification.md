@@ -31,6 +31,8 @@ Two active QR conflict, issue with existing token, inactive vehicle, unauthorize
 ## 7. Development notes / explicit gaps
 Revoking the old QR and inserting the new one are ONE Firestore commit (all or nothing); the new ACTIVE QR puts the vehicle back to NOT_PRINTED.
 
+- `qr.renew`: (owner 2026-12-13): the approver extends the end date of the same sticker; no reprint, no new photo. BUILT, not yet live.
+
 ## 8. Approval conditions
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
@@ -77,4 +79,8 @@ sequenceDiagram
   QR->>DB: PRINTED + QR_PRINTED audit each, in one batch
   Core-->>FE: marked, skipped
   Note over QR,DB: Any new ACTIVE QR puts the vehicle back to NOT_PRINTED (store rule on every write path)
+  Admin->>FE: Renew a sticker at the desk (owner 2026-12-13)
+  FE->>Core: qr.renew(vehicleId)
+  QR->>DB: Same ACTIVE QR, later valid_until + audit
+  Core-->>FE: validUntil, or STICKER_NOT_DUE / STICKER_NO_EXPIRY
 ```

@@ -35,3 +35,7 @@ sequenceDiagram
   QR->>DB: PRINTED + QR_PRINTED audit each, in one batch
   Core-->>FE: marked, skipped
   Note over QR,DB: Any new ACTIVE QR puts the vehicle back to NOT_PRINTED (store rule on every write path)
+  Admin->>FE: Renew a sticker at the desk (owner 2026-12-13)
+  FE->>Core: qr.renew(vehicleId)
+  QR->>DB: Same ACTIVE QR, later valid_until + audit
+  Core-->>FE: validUntil, or STICKER_NOT_DUE / STICKER_NO_EXPIRY

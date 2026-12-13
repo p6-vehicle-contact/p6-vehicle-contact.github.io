@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 91,
-    "sessionProtectedOperations": 81,
+    "operations": 93,
+    "sessionProtectedOperations": 83,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -22,7 +22,7 @@
     "testsPassed": "live suite 112/112 through p6vc-core + DATA_PROOF (Firestore read-back); live UI journey 11/11 + 58 page views",
     "operationCoverage": "64/72 proven live (2026-11-29); the 8 lifecycle operations of VC-ADR-068 B3 are tested offline (LC-01..11), live proof pending",
     "verifiedOn": "2026-11-29 (full test PASS 12/12)",
-    "scope": "DEV synthetic data; not business UAT, destructive retention execution, real OIDC provider, physical QR, PDPA/security or production release approval"
+    "scope": "DEV synthetic data; not business UAT, destructive retention execution, real OIDC provider, physical QR, PDPA/security or production release approval qr.renew, vehicles.report (2026-12-13): built and tested offline; not yet run live."
   },
   "cases": [
     {
@@ -533,7 +533,8 @@
         "vehicles.history",
         "contacts.read",
         "photos.list",
-        "vehicles.photo"
+        "vehicles.photo",
+        "vehicles.report"
       ],
       "tests": [
         "ACTOR-03",
@@ -560,7 +561,8 @@
         "LK-06",
         "LK-07",
         "LK-08",
-        "IX-04"
+        "IX-04",
+        "VR-01"
       ],
       "pre": "Valid server session; permissions vehicle.lookup, vehicle.contact.read, vehicle.photos.read and optionally vehicle.history.read; admin registry requires vehicle.list; vehicle ACTIVE.",
       "success": "Search normalized Thai plate+province across organizations; show permitted contact and 5 photo references with lookup audit. C6 vehicles.list returns a paginated ACTIVE-only minimal non-PII registry DTO from one bounded vc_vehicles snapshot; FE registry/search/detail are wired. VC-ADR-036 S2 (Vehicle 360): vehicles.detail adds, by permission on the server, owner/creator/updater names, registration origin (campaign, reviewer), change requests and retention status for vehicle.list holders, and the newest 50 access-log rows for audit.read holders (SYSTEM_ADMIN); STAFF receives none of these.",
@@ -584,13 +586,15 @@
         "backend/core/src/use-cases/vehicle-search.mjs",
         "backend/core/src/use-cases/plate-parts.mjs",
         "backend/core/src/lib/domain/policies/PlateQuery.js",
-        "backend/core/src/lib/domain/policies/VehicleSearchPolicy.js"
+        "backend/core/src/lib/domain/policies/VehicleSearchPolicy.js",
+        "backend/core/src/use-cases/vehicle-report.mjs"
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
         "backend/gas/tests/vehicle-view-labels-history.test.mjs",
         "backend/core/tests/vehicle-search.test.mjs",
-        "backend/gas/tests/index-coverage.test.mjs"
+        "backend/gas/tests/index-coverage.test.mjs",
+        "backend/core/tests/vehicle-report.test.mjs"
       ],
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)"
     },
@@ -706,7 +710,8 @@
         "qr.replace",
         "qr.history",
         "qr.export",
-        "qr.markPrinted"
+        "qr.markPrinted",
+        "qr.renew"
       ],
       "tests": [
         "ACTOR-04",
@@ -715,7 +720,8 @@
         "ACTOR-S3-QR",
         "ACTOR-S5-QR-EXPORT",
         "PRINT-01",
-        "PRINT-02"
+        "PRINT-02",
+        "SX-04"
       ],
       "pre": "Authenticated actor with qr.manage; vehicle ACTIVE and at most one ACTIVE QR.",
       "success": "Issue opaque token only if none active; rotate revokes old then creates new digest; revoke fails closed for older QR, audit mutations. VC-ADR-036 S3: every issue/replace/revoke requires a reason (OTHER needs a note), records who/why (revoked_by, revoke_reason, replaces_qr_id), and qr.history returns the full per-vehicle history without tokens. S5 (VC-ADR-032 B): the code is stored at issue; qr.export returns the ACTIVE code of up to 100 selected vehicles for display and printing, audited per vehicle (QR_EXPORTED); QRs issued before 0.9.30 are REISSUE_NEEDED. VC-ADR-042: after printing the admin confirms and qr.markPrinted sets the vehicles with an ACTIVE QR to PRINTED (audited QR_PRINTED); a new QR (approval, issue, replace) puts the vehicle back to NOT_PRINTED; vehicles.list filters by organization, person type, print state and plate for the print page.",
@@ -735,7 +741,8 @@
       ],
       "testSources": [
         "backend/gas/tests/actor-usecase-acceptance.test.mjs",
-        "backend/gas/tests/print-filters.test.mjs"
+        "backend/gas/tests/print-filters.test.mjs",
+        "backend/core/tests/sticker-expiry.test.mjs"
       ],
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)"
     },

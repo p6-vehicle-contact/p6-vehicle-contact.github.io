@@ -37,6 +37,8 @@ Unknown/inactive vehicle, missing permission, revoked session or ambiguous activ
 ## 7. Development notes / explicit gaps
 Approved business baseline permits immediate contact/5-photo visibility to authorized staff, no reason prompt. Images may be link-accessible outside the app because of the shared parent folder risk. Live API verification does not constitute browser/business UAT or Drive privacy acceptance.
 
+- `vehicles.report`: (owner 2026-12-13): approvers and system admins read active vehicles by room, by person or by sticker expiry, on screen, as Excel or as PDF. BUILT, not yet live.
+
 ## 8. Approval conditions
 Traceability check PASS; frontend API adapter request/response and errors match backend v1; auth/default-deny and negative tests demonstrated; staging execution evidence linked to SHA; remaining discrepancies dispositioned by ADR.
 
@@ -91,4 +93,9 @@ sequenceDiagram
     Core-->>FE: null (the miss is logged too) / FORBIDDEN
     FE-->>Staff: Manual fallback
   end
+  Staff->>FE: Open the vehicle report (owner 2026-12-13)
+  FE->>Core: vehicles.report(kind, format, filters)
+  Core->>Core: Session check, require vehicle.report
+  Core->>DB: Active vehicles and contacts, one audit row
+  Core-->>FE: Rows by room / by person / sticker expiry, or a PDF
 ```
