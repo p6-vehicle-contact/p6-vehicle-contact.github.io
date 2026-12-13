@@ -74,3 +74,12 @@ describe('RD3-08 the 16px class follows every change of page or account, not onl
     expect(root.classList.on).toBe(false)
   })
 })
+
+describe('RD3-09 the public request form says how many cars a room may register (owner 2026-12-13)', () => {
+  it('shows the rule only, on the public form only', () => {
+    const fields = read('src/features/registrations/components/ResidenceFields.vue')
+    expect(fields).toContain('ห้องหนึ่งลงได้ {{ quota }} คัน หากเกิน เจ้าหน้าที่จะพิจารณาเป็นกรณี')
+    expect(fields).toContain('v-if="quota > 0"')
+    expect(read('src/pages/RegistrationIntakePage.vue')).toContain(':quota="isPublic ? residenceSetting.perRoom : 0"')
+  })
+})
