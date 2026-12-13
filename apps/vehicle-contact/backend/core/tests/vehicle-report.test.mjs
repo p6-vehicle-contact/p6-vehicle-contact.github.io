@@ -35,6 +35,7 @@ test('VR-02 by person: one row per primary phone, two names flagged, no phone = 
   const d = assertOk(assert, await h.as('sys', 'vehicles.report', {kind: 'PERSON', format: 'VIEW'}), 'people');
   assert.deepEqual(d.rows[0].vehicles.map(v => v.plate), ['กข1', 'กข2']);
   assert.equal(d.rows[0].manyNames, true);
+  assert.match(d.rows[0].phone, /^0[\d-]+$/, 'the phone as people read it');
   assert.equal(d.rows.length, 4);
   assert.equal(d.vehicleCount, 5);
   assert.equal(assertOk(assert, await h.as('sys', 'vehicles.report', {kind: 'PERSON', format: 'VIEW', minCount: 2}), 'two or more').rows.length, 1);

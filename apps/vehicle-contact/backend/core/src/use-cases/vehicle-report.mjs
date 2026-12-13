@@ -7,6 +7,7 @@
 import {readResidence, residenceRead} from '../lib/domain/policies/ResidencePolicy.js';
 import {MAX_LIMIT} from '../lib/infrastructure/persistence/firestore/FirestoreRules.js';
 import {recordReport, reportIdOf} from './report-reading.mjs';
+import {phoneText} from '../lib/domain/policies/PhonePolicy.js';
 import {PROVINCE_LIST} from './vehicle-search.mjs';
 
 export const REPORT_KINDS = Object.freeze(['ROOM', 'PERSON']);
@@ -91,7 +92,7 @@ export async function vehiclesReport(p, actor, {store, id, now, reports}) {
     const c = primary.get(text(v.vehicle_id)) || {};
     return {vehicleId: text(v.vehicle_id), plate: text(v.plate_normalized), province: text(v.province_code), provinceName: PROVINCES.get(text(v.province_code)) || text(v.province_code), brand: text(v.make), model: text(v.model),
       color: colors.get(text(v.color)) || text(v.color), organizationId: text(v.organization_id), organization: orgs.get(text(v.organization_id)) || '',
-      buildingCode: text(v.building_code), room: text(v.room), contactName: text(c.display_name), phone: text(c.phone_e164)};
+      buildingCode: text(v.building_code), room: text(v.room), contactName: text(c.display_name), phone: phoneText(c.phone_e164) || text(c.phone_e164)};
   });
   if (f.organizationId) vehicles = vehicles.filter(v => v.organizationId === f.organizationId);
   vehicles.sort((a, b) => byThai(a.plate, b.plate) || byThai(a.province, b.province));
