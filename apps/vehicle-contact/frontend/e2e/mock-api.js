@@ -19,6 +19,7 @@ import { APPLICANT_WATCH_DEFAULTS, parseApplicantWatch } from '../../backend/cor
 import { parseCaptcha } from '../../backend/core/src/lib/domain/policies/CaptchaPolicy.js'
 import { createMaintenance, maintenanceBlocks, maintenanceHandlers } from './mock-api-maintenance.js'
 import { residenceMock } from './mock-api-residence.js'
+import { reportHandlers } from './mock-api-reports.js'
 export const PUBLIC_CAMPAIGN = 'c'.repeat(64) // VC-ADR-071: the campaign of the public-path E2E
 
 const CODE = (n) => n.toString(16).padStart(2, '0').repeat(32)
@@ -126,6 +127,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
     ...owned.handlers,
     ...reviewing.handlers,
     'auth.login': (p) => (p.username && p.password ? { sessionToken: 'e'.repeat(64), expiresAt: at(480), mustChangePassword: false } : { error: 'INVALID_CREDENTIALS' }),
+    ...reportHandlers(at),
     'auth.session': () => ({ userId: 'u-admin', displayName: 'ผู้ดูแลระบบทดสอบ', organizationId: '', roles, permissions, expiresAt: at(480), mustChangePassword: false }),
     'auth.logout': () => ({ loggedOut: true }),
     'users.list': (p) => {

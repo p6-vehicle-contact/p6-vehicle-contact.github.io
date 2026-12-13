@@ -4,6 +4,8 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { accountSecurityRepositoryKey } from './application/auth/account-security-port.js'
 import { auditRepositoryKey } from './application/audit/audit-port.js'
 import { userActivityRepositoryKey } from './application/audit/user-activity-port.js'
+import { vehicleReportRepositoryKey } from './application/vehicles/vehicle-report-port.js'
+import { createCoreVehicleReportRepository } from './infrastructure/vehicles/core-vehicle-report-repository.js'
 import { campaignAdministrationRepositoryKey } from './application/campaigns/campaign-administration-port.js'
 import { organizationAdministrationRepositoryKey } from './application/organizations/organization-administration-port.js'
 import { qrGovernanceRepositoryKey } from './application/qr/qr-governance-port.js'
@@ -122,5 +124,6 @@ provide(registrationIntakeRepositoryKey, createCoreRegistrationIntakeRepository(
 provide(publicRegistrationRepositoryKey, createCoreRegistrationIntakeRepository({ callPublicOperation: session.callPublic }))
 provide(auditRepositoryKey, createCoreAuditRepository({ callOperation: session.callProtected }))
 provide(userActivityRepositoryKey, createCoreUserActivityRepository({ callOperation: session.callProtected })) // UC-ADMIN-13
+provide(vehicleReportRepositoryKey, createCoreVehicleReportRepository({ callOperation: session.callProtected }))
 </script>
 <template><RouterView /></template>
