@@ -24,16 +24,22 @@ const TABS = [['ROOM', 'ตามห้องพัก'], ['PERSON', 'ตาม�
 const ask = (format) => ({ kind: kind.value, format, q: filters.q.trim(), organizationId: filters.organizationId,
   ...(kind.value === 'ROOM' ? { buildingCode: filters.buildingCode, overOnly: filters.overOnly } : {}), minCount: Number(filters.minCount) || 0 })
 
+let latest = 0 // only the newest question may answer: a slow earlier tab never lands under the next one
+let shownQuery = null // the files are built from the filters the screen shows, not from ones typed and not yet applied
 async function load() {
+  const turn = ++latest, query = ask('VIEW')
   phase.value = 'loading'; failure.value = ''; page.value = 1
-  try { report.value = await source.fetch(ask('VIEW')); phase.value = 'ready' }
-  catch (error) { failure.value = error?.code || 'UNEXPECTED_ERROR'; phase.value = 'error' }
+  try {
+    const data = await source.fetch(query)
+    if (turn !== latest) return
+    report.value = data; shownQuery = query; phase.value = 'ready'
+  } catch (error) { if (turn === latest) { failure.value = error?.code || 'UNEXPECTED_ERROR'; phase.value = 'error' } }
 }
 function show(next) { kind.value = next; report.value = null; filters.minCount = 0; load() }
 async function download(format) {
   busyFile.value = format; failure.value = ''
   try {
-    const data = await source.fetch(ask(format))
+    const data = await source.fetch({ ...shownQuery, format })
     if (format === 'PDF') source.savePdf(data.pdfBase64, data.fileName)
     else source.saveExcel(xlsx(reportSheet(data, formatBangkokDateTime(data.generatedAt, '-'))), `${data.reportId}.xlsx`)
   } catch (error) { failure.value = error?.code || 'UNEXPECTED_ERROR' }

@@ -21,7 +21,7 @@ const shown = ref(false)
 const confirming = ref(false)
 
 const labels = computed(() => (open.value === 'RETIRE' ? RETIRE_REASON_LABELS : STICKER_REASON_LABELS))
-const pendingSticker = computed(() => props.changes.some((c) => c.requestType === 'STICKER' && c.status === 'PENDING'))
+const pendingSticker = computed(() => props.changes.some((c) => c.requestType === 'STICKER' && c.status === 'PENDING' && c.stickerReason !== 'RENEW'))
 const problem = computed(() => (!reason.value ? 'เลือกเหตุผล' : noteProblem(reason.value, note.value)))
 const busy = computed(() => act.phase.value === 'submitting')
 const plate = computed(() => `${props.vehicle.plate}`)

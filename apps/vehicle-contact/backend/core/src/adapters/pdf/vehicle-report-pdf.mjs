@@ -34,6 +34,7 @@ export async function renderVehicleReport(m) {
     ['จำนวน', `${m.rowCount.toLocaleString('en-US')} ${UNIT[m.kind]} · รถ ${m.vehicleCount.toLocaleString('en-US')} คัน`],
     ...(m.kind === 'ROOM' ? [['โควตา', `ห้องละไม่เกิน ${m.perRoom} คัน`]] : [])]);
   paragraph(doc, NOTE[m.kind]);
+  if (m.truncated) paragraph(doc, 'คำเตือน: ข้อมูลมีมากเกินกว่าที่รายงานอ่านได้ในครั้งเดียว รายการและตัวเลขในรายงานนี้อาจไม่ครบ');
   await table(doc, COLS[m.kind], lines(m), line => line);
   const reasons = m.kind === 'ROOM' ? m.rows.filter(r => r.reason) : [];
   if (reasons.length) paragraph(doc, 'เหตุผลที่อนุมัติเกินจำนวน: ' + reasons.map(r => `${r.building} ห้อง ${r.room} — ${r.reason}`).join('; '));
