@@ -18,7 +18,8 @@ test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be
   await page.goto(LINK)
   await expect(page.locator('[data-campaign-ready]')).toContainText('ลงทะเบียนรถ สภ.เมือง')
   await expect(page.getByText('รหัสแคมเปญ')).toHaveCount(0) // a code that came from the link is not shown
-  await page.getByRole('button', { name: 'ถัดไป' }).click()
+  // the campaign step is passed by itself; the usual plate type is already chosen
+  await expect(page.locator('[data-intake-progress]')).toContainText('ขั้นที่ 1 จาก 4')
   // 2. vehicle
   await page.getByLabel('เลขทะเบียน').fill('ขข 5678')
   await page.getByLabel('จังหวัดของทะเบียน').selectOption({ label: 'นครราชสีมา' })
@@ -32,7 +33,7 @@ test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be
   await org.fill('สภ.เมือง'); await org.press('Enter')
   await page.getByRole('button', { name: 'ถัดไป' }).click()
   // 3. contact
-  await page.getByLabel('ชื่อผู้ประสานงาน').fill('สมชาย ใจดี')
+  await page.getByLabel('ชื่อคนที่ให้ติดต่อ').fill('สมชาย ใจดี')
   await page.getByLabel('เบอร์โทรศัพท์').fill('081-234-5678')
   await page.getByLabel('ความสัมพันธ์กับรถ').selectOption({ label: 'เจ้าของรถ' })
   await page.getByLabel('ประเภทผู้ใช้รถ').selectOption({ label: 'ส.ต.ต. – ด.ต.' })

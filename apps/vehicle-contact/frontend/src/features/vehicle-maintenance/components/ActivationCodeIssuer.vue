@@ -52,7 +52,7 @@ async function copy() { copied.value = await copySecret(issued.value.code) }
       <li>ออกรหัส แล้วให้รหัสกับเจ้าของรถโดยตรง (เขียนให้ หรืออ่านให้ฟัง)</li>
     </ol>
 
-    <div v-if="issued" class="alert alert-success mt-4 flex-col items-start" role="status" data-activation-code-shown>
+    <div v-if="issued" class="mt-4 flex flex-col items-start gap-2 rounded-box bg-success p-4 text-success-content" role="status" data-activation-code-shown>
       <p class="font-semibold">รหัสเปิดใช้ของรถ {{ plate }} (แสดงครั้งเดียว)</p>
       <p class="font-mono text-3xl tracking-widest" data-activation-code-value>{{ issued.code }}</p>
       <p class="text-sm">ใช้ได้ถึง {{ formatBangkokDateTime(issued.expiresAt, '-') }} · ระบบไม่เก็บรหัสนี้ ถ้าหายต้องออกใหม่</p>
