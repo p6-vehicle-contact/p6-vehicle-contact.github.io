@@ -47,6 +47,7 @@ async function check() {
           <p class="mt-2 text-sm">ยื่นเมื่อ {{ day(result.submittedAt) }}<template v-if="result.reviewedAt"> · ตรวจเมื่อ {{ day(result.reviewedAt) }}</template></p>
           <p v-if="result.reason" class="mt-1 text-sm">เหตุผล: {{ REASON_TEXT[result.reason] || result.reason }}</p>
           <p v-if="result.note" class="mt-1 whitespace-pre-line text-base" data-status-note>รายละเอียด: {{ result.note }}</p>
+          <p v-if="result.status === 'REJECTED'" class="alert alert-info mt-3 text-base" data-status-next>ยื่นใหม่ได้ โดยเปิดลิงก์ลงทะเบียนเดิมอีกครั้ง หรือติดต่อหน่วยที่ท่านสังกัด</p>
           <template v-if="result.status === 'APPROVED'"><p class="mt-2 text-sm text-base-content/80">เจ้าหน้าที่จะแจ้งการรับสติกเกอร์ QR</p>
             <RouterLink class="btn btn-primary btn-sm mt-3 min-h-11" :to="{ name: 'owner-activate', query: { r: result.receiptCode } }" data-status-activate>เปิดใช้บัญชีเจ้าของรถ</RouterLink></template>
         </div>

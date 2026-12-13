@@ -21,6 +21,7 @@ import { useSessionStore } from '../stores/session.js'
 import PublicReceiptCard from '../features/registrations/components/PublicReceiptCard.vue'
 import ResidenceFields from '../features/registrations/components/ResidenceFields.vue'
 import StaffReceiptCard from '../features/registrations/components/StaffReceiptCard.vue'
+import IntakeSendStatus from '../features/registrations/components/IntakeSendStatus.vue'
 import IntakeProgress from '../features/registrations/components/IntakeProgress.vue'
 import PhotoSlotCard from '../features/registrations/components/PhotoSlotCard.vue'
 import { residenceErrorText } from '../domain/settings/residence.js'
@@ -261,7 +262,7 @@ watch(referenceVersion, reconcileSelections)
       <fieldset v-show="step === 3" :ref="(el) => { stepPanels[3] = el }" class="fieldset rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" :disabled="editingLocked">
         <legend class="fieldset-legend text-lg font-semibold">{{ isPublic ? 'ถ่ายรูปรถ 5 รูป' : '4. ภาพหลักฐาน 5 ตำแหน่ง' }}</legend>
         <p v-if="isPublic" class="mb-2 text-lg font-semibold" role="status" data-photo-count>ถ่ายแล้ว {{ photoCount }} จาก 5 รูป</p>
-        <p class="mb-3 text-sm leading-6 text-base-content/80" data-photo-rules>{{ photoRuleText }} บนมือถือกดแล้วถ่ายจากกล้องได้ทันที</p>
+        <p class="mb-3 text-sm leading-6 text-base-content/80" data-photo-rules>{{ isPublic ? `กดปุ่มแล้วถ่ายรูปรถได้เลย ถ่าย${ORIENTATION_LABELS[work.photoPolicy.value.orientation]}` : `${photoRuleText} บนมือถือกดแล้วถ่ายจากกล้องได้ทันที` }}</p>
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <PhotoSlotCard v-for="slot in REGISTRATION_PHOTO_SLOTS" :key="slot.id" :slot-info="slot" :preview="previews[slot.id]" :problem="fileProblems[slot.id]" :uploaded="Boolean(work.uploaded.value[slot.id])" :simple="isPublic" @select="selectFile(slot.id, $event)" />
         </div>
@@ -276,7 +277,7 @@ watch(referenceVersion, reconcileSelections)
           <ul class="grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="ภาพที่จะส่ง">
             <li v-for="slot in REGISTRATION_PHOTO_SLOTS" :key="slot.id" class="text-center text-sm"><img v-if="previews[slot.id]" :src="previews[slot.id]" :alt="`ภาพ${slot.label}`" class="aspect-square w-full rounded-box object-cover" /><span>{{ slot.label }}</span></li>
           </ul>
-          <p class="text-sm text-base-content/80">เมื่อกดส่ง ระบบจะอัปโหลดภาพทั้ง 5 ภาพแล้วส่งคำขอเข้าคิวตรวจสอบ ใช้เวลาประมาณ 10–20 วินาที อย่าปิดหน้านี้</p>
+          <p class="text-sm text-base-content/80">{{ isPublic ? 'กดส่งแล้วรอประมาณ 20 วินาที อย่าปิดหน้านี้' : 'เมื่อกดส่ง ระบบจะอัปโหลดภาพทั้ง 5 ภาพแล้วส่งคำขอเข้าคิวตรวจสอบ ใช้เวลาประมาณ 10–20 วินาที อย่าปิดหน้านี้' }}</p>
           <div v-if="isPublic" class="rounded-box bg-base-200 p-4" data-public-notice>
             <p class="text-sm leading-6">{{ work.campaign.value?.noticeText }}</p>
             <label class="mt-3 flex min-h-14 cursor-pointer items-center gap-4 rounded-box border-2 border-primary bg-base-100 p-4 text-lg font-semibold"><input v-model="accepted" type="checkbox" class="checkbox checkbox-primary checkbox-lg" required data-accept-notice /><span>ข้าพเจ้ารับทราบและยืนยันว่าข้อมูลถูกต้อง</span></label>
@@ -284,9 +285,8 @@ watch(referenceVersion, reconcileSelections)
         </div>
       </section>
 
-      <div v-if="work.phase.value === 'uploading'" class="alert alert-info" role="status"><span class="loading loading-spinner loading-sm"></span><span>กำลังอัปโหลดภาพ {{ Object.keys(work.uploaded.value).length }} / 5</span><progress class="progress w-32" :value="Object.keys(work.uploaded.value).length" max="5"></progress></div>
-      <div v-else-if="work.phase.value === 'submitting'" class="alert alert-info" role="status"><span class="loading loading-spinner loading-sm"></span><span>อัปโหลดครบแล้ว กำลังส่งคำขอลงทะเบียน</span></div>
-      <div v-else-if="work.phase.value === 'uncertain'" class="alert alert-warning" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างส่ง)</p><p class="text-sm">ข้อมูลถูกล็อกไว้ กด “ส่งซ้ำด้วยข้อมูลเดิม” ได้อย่างปลอดภัย ถ้าคำขอแรกบันทึกแล้ว ระบบจะคืนรหัสคำขอเดิมและไม่สร้างซ้ำ</p><p v-if="work.failure.value?.requestId" class="font-mono text-sm">{{ work.failure.value.requestId }}</p></div><button class="btn btn-sm" type="button" @click="work.retrySame">ส่งซ้ำด้วยข้อมูลเดิม</button></div>
+      <IntakeSendStatus :phase="work.phase.value" :uploaded="Object.keys(work.uploaded.value).length" :simple="isPublic" />
+      <div v-if="work.phase.value === 'uncertain'" class="alert alert-warning" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างส่ง)</p><p class="text-sm">ข้อมูลถูกล็อกไว้ กด “ส่งซ้ำด้วยข้อมูลเดิม” ได้อย่างปลอดภัย ถ้าคำขอแรกบันทึกแล้ว ระบบจะคืนรหัสคำขอเดิมและไม่สร้างซ้ำ</p><p v-if="work.failure.value?.requestId" class="font-mono text-sm">{{ work.failure.value.requestId }}</p></div><button class="btn btn-sm" type="button" @click="work.retrySame">ส่งซ้ำด้วยข้อมูลเดิม</button></div>
       <div v-else-if="work.phase.value === 'error' && work.failure.value?.code === 'REFERENCE_VERSION_STALE'" class="alert alert-warning"><div><p class="font-semibold">รายการข้อมูลกลางมีการปรับปรุง</p><p class="text-sm">โหลดรายการใหม่ ตรวจสอบค่าที่เลือก แล้วกดส่งคำขออีกครั้ง ระบบจะไม่ส่งซ้ำอัตโนมัติ</p></div><button class="btn btn-sm" type="button" @click="reloadReferences">โหลดรายการใหม่</button></div>
       <div v-else-if="work.phase.value === 'error' && step > 0 && photoFailureText" class="alert alert-error" role="alert" data-photo-failure><span>{{ photoFailureText }}</span></div>
       <div v-else-if="work.phase.value === 'error' && step > 0" class="alert alert-error" role="alert"><span>{{ failureText(work.failure.value?.code) || `ส่งคำขอไม่สำเร็จ (${work.failure.value?.code}) แก้ไขข้อมูลแล้วส่งใหม่ได้` }}</span></div>

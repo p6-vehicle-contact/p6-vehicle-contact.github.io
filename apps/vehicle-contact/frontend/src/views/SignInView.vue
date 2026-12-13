@@ -48,6 +48,7 @@ onMounted(() => auth.loadSystemMode())
           <MaintenanceBanner place="signin" class="mb-5 rounded-box" />
           <SignInForm />
           <p class="mt-3 text-sm"><RouterLink class="link link-primary" :to="{ name: 'owner-activate' }" data-owner-activate-link>เจ้าของรถ: เปิดใช้บัญชี / ลืมรหัสผ่าน</RouterLink></p>
+          <p class="mt-2 text-sm"><RouterLink class="link link-primary" :to="{ name: 'registration-status' }" data-signin-status-link>ตรวจสถานะคำขอลงทะเบียน</RouterLink></p>
           <p class="mt-3 border-t border-base-300 pt-2 text-sm text-base-content/80">เพื่อความปลอดภัย การเข้าสู่ระบบแยกตามแท็บ เปิดแท็บใหม่ต้องเข้าสู่ระบบอีกครั้ง</p>
         </div>
       </section>
