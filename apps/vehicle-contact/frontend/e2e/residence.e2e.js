@@ -30,8 +30,7 @@ test('RQ-E2E-02 the request form asks building + room only while ON, and sends t
   api.data.home.setting = ON
   api.setPublic({ enabled: true })
   await page.goto('/#/register?c=' + PUBLIC_CAMPAIGN)
-  await expect(page.locator('[data-campaign-ready]')).toBeVisible()
-  await page.getByRole('button', { name: 'ถัดไป' }).click()
+  await expect(page.locator('[data-intake-progress]')).toContainText('ขั้นที่ 1 จาก 4') // the campaign step is passed by itself
   await page.getByLabel('เลขทะเบียน').fill('ขข 5678')
   await page.getByLabel('จังหวัดของทะเบียน').selectOption({ label: 'นครราชสีมา' })
   await page.getByLabel('ประเภทป้าย').selectOption({ label: 'รถส่วนบุคคล' })
@@ -43,7 +42,7 @@ test('RQ-E2E-02 the request form asks building + room only while ON, and sends t
   const org = page.getByRole('combobox', { name: 'หน่วยงาน' })
   await org.fill('สภ.เมือง'); await org.press('Enter')
   await page.getByRole('button', { name: 'ถัดไป' }).click()
-  await page.getByLabel('ชื่อผู้ประสานงาน').fill('สมชาย ใจดี')
+  await page.getByLabel('ชื่อคนที่ให้ติดต่อ').fill('สมชาย ใจดี')
   await page.getByLabel('เบอร์โทรศัพท์').fill('081-234-5678')
   await page.getByLabel('ความสัมพันธ์กับรถ').selectOption({ label: 'เจ้าของรถ' })
   await page.getByLabel('ประเภทผู้ใช้รถ').selectOption({ label: 'ส.ต.ต. – ด.ต.' })

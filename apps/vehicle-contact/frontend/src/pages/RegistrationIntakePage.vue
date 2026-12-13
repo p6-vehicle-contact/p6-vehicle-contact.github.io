@@ -18,11 +18,13 @@ import { toE164 } from '../domain/reference/vehicle-presentation.js'
 import { intakeReviewRows } from '../features/registrations/intake-review-rows.js'
 import { useRegistrationReferenceStore } from '../stores/registration-reference.js'
 import { useSessionStore } from '../stores/session.js'
-import { CAPTCHA_FAILED_TEXT } from '../domain/settings/captcha.js'
 import PublicReceiptCard from '../features/registrations/components/PublicReceiptCard.vue'
 import ResidenceFields from '../features/registrations/components/ResidenceFields.vue'
+import StaffReceiptCard from '../features/registrations/components/StaffReceiptCard.vue'
+import IntakeProgress from '../features/registrations/components/IntakeProgress.vue'
+import PhotoSlotCard from '../features/registrations/components/PhotoSlotCard.vue'
 import { residenceErrorText } from '../domain/settings/residence.js'
-import { campaignLinkErrors } from '../domain/registrations/campaign-link-errors.js'
+import { publicFormErrors as PUBLIC_ERRORS } from '../domain/registrations/campaign-link-errors.js'
 import { useIntakeResidence } from '../features/registrations/useIntakeResidence.js'
 
 // R4: one long form became a 5-step flow. The last step is the review, which replaces the
@@ -50,12 +52,6 @@ const organizations = computed(() => (isPublic ? publicRefs.value?.organizations
 const referenceMode = computed(() => (isPublic ? publicRefs.value?.mode || 'ADVISORY' : staffRefs.mode.value))
 const referenceVersion = computed(() => (isPublic ? publicRefs.value?.version || '' : staffRefs.version.value))
 const accepted = ref(false) // public: the submitter accepts the notice before sending
-const PUBLIC_ERRORS = Object.freeze({
-  ...campaignLinkErrors,
-  RATE_LIMITED: 'ส่งคำขอหรืออัปโหลดรูปถี่เกินไปจากเครือข่ายนี้ กรุณาลองใหม่ภายหลัง',
-  BOT_CHECK_FAILED: CAPTCHA_FAILED_TEXT,
-  CAMPAIGN_BUSY: 'ระบบกำลังรับคำขอจำนวนมาก กรุณากดส่งอีกครั้ง',
-})
 const failureText = (code) => (isPublic && PUBLIC_ERRORS[code]) || residenceErrorText(code)
 const home = useIntakeResidence(work.campaign) // VC-ADR-095
 const { value: residence, asked: residenceAsked, setting: residenceSetting } = home
@@ -100,7 +96,13 @@ function labelOf(listKey, code) {
   const source = listKey === 'organizations' ? organizations.value : lists.value[listKey]
   return source?.find((item) => item.code === code)?.label || code || '—'
 }
-const reviewRows = computed(() => [...intakeReviewRows(fields, labelOf, stickerChoices.value), ...home.reviewRows()])
+const contactWord = isPublic ? 'คนที่ให้ติดต่อ' : 'ผู้ประสานงาน' // owner 2026-12-13: everyday words for the public
+const reviewRows = computed(() => [...intakeReviewRows(fields, labelOf, stickerChoices.value), ...home.reviewRows()].map(([label, value]) => [label.replace('ผู้ประสานงาน', contactWord), value]))
+const photoCount = computed(() => REGISTRATION_PHOTO_SLOTS.filter((slot) => previews[slot.id]).length)
+// public: a checked link goes straight to the vehicle (nothing to do on the campaign step); the usual plate type is chosen already
+const firstStep = isPublic ? 1 : 0
+watch(campaignReady, (ready) => { if (isPublic && ready && step.value === 0) step.value = 1 })
+watch(() => [lists.value.plateTypes, fields.plateType], ([types]) => { if (isPublic && !fields.plateType && types?.some((item) => item.code === 'STANDARD')) fields.plateType = 'STANDARD' }, { immediate: true })
 
 async function selectFile(slot, event) {
   const file = event.target.files?.[0] || null
@@ -144,7 +146,7 @@ function next() {
   if (problem) { stepError.value = problem; return }
   step.value = Math.min(step.value + 1, STEPS.length - 1)
 }
-function back() { stepError.value = ''; step.value = Math.max(step.value - 1, 0) }
+function back() { stepError.value = ''; step.value = Math.max(step.value - 1, firstStep) }
 function goTo(index) { if (index < step.value && !editingLocked.value) { stepError.value = ''; step.value = index } }
 
 async function submitRequest() {
@@ -205,9 +207,11 @@ watch(referenceVersion, reconcileSelections)
     <div v-else-if="referencePhase === 'idle' || referencePhase === 'loading'" class="alert alert-info" role="status"><span class="loading loading-spinner loading-sm"></span><span>กำลังโหลดรายการสำหรับรับลงทะเบียน</span></div>
     <div v-else-if="referencePhase === 'error'" class="alert alert-error" role="alert"><div><p class="font-semibold">โหลดรายการสำหรับรับลงทะเบียนไม่สำเร็จ</p><p class="text-sm">รหัสข้อผิดพลาด {{ referenceFailure?.code || 'REFERENCE_DATA_UNAVAILABLE' }}</p></div><button class="btn btn-sm" type="button" @click="reloadReferences">ลองอีกครั้ง</button></div>
     <PublicReceiptCard v-else-if="work.phase.value === 'success' && isPublic" :receipt-code="work.result.value.receiptCode" @next="startNext" />
-    <div v-else-if="work.phase.value === 'success'" class="card card-border bg-base-100"><div class="card-body"><span class="badge badge-success">ส่งคำขอแล้ว</span><h2 class="card-title text-2xl">คำขอเข้าสู่คิวตรวจสอบ</h2><p>รหัสคำขอ <strong class="break-all">{{ work.result.value.requestId }}</strong></p><p class="text-sm text-base-content/80">รหัสยานพาหนะ {{ work.result.value.vehicleId }}</p><div class="card-actions mt-3"><button class="btn btn-primary" type="button" @click="startNext">รับคันถัดไป (แคมเปญเดิม)</button><RouterLink class="btn" :to="{ name: 'registration-review' }">เปิดคิวตรวจสอบ</RouterLink></div></div></div>
+    <StaffReceiptCard v-else-if="work.phase.value === 'success'" :result="work.result.value" @next="startNext" />
 
     <form v-else class="space-y-5" novalidate @submit.prevent="step === STEPS.length - 1 ? submitRequest() : next()">
+      <IntakeProgress v-if="isPublic && step > 0" :current="step" :total="STEPS.length - 1" :label="step === 2 ? contactWord : step === 3 ? 'ถ่ายรูปรถ' : STEPS[step]" />
+      <template v-else-if="!isPublic">
       <ol class="steps steps-horizontal w-full overflow-x-auto" aria-label="ขั้นตอนการรับลงทะเบียน">
         <li v-for="(label, index) in STEPS" :key="label" class="step" :class="{ 'step-primary': index <= step }" :aria-current="index === step ? 'step' : undefined">
           <button v-if="index < step" class="link text-sm max-sm:hidden" type="button" :disabled="editingLocked" @click="goTo(index)">{{ label }}</button>
@@ -215,6 +219,7 @@ watch(referenceVersion, reconcileSelections)
         </li>
       </ol>
       <p class="sr-only" aria-live="polite">ขั้นที่ {{ step + 1 }} จาก {{ STEPS.length }}: {{ STEPS[step] }}</p>
+      </template>
       <div v-if="referenceMode === 'LEGACY'" class="alert alert-warning" role="status"><div><p class="font-semibold">ยังไม่ได้เปิดใช้รายการข้อมูลกลาง</p><p class="text-sm">ระบบใช้ช่องกรอกแบบเดิมชั่วคราวและจะไม่ส่ง reference version จนกว่าข้อมูลกลางจะพร้อม</p></div></div>
 
       <fieldset v-show="step === 0" :ref="(el) => { stepPanels[0] = el }" class="fieldset rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" :disabled="editingLocked">
@@ -229,7 +234,7 @@ watch(referenceVersion, reconcileSelections)
       </fieldset>
 
       <fieldset v-show="step === 1" :ref="(el) => { stepPanels[1] = el }" class="fieldset rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" :disabled="editingLocked">
-        <legend class="fieldset-legend text-lg font-semibold">2. ข้อมูลยานพาหนะ</legend>
+        <legend class="fieldset-legend text-lg font-semibold">{{ isPublic ? 'ข้อมูลรถ' : '2. ข้อมูลยานพาหนะ' }}</legend>
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <label class="field-stack"><span class="label-text font-semibold">เลขทะเบียน</span><input v-model.trim="fields.plate" class="input input-bordered w-full" required maxlength="24" placeholder="เช่น กข 1234" /></label>
           <label class="field-stack"><span class="label-text font-semibold">จังหวัดของทะเบียน</span><select v-if="canonicalMode" v-model="fields.province" class="select select-bordered w-full" required><option disabled value="">เลือกจังหวัด</option><option v-for="item in lists.provinces" :key="item.code" :value="item.code">{{ item.label }}</option></select><input v-else v-model.trim="fields.province" class="input input-bordered w-full" required maxlength="32" /></label>
@@ -243,10 +248,10 @@ watch(referenceVersion, reconcileSelections)
       </fieldset>
 
       <fieldset v-show="step === 2" :ref="(el) => { stepPanels[2] = el }" class="fieldset rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" :disabled="editingLocked">
-        <legend class="fieldset-legend text-lg font-semibold">3. ผู้ประสานงาน</legend>
+        <legend class="fieldset-legend text-lg font-semibold">{{ isPublic ? contactWord : '3. ผู้ประสานงาน' }}</legend>
         <div class="grid gap-4 sm:grid-cols-3">
-          <label class="field-stack"><span class="label-text font-semibold">ชื่อผู้ประสานงาน</span><input v-model.trim="fields.contactName" class="input input-bordered w-full" required maxlength="200" placeholder="เช่น ร.ต.อ. สมชาย ใจดี" data-contact-name /></label>
-          <label class="field-stack"><span class="label-text font-semibold">เบอร์โทรศัพท์</span><input v-model="contactPhoneInput" class="input input-bordered w-full" type="tel" inputmode="tel" autocomplete="off" required placeholder="08-1234-5678" aria-describedby="contact-phone-help" /><span id="contact-phone-help" class="label-text-alt">{{ fields.contactPhone ? `จะบันทึกเป็น ${fields.contactPhone}` : 'กรอกเบอร์มือถือหรือเบอร์บ้าน 9–10 หลัก' }}</span></label>
+          <label class="field-stack"><span class="label-text font-semibold">ชื่อ{{ contactWord }}</span><input v-model.trim="fields.contactName" class="input input-bordered w-full" required maxlength="200" placeholder="เช่น ร.ต.อ. สมชาย ใจดี" data-contact-name /></label>
+          <label class="field-stack"><span class="label-text font-semibold">เบอร์โทรศัพท์</span><input v-model="contactPhoneInput" class="input input-bordered w-full" type="tel" inputmode="tel" autocomplete="off" required placeholder="08-1234-5678" aria-describedby="contact-phone-help" /><span id="contact-phone-help" class="label-text-alt">{{ fields.contactPhone && !isPublic ? `จะบันทึกเป็น ${fields.contactPhone}` : 'กรอกเบอร์มือถือหรือเบอร์บ้าน 9–10 หลัก' }}</span></label>
           <label class="field-stack"><span class="label-text font-semibold">ความสัมพันธ์กับรถ</span><select v-if="canonicalMode" v-model="fields.relationship" class="select select-bordered w-full" required><option disabled value="">เลือกความสัมพันธ์</option><option v-for="item in lists.relationships" :key="item.code" :value="item.code">{{ item.label }}</option></select><input v-else v-model.trim="fields.relationship" class="input input-bordered w-full" required maxlength="100" /></label>
           <label v-if="stickerChoices.length" class="field-stack"><span class="label-text font-semibold">ประเภทผู้ใช้รถ</span><select v-model="fields.stickerCategory" class="select select-bordered w-full" required aria-describedby="sticker-category-help"><option disabled value="">เลือกประเภทผู้ใช้รถ</option><option v-for="item in stickerChoices" :key="item.code" :value="item.code">{{ item.label }}</option></select><span id="sticker-category-help" class="text-sm text-base-content/70">ใช้กำหนดสีสติกเกอร์ ผู้อนุมัติจะตรวจสอบอีกครั้ง</span></label>
         </div>
@@ -254,26 +259,17 @@ watch(referenceVersion, reconcileSelections)
       </fieldset>
 
       <fieldset v-show="step === 3" :ref="(el) => { stepPanels[3] = el }" class="fieldset rounded-box border border-base-300 bg-base-100 p-5 sm:p-6" :disabled="editingLocked">
-        <legend class="fieldset-legend text-lg font-semibold">4. ภาพหลักฐาน 5 ตำแหน่ง</legend>
+        <legend class="fieldset-legend text-lg font-semibold">{{ isPublic ? 'ถ่ายรูปรถ 5 รูป' : '4. ภาพหลักฐาน 5 ตำแหน่ง' }}</legend>
+        <p v-if="isPublic" class="mb-2 text-lg font-semibold" role="status" data-photo-count>ถ่ายแล้ว {{ photoCount }} จาก 5 รูป</p>
         <p class="mb-3 text-sm leading-6 text-base-content/80" data-photo-rules>{{ photoRuleText }} บนมือถือกดแล้วถ่ายจากกล้องได้ทันที</p>
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <div v-for="slot in REGISTRATION_PHOTO_SLOTS" :key="slot.id" class="rounded-box border border-base-300 p-3">
-            <label class="field-stack">
-              <span class="label-text flex items-center justify-between font-semibold">{{ slot.label }}<span v-if="work.uploaded.value[slot.id]" class="badge badge-success badge-sm">อัปโหลดแล้ว</span><span v-else-if="previews[slot.id]" class="badge badge-ghost badge-sm">พร้อม</span></span>
-              <div class="grid aspect-video place-items-center overflow-hidden rounded-box bg-base-200">
-                <img v-if="previews[slot.id]" :src="previews[slot.id]" :alt="`ภาพ${slot.label}ที่เลือก`" class="h-full w-full object-cover" />
-                <span v-else class="text-sm text-base-content/80">ยังไม่มีภาพ</span>
-              </div>
-              <input class="file-input file-input-bordered w-full" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" :aria-label="`เลือกภาพ${slot.label}`" @change="selectFile(slot.id, $event)" />
-            </label>
-            <p v-if="fileProblems[slot.id]" class="mt-2 text-sm font-medium" role="alert">⚠ {{ fileProblems[slot.id] }}</p>
-          </div>
+          <PhotoSlotCard v-for="slot in REGISTRATION_PHOTO_SLOTS" :key="slot.id" :slot-info="slot" :preview="previews[slot.id]" :problem="fileProblems[slot.id]" :uploaded="Boolean(work.uploaded.value[slot.id])" :simple="isPublic" @select="selectFile(slot.id, $event)" />
         </div>
       </fieldset>
 
       <section v-show="step === 4" class="card card-border bg-base-100" aria-labelledby="review-title">
         <div class="card-body gap-4 p-5 sm:p-6">
-          <h2 id="review-title" class="card-title text-lg">5. ตรวจทานก่อนส่ง</h2>
+          <h2 id="review-title" class="card-title text-lg">{{ isPublic ? 'ตรวจทานก่อนส่ง' : '5. ตรวจทานก่อนส่ง' }}</h2>
           <dl class="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             <div v-for="[label, value] in reviewRows" :key="label" class="flex justify-between gap-3 border-b border-base-200 py-1"><dt class="text-base-content/80">{{ label }}</dt><dd class="text-right font-medium">{{ value || '—' }}</dd></div>
           </dl>
@@ -283,7 +279,7 @@ watch(referenceVersion, reconcileSelections)
           <p class="text-sm text-base-content/80">เมื่อกดส่ง ระบบจะอัปโหลดภาพทั้ง 5 ภาพแล้วส่งคำขอเข้าคิวตรวจสอบ ใช้เวลาประมาณ 10–20 วินาที อย่าปิดหน้านี้</p>
           <div v-if="isPublic" class="rounded-box bg-base-200 p-4" data-public-notice>
             <p class="text-sm leading-6">{{ work.campaign.value?.noticeText }}</p>
-            <label class="mt-3 flex min-h-11 cursor-pointer items-start gap-3"><input v-model="accepted" type="checkbox" class="checkbox mt-0.5" required data-accept-notice /><span>ข้าพเจ้ารับทราบและยืนยันว่าข้อมูลถูกต้อง</span></label>
+            <label class="mt-3 flex min-h-14 cursor-pointer items-center gap-4 rounded-box border-2 border-primary bg-base-100 p-4 text-lg font-semibold"><input v-model="accepted" type="checkbox" class="checkbox checkbox-primary checkbox-lg" required data-accept-notice /><span>ข้าพเจ้ารับทราบและยืนยันว่าข้อมูลถูกต้อง</span></label>
           </div>
         </div>
       </section>
@@ -298,7 +294,7 @@ watch(referenceVersion, reconcileSelections)
       <p v-if="step === STEPS.length - 1 && submitHint" class="text-base font-medium" role="status" data-submit-hint>{{ submitHint }}</p>
 
       <div class="flex flex-wrap justify-between gap-3">
-        <button v-if="step > 0" class="btn min-h-11" type="button" :disabled="editingLocked" @click="back">ย้อนกลับ</button><span v-else></span>
+        <button v-if="step > firstStep" class="btn min-h-11" type="button" :disabled="editingLocked" @click="back">ย้อนกลับ</button><span v-else></span>
         <button v-if="step < STEPS.length - 1" class="btn btn-primary min-h-11" type="submit" :disabled="busy">ถัดไป</button>
         <button v-else class="btn btn-primary min-h-11" type="submit" :disabled="editingLocked || !allPhotosReady || !campaignReady || (isPublic && !accepted)"><span v-if="busy" class="loading loading-spinner loading-sm"></span>ส่งคำขอลงทะเบียน</button>
       </div>

@@ -47,7 +47,7 @@ describe('RD3 readability round 3 (UAT B-30..B-35, owner 2026-12-12)', () => {
 describe('RD3-06 the campaign link says why it does not work (B-26 / B-33)', () => {
   it('each reason has its own Thai sentence, and the intake page uses them', () => {
     const page = read('src/pages/RegistrationIntakePage.vue')
-    expect(page).toContain('...campaignLinkErrors')
+    expect(page).toContain('publicFormErrors')
     const errors = read('src/domain/registrations/campaign-link-errors.js')
     for (const code of ['CAMPAIGN_REVOKED', 'CAMPAIGN_NOT_STARTED', 'CAMPAIGN_ENDED', 'CAMPAIGN_FULL', 'CAMPAIGN_INVALID']) expect(errors).toContain(code)
     expect(errors).toContain('ถูกยกเลิกแล้ว')
