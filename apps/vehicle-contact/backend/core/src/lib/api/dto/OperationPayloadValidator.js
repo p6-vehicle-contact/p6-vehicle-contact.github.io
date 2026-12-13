@@ -56,7 +56,7 @@ const SCHEMAS={
    photos:'a',idempotencyKey:'s'},{referenceVersion:'s',stickerCategory:'s',residenceBuilding:'s',residenceRoom:'s'}], // VC-ADR-095: building + room (optional)
  'registrations.listPending':[{}, {limit:'n',page:'n',pageSize:'n',receiptCode:'s',plate:'s'}], // MASTER_PLAN phase 1.2: search by receipt or plate
  'registrations.detail':[{requestId:'s'},{}],
- 'registrations.review':[{requestId:'s',decision:'s'},{platePhotoVerified:'b',stickerCategory:'s',reason:'s',residenceBuilding:'s',residenceRoom:'s',residenceNone:'b',quotaReason:'s'}],
+ 'registrations.review':[{requestId:'s',decision:'s'},{platePhotoVerified:'b',stickerCategory:'s',reason:'s',reasonDetail:'s',residenceBuilding:'s',residenceRoom:'s',residenceNone:'b',quotaReason:'s'}],
  'registrations.photo':[{requestId:'s',photoId:'s'},{}],
  'vehicles.photo':[{vehicleId:'s',photoId:'s'},{}],
  'vehicles.lookup':[{},{plate:'s',province:'s',query:'s'}], // partial search: BRIEF_SMART_VEHICLE_SEARCH_20261204

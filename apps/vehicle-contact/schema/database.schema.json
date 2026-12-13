@@ -1241,6 +1241,14 @@
           "notes": "UAT 2026-12-01 F4: a rejection reason CODE from RejectReasons.js (never free text); empty when approved or not given"
         },
         {
+          "name": "review_note",
+          "type": "string",
+          "required": false,
+          "key": null,
+          "classification": "restricted",
+          "notes": "Owner 2026-12-13: optional words of a rejection, shown to the applicant on the status page; deleted with the rejected request; never in the audit log"
+        },
+        {
           "name": "application_json",
           "type": "string",
           "required": false,
