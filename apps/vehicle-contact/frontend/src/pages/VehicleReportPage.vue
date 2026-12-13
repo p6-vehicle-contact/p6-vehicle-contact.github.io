@@ -81,6 +81,7 @@ onMounted(load)
           <button class="btn min-h-11" type="button" :disabled="Boolean(busyFile) || !report.rowCount" data-report-pdf @click="download('PDF')"><span v-if="busyFile === 'PDF'" class="loading loading-spinner loading-sm"></span>ดาวน์โหลด PDF</button>
         </div>
       </div>
+      <p v-if="report.dataAt" class="mb-3 text-sm text-base-content/80" data-report-data-at>ข้อมูล ณ {{ formatBangkokDateTime(report.dataAt, '-') }} (อาจช้ากว่าจริงไม่เกิน 2 นาที)</p>
       <div v-if="report.truncated" class="alert alert-warning mb-3" role="alert">ข้อมูลมีมากเกินกว่าที่รายงานอ่านได้ในครั้งเดียว ตัวเลขอาจไม่ครบ</div>
       <div v-if="!report.rowCount" class="alert alert-info">ไม่มีข้อมูลตรงกับที่เลือก</div>
       <template v-else-if="kind === 'EXPIRY'">

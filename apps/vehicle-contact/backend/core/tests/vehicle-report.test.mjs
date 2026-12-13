@@ -2,6 +2,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createAcceptanceHarness, assertOk, assertError} from './support/core-harness.mjs';
+import {vehiclesReport} from '../src/use-cases/vehicle-report.mjs';
 
 function seed(h) {
   const car = (id, plate, room, building = 'B1', status = 'ACTIVE') => h.store.insert('vc_vehicles', {vehicle_id: id, plate_normalized: plate, province_code: '65',
@@ -60,4 +61,19 @@ test('VR-04 the PDF is issued with its hash and recorded', async () => {
     assert.match(d.sha256, /^[0-9a-f]{64}$/);
     assert.deepEqual(d.rows, []);
   }
+});
+
+test('VR-05 the whole tables are read once for 2 minutes; every opening is still audited', async () => {
+  const rows = {vc_vehicles: [{vehicle_id: 'v1', plate_normalized: 'กข1', status: 'ACTIVE'}], vc_vehicle_contacts: [], vc_organizations: []};
+  let whole = 0, audits = 0, at = '2026-12-13T05:00:00.000Z';
+  const store = {readMany: async reqs => reqs.map(r => { if (r.kind === 'list' && rows[r.name]) { if (r.name === 'vc_vehicles') whole++; return rows[r.name]; } return r.kind === 'list' ? [] : null; }),
+    writeMany: async () => { audits++; }};
+  const ctx = {store, id: () => 'a'.repeat(64), now: () => at};
+  const open = (kind, format = 'VIEW') => vehiclesReport({kind, format}, {userId: 'u'}, ctx);
+  const first = await open('ROOM');
+  at = '2026-12-13T05:01:00.000Z';
+  const second = await open('PERSON', 'EXCEL');
+  assert.deepEqual([whole, audits, second.dataAt], [1, 2, first.dataAt]);
+  at = '2026-12-13T05:02:30.000Z';
+  assert.deepEqual([(await open('PERSON')).dataAt, whole], [at, 2]);
 });
