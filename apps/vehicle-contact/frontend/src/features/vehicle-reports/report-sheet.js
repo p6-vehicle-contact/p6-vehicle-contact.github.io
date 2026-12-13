@@ -18,7 +18,16 @@ function expirySheet(report, issuedAt) {
     boldRows: [0, 2], widths: [14, 12, 18, 14, 14, 10, 24, 14, 24, 10, 10] }
 }
 
+const CUT_OFF = 'คำเตือน: ข้อมูลมีมากเกินกว่าที่รายงานอ่านได้ในครั้งเดียว รายการและตัวเลขอาจไม่ครบ'
+
+// a file that was cut off says so in the file itself, not only on the screen
 export function reportSheet(report, issuedAt) {
+  const sheet = wholeSheet(report, issuedAt)
+  if (report.truncated) sheet.rows.push([CUT_OFF])
+  return sheet
+}
+
+function wholeSheet(report, issuedAt) {
   if (report.kind === 'EXPIRY') return expirySheet(report, issuedAt)
   const room = report.kind === 'ROOM'
   const lines = report.rows.flatMap((r) => r.vehicles.map((v) => (room

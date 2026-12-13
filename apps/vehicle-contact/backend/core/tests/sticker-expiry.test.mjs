@@ -86,3 +86,37 @@ test('SX-05 the report lists expired and soon-ending stickers, soonest first, wi
   assert.ok(d.rows[0].expired && d.rows[0].phone && !d.rows.some(r => r.vehicles[0].vehicleId === far.vehicleId));
   assert.match(assertOk(assert, await h.as('reg', 'vehicles.report', {kind: 'EXPIRY', format: 'PDF'}), 'pdf').fileName, /^VRE-/);
 });
+
+test('SX-06 a waiting renewal never stops a lost or stolen report: revoked at once, one request', async () => {
+  const h = createAcceptanceHarness();
+  await set(h, 365);
+  const v = await ownedVehicle(h);
+  move(h, v.vehicleId, '2000-01-01');
+  const renew = assertOk(assert, await h.as('owner', 'stickers.request', {vehicleId: v.vehicleId, reason: 'RENEW'}), 'renew');
+  const lost = assertOk(assert, await h.as('owner', 'stickers.request', {vehicleId: v.vehicleId, reason: 'STOLEN'}), 'stolen');
+  assert.deepEqual([lost.requestId, lost.revoked], [renew.requestId, true]);
+  assert.equal(h.read('vc_change_requests').filter(r => r.vehicle_id === v.vehicleId).length, 1);
+  assertError(assert, await h.as('owner', 'stickers.request', {vehicleId: v.vehicleId, reason: 'LOST'}), 'STICKER_REQUEST_PENDING', 'only one');
+  assertOk(assert, await h.as('reg', 'changes.review', {requestId: lost.requestId, decision: 'APPROVE'}), 'approve');
+  assert.ok(active(h, v.vehicleId));
+});
+
+test('SX-07 renewed at the desk while the request waits: approving still works and moves nothing', async () => {
+  const h = createAcceptanceHarness();
+  await set(h, 365);
+  const v = await ownedVehicle(h);
+  move(h, v.vehicleId, '2000-01-01');
+  const r = assertOk(assert, await h.as('owner', 'stickers.request', {vehicleId: v.vehicleId, reason: 'RENEW'}), 'ask');
+  assertOk(assert, await h.as('reg', 'qr.renew', {vehicleId: v.vehicleId}), 'desk');
+  const until = active(h, v.vehicleId).valid_until;
+  assertOk(assert, await h.as('reg', 'changes.review', {requestId: r.requestId, decision: 'APPROVE'}), 'approve');
+  assert.equal(active(h, v.vehicleId).valid_until, until);
+});
+
+test('SX-08 off hides every end date; a changed number of days does not move an old sticker', () => {
+  const now = '2026-12-13T03:00:00Z';
+  assert.equal(stickerState({valid_until: '2026-01-01'}, {days: 0, since: '', sinceDays: 0}, now).expired, false);
+  const first = parseStickerExpiry({days: 365}, {days: 0, since: ''}, now);
+  const changed = parseStickerExpiry({days: 30}, first, '2027-03-01T03:00:00Z');
+  assert.equal(stickerState({}, changed, '2027-03-01T03:00:00Z').validUntil, addDays('2026-12-13', 365));
+});
