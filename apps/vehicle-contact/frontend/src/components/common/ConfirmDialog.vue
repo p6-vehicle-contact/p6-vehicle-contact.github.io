@@ -6,6 +6,8 @@ const props = defineProps({
   open: { type: Boolean, default: false }, title: { type: String, required: true },
   message: { type: String, required: true }, confirmLabel: { type: String, default: 'ยืนยัน' },
   busy: { type: Boolean, default: false },
+  // 'btn-error' for what takes something away (the default); 'btn-primary' for a plain request such as a renewal
+  confirmClass: { type: String, default: 'btn-error' },
 })
 const emit = defineEmits(['confirm', 'cancel'])
 const dialog = ref(null)
@@ -42,7 +44,7 @@ function cancel(event) {
         <p class="mt-3 leading-7 text-base-content/70">{{ message }}</p>
         <div class="modal-action">
           <button ref="cancelButton" class="btn min-h-11" type="button" :disabled="busy" @click="cancel">{{ cancelLabel }}</button>
-          <button class="btn btn-error" type="button" :disabled="busy" @click="$emit('confirm')">
+          <button class="btn" :class="confirmClass" type="button" :disabled="busy" @click="$emit('confirm')">
             <span v-if="busy" class="loading loading-spinner loading-sm"></span>{{ confirmLabel }}
           </button>
         </div>

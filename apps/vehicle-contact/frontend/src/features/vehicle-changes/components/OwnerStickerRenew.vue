@@ -32,6 +32,6 @@ async function confirm() {
     <p v-if="act.phase.value === 'uncertain'" class="mt-2 text-sm" role="alert">ไม่ทราบผลแน่ชัด อย่าเพิ่งส่งซ้ำ โหลดหน้าใหม่แล้วดู “คำขอของฉัน” ก่อน</p>
     <p v-else-if="act.phase.value === 'error' || act.phase.value === 'forbidden'" class="mt-2 text-sm font-medium" role="alert">{{ act.phase.value === 'forbidden' ? 'เซสชันนี้ไม่มีสิทธิ์ทำรายการนี้' : act.errorText() }}</p>
     <ConfirmDialog :open="confirming" title="ยืนยันต่ออายุสติกเกอร์" :message="`ส่งคำขอต่ออายุสติกเกอร์ของรถ ${vehicle.plate} ใช้ใบเดิม ไม่ต้องถ่ายรูปใหม่`"
-      confirm-label="ยืนยันส่งคำขอ" :busy="busy" @cancel="confirming = false" @confirm="confirm" />
+      confirm-label="ยืนยันส่งคำขอ" confirm-class="btn-primary" :busy="busy" @cancel="confirming = false" @confirm="confirm" />
   </div>
 </template>
