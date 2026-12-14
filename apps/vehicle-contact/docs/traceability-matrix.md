@@ -102,6 +102,7 @@ The permission column is from `contracts/api-permissions.v1.json` and retains **
 | `audit.verifyActivityReport` | `VC-AUDIT-005` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | RPT-01, RPT-03, VAR-02, VAR-04 | LIVE (backend 0.9.131, VC-ADR-090 PR 2; AUDIT.VERIFYACTIVITYREPORT 2026-12-04) |
 | `audit.vehicleAccessReport` | `VC-AUDIT-006` | [UC-ADMIN-13](use-cases/UC-ADMIN-13/specification.md) | `audit.read` | VAR-01..VAR-06 | BUILT (backend 0.9.133, VC-ADR-090; owner's question 1), not yet live |
 | `audit.phoneHistory` | `VC-AUDIT-007` | [UC-ADMIN-14](use-cases/UC-ADMIN-14/specification.md) | `audit.read` | PH-01..PH-04 | BUILT (backend 0.9.140, VC-ADR-094; SYSTEM_ADMIN only), not yet live |
+| `system.healthCheck` | `VC-SYSTEM-022` | [UC-ADMIN-03](use-cases/UC-ADMIN-03/specification.md) | `system.settings.read` | SH-01..SH-04 | BUILT, not yet live |
 | `qr.renew` | `VC-QR-RENEW` | [UC-QR-02](use-cases/UC-QR-02/specification.md) | `qr.manage` | SX-04 | BUILT, not yet live |
 | `vehicles.report` | `VC-VEH-REPORT` | [UC-VEH-01](use-cases/UC-VEH-01/specification.md) | `vehicle.report` | VR-01 | BUILT, not yet live |
 
