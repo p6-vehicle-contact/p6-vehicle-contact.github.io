@@ -5,6 +5,7 @@ import {drivePhotoHousekeepingFlow} from '../lib/application/flows/DrivePhotoHou
 import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.js';
 import {pendingExpiryFlow, approvedTrimFlow} from '../lib/application/flows/RequestLifecycleFlow.js';
 import {randomBytes, createHash} from 'node:crypto';
+import {wholeListStore} from '../use-cases/whole-lists.mjs';
 import {runNightlyBackup} from '../use-cases/nightly-backup.mjs';
 import {backfillPlateParts} from '../use-cases/plate-parts.mjs';
 import {backfillPhoneNumbers} from '../use-cases/phone-number.mjs';
@@ -85,7 +86,7 @@ export const JOBS = Object.freeze({
     const requestExpiry = await runFlowAsync(pendingExpiryFlow({apply, nowMs, id}), {store});
     const requestTrim = await runFlowAsync(approvedTrimFlow({apply, nowMs, id}), {store}); // VC-ADR-073 PR 2
     const vehicleDelete = await runApprovedVehicleDeletes({store, media, apply, nowMs, id, backupOk: backup.complete}); // VC-ADR-073 PR 3
-    const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store, media});
+    const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store: wholeListStore(store), media});
     // BRIEF_SMART_VEHICLE_SEARCH_20261204: once, vehicles written before the plate-parts rule get their parts (then a marker skips it)
     const plateParts = await backfillPlateParts({store, apply, nowIso: new Date(nowMs).toISOString()});
     // owner 2026-12-04: once, contacts / requests written before the phone rule get `phone` / `contact_phone` (0991546895)
@@ -100,7 +101,7 @@ export const JOBS = Object.freeze({
     return report;
   },
   // on demand, read-only: Firestore photo rows <-> files in the Drive photo folder (L4 SSOT file proof)
-  'drive-photo-audit': ({store, media}) => runFlowAsync(drivePhotoAuditFlow(), {store, media}),
+  'drive-photo-audit': ({store, media}) => runFlowAsync(drivePhotoAuditFlow(), {store: wholeListStore(store), media}),
   // Manual only. The checksum approval is never printed by the job runner.
   'reference-seed': async ({store, mode = 'DRY_RUN', approval = ''}) => {
     const result = await runReferenceSeedJob({store, mode, approval});
