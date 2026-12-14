@@ -3,7 +3,7 @@
 // folder through the signed bridge → the manifest LAST (a set without one is incomplete) → old sets to the Drive trash.
 // Free: Firestore free reads (capped), the owner's Drive, the existing bridge and mail. The report and the mail carry
 // counters and error codes only — never a row.
-import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_READ_CAP, BACKUP_PART_BYTES, backupDate, manifestName, filesToTrash}
+import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_READ_CAP, BACKUP_WARN_AT, BACKUP_PART_BYTES, backupDate, manifestName, filesToTrash}
   from '../lib/domain/policies/BackupPolicy.js';
 import {listBackupFiles, writeBackupSet} from './backup-writer.mjs';
 
@@ -28,6 +28,14 @@ export async function runNightlyBackup({store, media, apply = false, nowMs = Dat
     const counts = {};
     for (const t of BACKUP_TABLES) { counts[t] = await store.count(t); out.rows += counts[t]; }
     if (out.rows > readCap) return await finish('BACKUP_READ_CAP');
+    // the night still works; the owner hears about it while there is room to act
+    out.nearCap = out.rows > readCap * BACKUP_WARN_AT;
+    if (out.nearCap && apply && typeof media?.mailOwner === 'function') {
+      try {
+        await media.mailOwner('P6VC: ข้อมูลใกล้เพดานสำรอง (' + date + ')',
+          `คืนนี้มี ${out.rows} แถว เพดาน ${readCap} แถว เมื่อเกินเพดานจะไม่สำรองเลย ให้แจ้งผู้ดูแลเทคนิค`);
+      } catch { /* a warning never stops the backup */ }
+    }
     if (!apply) return Object.freeze({...out, status: 'PASS'});
 
     // the folder first: a missing / wrong folder fails before a single row is read

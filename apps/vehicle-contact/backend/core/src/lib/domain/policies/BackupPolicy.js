@@ -9,7 +9,10 @@ export const BACKUP_EXCLUDED = Object.freeze(['vc_idempotency', 'vc_photo_stagin
 // every other table of the schema: a table added later is backed up without touching this list
 export const BACKUP_TABLES = Object.freeze(Object.keys(DATABASE_SCHEMA.tables).filter(t => !BACKUP_EXCLUDED.includes(t)).sort());
 export const BACKUP_KEEP_SETS = 14;
-export const BACKUP_READ_CAP = 30000;            // rows per night (Firestore free reads: 50,000 a day, shared with the system)
+// rows per night: a brake against a runaway table, not the free quota (owner 2026-12-14: reads beyond 50,000 a day are paid,
+// at most 10 USD a month; docs/briefs/BRIEF_BACKUP_SCALE_20261214). Past BACKUP_WARN_AT of it the owner is told in advance.
+export const BACKUP_READ_CAP = 300000;
+export const BACKUP_WARN_AT = 0.8;
 export const BACKUP_PART_BYTES = 4 * 1024 * 1024; // a part's base64 (≈ 5.6 MB) stays under the bridge's 7,000,000 limit
 export const BACKUP_PAGE = 500;
 

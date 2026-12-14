@@ -16,7 +16,7 @@ import {loadTableSet} from './backup-review.mjs';
 import {withStagedSet} from './backup-stage.mjs';
 import {INIT_MARKER_KEY} from './system-init.mjs';
 
-export const RESTORE_ALL_MAX_WRITES = 15000; // puts + deletes of one restore (Firestore free: 20,000 writes + 20,000 deletes a day)
+export const RESTORE_ALL_MAX_WRITES = 100000; // changed puts + deletes of one restore; beyond the free 20,000 a day they are paid
 const PLAN_PARALLEL = 6; // tables read at once for the plan (Drive bridge calls in flight)
 export const KEEP_SETTING_KEYS = Object.freeze([...Object.values(KEYS), LIMITS_KEY, INIT_MARKER_KEY, MAINTENANCE_KEY]);
 const OWNER_TABLES = Object.freeze(['vc_users', 'vc_user_roles', 'vc_user_permissions', 'vc_user_identities']);
@@ -84,7 +84,7 @@ async function planFrom(ctx, setId, me) {
   for (let i = 1; i < RESTORE_TABLES.length; i += PLAN_PARALLEL) results.push(...await Promise.all(RESTORE_TABLES.slice(i, i + PLAN_PARALLEL).map(one)));
   const tables = results.filter(Boolean);
   notInSet.sort((x, y) => RESTORE_TABLES.indexOf(x) - RESTORE_TABLES.indexOf(y));
-  const writes = tables.reduce((n, t) => n + (t.expected - t.kept) + t.delete, 0);
+  const writes = tables.reduce((n, t) => n + t.create + t.replace + t.delete, 0); // a row that is the same is not written
   if (writes > RESTORE_ALL_MAX_WRITES) fail('RESTORE_TOO_LARGE');
   const digest = ctx.sha256(JSON.stringify([setId, tables.map(t => [t.table, t.createIds, t.dropIds])]));
   return {setId, digest, tables, notInSet, writes, sets};
@@ -101,9 +101,10 @@ export async function writeTables(ctx, plan, me) {
   const byTable = {};
   for (const t of plan.tables) {
     const d = tableDiff(t.table, plan.sets.get(t.table), await tableNow(ctx.store, t.table), me);
-    await ctx.store.restoreTable(t.table, d.puts, d.drops);
+    const changed = new Set([...d.create, ...d.replace]), puts = d.puts.filter(p => changed.has(p.id));
+    await ctx.store.restoreTable(t.table, puts, d.drops);
     const count = await ctx.store.count(t.table);
-    byTable[t.table] = {put: d.puts.length, deleted: d.drops.length, expected: d.expected, count};
+    byTable[t.table] = {put: puts.length, deleted: d.drops.length, expected: d.expected, count};
     if (count !== d.expected) fail('COUNT_MISMATCH_' + t.table.toUpperCase());
   }
   return byTable;

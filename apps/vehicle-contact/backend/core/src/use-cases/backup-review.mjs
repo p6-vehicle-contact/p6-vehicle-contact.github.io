@@ -10,7 +10,7 @@ import {listBackupFiles} from './backup-writer.mjs';
 import {withStagedSet} from './backup-stage.mjs';
 
 const SAMPLE = 20;              // ids shown per kind of difference
-const MAX_ROWS = 20000;         // a larger table is not compared in one request (Firestore free reads)
+const MAX_ROWS = 250000;        // a larger table is not read in one go (a brake; reads beyond the free quota are paid)
 const fail = code => { throw new Error(code); };
 
 const listFiles = listBackupFiles;
