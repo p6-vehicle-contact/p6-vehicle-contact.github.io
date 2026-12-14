@@ -43,3 +43,8 @@ sequenceDiagram
     Core-->>FE: null (the miss is logged too) / FORBIDDEN
     FE-->>Staff: Manual fallback
   end
+  Staff->>FE: Open the vehicle report (owner 2026-12-13)
+  FE->>Core: vehicles.report(kind, format, filters)
+  Core->>Core: Session check, require vehicle.report
+  Core->>DB: Active vehicles and contacts, one audit row
+  Core-->>FE: Rows by room / by person / sticker expiry, or a PDF

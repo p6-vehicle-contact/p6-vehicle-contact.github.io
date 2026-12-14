@@ -1,7 +1,7 @@
 {
-  "backendVersion": "0.9.146",
+  "backendVersion": "0.9.147",
   "persistenceEngine": "firestore",
   "dualWrite": false,
-  "updatedAt": "2026-12-12T00:00:00Z",
-  "note": "0.9.146 = a rejection may carry a few words for the applicant (registrations.review reasonDetail, shown by registrations.status as note; not in the audit log). Also: 0.9.146 = the vehicle history says who did each change (display name); an organization's parent can be cleared (empty parentId on update); the campaign link page says why a link does not work (cancelled / not yet open / ended / full). The new codes CAMPAIGN_REVOKED, CAMPAIGN_NOT_STARTED, CAMPAIGN_ENDED, CAMPAIGN_FULL come only from campaigns.validate. No table or index change. 91 operations."
+  "updatedAt": "2026-12-13T00:00:00Z",
+  "note": "0.9.147 = vehicles.report (by room / by person / sticker expiry, Excel + PDF); sticker expiry (setting sticker_expiry days, 0 = off; valid_from / valid_until on the QR row; renewal: stickers.request RENEW, or qr.renew by the approver). Two new optional columns, no new index. 93 operations. 0.9.146 = a rejection may carry a few words for the applicant (registrations.review reasonDetail, shown by registrations.status as note; not in the audit log). Also: 0.9.146 = the vehicle history says who did each change (display name); an organization's parent can be cleared (empty parentId on update); the campaign link page says why a link does not work (cancelled / not yet open / ended / full). The new codes CAMPAIGN_REVOKED, CAMPAIGN_NOT_STARTED, CAMPAIGN_ENDED, CAMPAIGN_FULL come only from campaigns.validate. No table or index change. 91 operations."
 }

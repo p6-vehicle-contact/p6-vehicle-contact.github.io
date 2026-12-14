@@ -145,7 +145,17 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { residenceFailure.value = failureOf(error); residencePhase.value = UNCERTAIN_FAILURES.has(residenceFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
-  return { phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
+  // owner 2026-12-13: sticker expiry days (system admin)
+  const expiryPhase = ref('idle'), expiryFailure = ref(null)
+  async function saveStickerExpiry(value) {
+    expiryFailure.value = null
+    if (!canManage.value || typeof source.updateStickerExpiry !== 'function') { expiryPhase.value = 'forbidden'; return false }
+    expiryPhase.value = 'submitting'
+    try { settings.value = (await source.updateStickerExpiry({ value })).settings; expiryPhase.value = 'success'; return true }
+    catch (error) { expiryFailure.value = failureOf(error); expiryPhase.value = UNCERTAIN_FAILURES.has(expiryFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
+
+  return { expiryPhase, expiryFailure, saveStickerExpiry, phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
     logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays, lifecyclePhase, lifecycleFailure, saveDataLifecycle,
     limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint, publicPhase, publicFailure, savePublicRegistration,
     watchPhase, watchFailure, saveApplicantWatch, captchaPhase, captchaFailure, saveCaptcha, residencePhase, residenceFailure, saveResidence }

@@ -17,7 +17,7 @@ import { REJECT_REASONS, rejectReasonLabel } from '../domain/review/reject-reaso
 import { useSessionStore } from '../stores/session.js'
 import { useScrollToNotice } from '../features/common/useScrollToNotice.js'
 import ApplicantHistoryPanel from '../features/registrations/components/ApplicantHistoryPanel.vue'
-import { STICKER_REASON_LABELS } from '../domain/vehicles/owner-actions.js'
+import { STICKER_REASON_TEXT } from '../domain/vehicles/owner-actions.js'
 
 const auth = useSessionStore()
 const { roles, permissions, session, transport } = storeToRefs(auth)
@@ -128,9 +128,9 @@ useScrollToNotice(() => work.outcome.value === 'decided')
             <ApplicantHistoryPanel :request-id="work.selected.value.requestId" :permissions="permissions" />
 
             <div v-if="isSticker" class="mt-5 rounded-box border border-base-300 p-4" data-sticker-request>
-              <p class="font-semibold">เหตุผล: {{ STICKER_REASON_LABELS[work.selected.value.stickerReason] || '—' }}</p>
+              <p class="font-semibold">เหตุผล: {{ STICKER_REASON_TEXT[work.selected.value.stickerReason] || '—' }}</p>
               <p v-if="work.selected.value.stickerNote" class="mt-1 text-sm">หมายเหตุจากเจ้าของ: {{ work.selected.value.stickerNote }}</p>
-              <p class="mt-2 text-sm text-base-content/80">{{ ['LOST', 'STOLEN'].includes(work.selected.value.stickerReason) ? 'สติกเกอร์ใบเดิมถูกยกเลิกแล้วตั้งแต่เจ้าของแจ้ง' : 'สติกเกอร์ใบเดิมยังใช้ได้จนกว่าจะอนุมัติ' }} · ตรวจบัตรประชาชนเมื่อเจ้าของมารับสติกเกอร์</p>
+              <p class="mt-2 text-sm text-base-content/80">{{ work.selected.value.stickerReason === 'RENEW' ? 'อนุมัติแล้ววันหมดอายุเลื่อนออกไป ใช้สติกเกอร์ใบเดิม ไม่ต้องพิมพ์ใหม่' : ['LOST', 'STOLEN'].includes(work.selected.value.stickerReason) ? 'สติกเกอร์ใบเดิมถูกยกเลิกแล้วตั้งแต่เจ้าของแจ้ง' : 'สติกเกอร์ใบเดิมยังใช้ได้จนกว่าจะอนุมัติ' }} · ตรวจบัตรประชาชนเมื่อเจ้าของมารับสติกเกอร์</p>
             </div>
             <div v-else class="p6-table-wrap mt-5">
               <table class="p6-table" aria-label="รายการที่ขอเปลี่ยน">

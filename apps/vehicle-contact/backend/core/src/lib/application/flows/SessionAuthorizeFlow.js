@@ -3,10 +3,10 @@
 // user, access snapshot (T2-1) or live roles, absolute expiry, idle timeout, password-change gate, permission, and the
 // last_seen touch at most once a minute (field-masked, TUNEUP L1). The optional 60 s snapshot cache stays as it was.
 export const ROLE_PERMISSIONS = Object.freeze({
-  SYSTEM_ADMIN: ['session.authenticated', 'system.settings.read', 'system.settings.manage', 'system.reset', 'users.manage', 'organizations.read', 'organizations.manage', 'campaigns.manage', 'qr.manage', 'retention.read', 'retention.delete.approve', 'audit.read', 'vehicle.list',
+  SYSTEM_ADMIN: ['session.authenticated', 'system.settings.read', 'system.settings.manage', 'system.reset', 'users.manage', 'organizations.read', 'organizations.manage', 'campaigns.manage', 'qr.manage', 'retention.read', 'retention.delete.approve', 'audit.read', 'vehicle.list', 'vehicle.report',
     // VC-ADR-036 (owner 2026-11-25): full vehicle view incl. contacts; NOT registration approval.
     'vehicle.lookup', 'vehicle.contact.read', 'vehicle.photos.read', 'vehicle.history.read'],
-  REGISTRATION_ADMIN: ['session.authenticated', 'organizations.read', 'vehicle.registration.approve', 'vehicle.lookup', 'vehicle.list', 'vehicle.contact.read', 'vehicle.photos.read', 'vehicle.update', 'vehicle.history.read', 'vehicle.change.approve', 'qr.manage', 'retention.read'],
+  REGISTRATION_ADMIN: ['session.authenticated', 'organizations.read', 'vehicle.registration.approve', 'vehicle.lookup', 'vehicle.list', 'vehicle.contact.read', 'vehicle.photos.read', 'vehicle.update', 'vehicle.history.read', 'vehicle.change.approve', 'qr.manage', 'retention.read', 'vehicle.report'],
   STAFF: ['session.authenticated', 'organizations.read', 'vehicle.lookup', 'vehicle.contact.read', 'vehicle.photos.read', 'vehicle.history.read'],
   OWNER: ['session.authenticated', 'vehicle.change.submit', 'vehicle.own.read'],
   RETENTION_WORKER: ['session.authenticated', 'retention.worker']

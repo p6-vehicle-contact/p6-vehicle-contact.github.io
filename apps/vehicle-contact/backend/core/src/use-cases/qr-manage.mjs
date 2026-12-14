@@ -4,6 +4,7 @@
 // On the core: issue / revoke / replace = one read round (vehicle + its ACTIVE QR rows) and ONE commit (revokes + the new
 // QR + audit; the QR print-state rule of the core store resets the vehicle to NOT_PRINTED on the new ACTIVE QR); export =
 // one read round for every selected vehicle and the person-type list, then one batch of QR_EXPORTED audit rows.
+import {STICKER_EXPIRY_KEY, readStickerExpiry, stickerPeriod, renewedUntil} from '../lib/domain/policies/StickerExpiryPolicy.js';
 import {qrReason} from '../lib/domain/policies/QrReasonPolicy.js';
 import {QR_EXPORT_MAX} from '../lib/application/use-cases/QrExportOperation.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker} from '../lib/domain/policies/StickerCategoryPolicy.js';
@@ -20,9 +21,10 @@ const audit = (id, at, actorId, vehicleId, action) => ({op: 'insert', table: 'vc
 async function manageQr(mode, p, a, {store, now, id, sha256}) {
   const vehicleId = need(p.vehicleId, 'VEHICLE_ID');
   const why = qrReason(mode, p.reason, p.note); // VC-ADR-036: every QR change carries a reason
-  const [vehicle, active] = await store.readMany([
+  const [vehicle, active, expiry] = await store.readMany([
     {kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: vehicleId}},
-    {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: vehicleId, status: 'ACTIVE'}}]);
+    {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: vehicleId, status: 'ACTIVE'}},
+    {kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}}]);
   if (!vehicle || vehicle.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
   const rows = (active || []).filter(q => q.status === 'ACTIVE');
   if (rows.length > 1) throw new Error('MULTIPLE_ACTIVE_QR');
@@ -39,7 +41,7 @@ async function manageQr(mode, p, a, {store, now, id, sha256}) {
   const token = id(), qrId = id();
   writes.push({op: 'insert', table: 'vc_qr_tokens', data: {qr_id: qrId, vehicle_id: vehicleId, token_digest: sha256(token), qr_token: token,
     issued_at: at, revoked_at: '', issued_by: a.userId, reason: why.reason, issue_note: why.note,
-    replaces_qr_id: mode === 'replace' && rows[0] ? rows[0].qr_id : '', status: 'ACTIVE'}});
+    replaces_qr_id: mode === 'replace' && rows[0] ? rows[0].qr_id : '', status: 'ACTIVE', ...stickerPeriod(readStickerExpiry(expiry), at)}});
   writes.push(audit(id, at, a.userId, vehicleId, mode === 'replace' ? 'QR_REPLACED' : 'QR_ISSUED'));
   await store.writeMany(writes);
   return {vehicleId, qrId, token};
@@ -72,4 +74,21 @@ export async function qrExport(p, a, {store, now, id}) {
   const ready = items.filter(x => x.status === STATUS.READY);
   if (ready.length) { const at = now(); await store.writeMany(ready.map(x => audit(id, at, a.userId, x.vehicleId, 'QR_EXPORTED'))); }
   return {items: items.map(x => ({...x, sticker: resolveSticker(x.stickerCategory, stickers)})), exportedAt: now(), ready: ready.length, stickerPrint: readStickerPrint(printRow)};
+}
+
+// qr.renew (owner 2026-12-13): the approver renews at the desk (an owner without an account); the SAME sticker, a later end
+export async function qrRenew(p, a, {store, now, id}) {
+  const vehicleId = typeof p.vehicleId === 'string' ? p.vehicleId.trim() : '';
+  if (!vehicleId) throw new Error('INVALID_VEHICLE_ID');
+  const [vehicle, qrs, expiry] = await store.readMany([
+    {kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: vehicleId}},
+    {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: vehicleId, status: 'ACTIVE'}},
+    {kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}}]);
+  if (!vehicle || vehicle.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
+  const qr = (qrs || []).find(q => q.status === 'ACTIVE');
+  if (!qr) throw new Error('QR_NOT_FOUND');
+  const at = now(), validUntil = renewedUntil(qr, readStickerExpiry(expiry), at);
+  await store.writeMany([{op: 'update', table: 'vc_qr_tokens', key: {qr_id: qr.qr_id}, fields: {valid_until: validUntil}},
+    audit(id, at, a.userId, vehicleId, 'STICKER_RENEWED')]);
+  return {vehicleId, validUntil};
 }

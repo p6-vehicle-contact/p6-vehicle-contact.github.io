@@ -14,7 +14,7 @@ describe('permission-driven menu SSOT', () => {
     const ids = items.map((item) => item.id)
     expect(ids).toEqual([
       'dashboard', 'about', 'account-security', 'vehicle-search', 'qr-resolve', 'vehicle-registry', 'user-admin', 'organizations',
-      'campaigns', 'qr-governance', 'qr-print', 'system-settings', 'retention', 'audit',
+      'campaigns', 'qr-governance', 'qr-print', 'system-settings', 'retention', 'vehicle-report', 'audit',
     ])
     expect(ids).not.toContain('registration-review')
     expect(ids).not.toContain('my-vehicles')

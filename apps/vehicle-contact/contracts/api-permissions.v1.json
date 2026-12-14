@@ -361,6 +361,13 @@
       "enabled": false
     },
     {
+      "id": "VC-QR-RENEW",
+      "operation": "qr.renew",
+      "requiredPermission": "qr.manage",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-QR-004",
       "operation": "qr.replace",
       "requiredPermission": "qr.manage",
@@ -483,6 +490,13 @@
       "id": "VC-AUDIT-006",
       "operation": "audit.vehicleAccessReport",
       "requiredPermission": "audit.read",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
+      "id": "VC-VEH-REPORT",
+      "operation": "vehicles.report",
+      "requiredPermission": "vehicle.report",
       "identitySource": "SERVER_VERIFIED_SESSION",
       "enabled": false
     },

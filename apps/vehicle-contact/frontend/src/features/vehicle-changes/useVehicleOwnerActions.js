@@ -5,6 +5,8 @@ import { computed, ref, unref } from 'vue'
 const WRITE_UNCERTAIN = new Set(['TIMEOUT', 'NETWORK_ERROR'])
 // the core's refusals the owner can act on, in Thai
 export const OWNER_ACTION_ERRORS = Object.freeze({
+  STICKER_NOT_DUE: 'ยังไม่ถึงเวลาต่ออายุ (ต่อได้ก่อนหมดอายุ 30 วัน)',
+  STICKER_NO_EXPIRY: 'ขณะนี้สติกเกอร์ไม่มีวันหมดอายุ ไม่ต้องต่ออายุ',
   STICKER_REQUEST_PENDING: 'มีคำขอสติกเกอร์ใหม่ของรถคันนี้รอตรวจสอบอยู่แล้ว',
   VEHICLE_NOT_ACTIVE: 'รถคันนี้ไม่ได้ใช้งานอยู่แล้ว',
   OWNERSHIP_NOT_VERIFIED: 'ไม่พบรถคันนี้ในบัญชีของคุณ',

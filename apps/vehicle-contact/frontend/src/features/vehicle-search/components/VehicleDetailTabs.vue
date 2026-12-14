@@ -1,4 +1,6 @@
 <script setup>
+import StickerExpiryNotice from '../../../components/vehicles/StickerExpiryNotice.vue'
+import StickerRenewButton from '../../../components/vehicles/StickerRenewButton.vue'
 import { computed, ref, watch } from 'vue'
 import { provinceLabel } from '../../../domain/reference/provinces.js'
 import { formatThaiPhone, orderContacts, photoSlotLabel, relationshipLabel, telHref } from '../../../domain/reference/vehicle-presentation.js'
@@ -21,6 +23,8 @@ const props = defineProps({
   loadQrHistory: { type: Function, default: null },
   // S5: the current QR (image + print link) for qr.manage holders
   loadQrCode: { type: Function, default: null },
+  // owner 2026-12-13: renew the sticker at the desk (qr.manage)
+  renewSticker: { type: Function, default: null },
 })
 const tabs = computed(() => [
   { id: 'facts', label: 'ภาพรวม' },
@@ -152,6 +156,10 @@ const currentSlot = computed(() => vehicle.value.photos.find((p) => p.photoId ==
         </dl>
       </div>
     </section>
+
+    <StickerExpiryNotice v-if="vehicle.qr?.expiry" :expiry="vehicle.qr.expiry">
+      <StickerRenewButton v-if="renewSticker && vehicle.qr.expiry.renewable" :renew="() => renewSticker(vehicle.vehicleId)" />
+    </StickerExpiryNotice>
 
     <div role="tablist" class="vd-tabs tabs tabs-border sticky top-0 z-10 flex-nowrap overflow-x-auto bg-base-200" aria-label="ข้อมูลยานพาหนะ">
       <button v-for="tab in tabs" :id="`vt-${tab.id}`" :key="tab.id" role="tab" type="button" class="tab min-h-11 whitespace-nowrap" :class="{ 'tab-active': active === tab.id }" :aria-selected="active === tab.id" :aria-controls="`vp-${tab.id}`" @click="active = tab.id">{{ tab.label }}</button>

@@ -1,3 +1,4 @@
+import { toExpiry } from '../../domain/vehicles/sticker-expiry.js'
 import { safeDriveImageUrl } from '../media/drive-image-url.js'
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
 import { stickerOf, toSticker, toStickerList } from '../../domain/reference/sticker-categories.js'
@@ -75,7 +76,7 @@ export function mapVehicleResponse(value, permissions) {
     organization: Object.freeze({ id: optionalText(value.organization?.id), name: optionalText(value.organization?.name) }),
     registeredAt: optionalText(value.registeredAt),
     updatedAt: optionalText(value.updatedAt),
-    qr: Object.freeze({ known: typeof value.qr?.active === 'boolean', active: value.qr?.active === true, issuedAt: optionalText(value.qr?.issuedAt) }),
+    qr: Object.freeze({ known: typeof value.qr?.active === 'boolean', active: value.qr?.active === true, issuedAt: optionalText(value.qr?.issuedAt), expiry: toExpiry(value.qr) }),
     contacts: mapContacts(value.contacts, permissions.has(READ_CONTACT)),
     photos: mapPhotos(value.photos, permissions.has(READ_PHOTOS)),
     // VC-ADR-055: the photo rules in force (backend ≥0.9.64, photo readers only; null otherwise)

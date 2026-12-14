@@ -48,7 +48,8 @@ test('N1B-03 vehicles.listMine pages only the authorized owner in one Firestore 
   assert.equal(requests.length, 1);
   assert.deepEqual(requests[0].slice(1).map(r => r.filter), [
     {owner_user_id: 'session-owner', status: 'ACTIVE'},
-    {owner_user_id: 'session-owner', status: 'ACTIVE'}
+    {owner_user_id: 'session-owner', status: 'ACTIVE'},
+    {key: 'sticker_expiry'}
   ]);
   assert.equal(requests[0][1].limit, 10);
   assert.deepEqual(page.items.map(r => r.vehicleId), ['v1']);

@@ -61,7 +61,8 @@ describe('FE request payloads follow the core DTO gate', () => {
     const unchecked = calls.filter((c) => c.payload && c.payload.type !== 'ObjectExpression').map((c) => c.op).sort()
     // each of these builds its payload in a tested helper (form → payload); add here only with such a test
     // 2026-11-29: 9 of 47 calls (forms whose payload is built from the form state)
+    // 2026-12-13: vehicles.report (filters → payload; tested in vehicle-report.test.js VRW-03)
     expect(unchecked).toEqual(['audit.export', 'campaigns.create', 'changes.submit', 'contacts.update', 'organizations.create',
-      'organizations.update', 'users.create', 'users.update', 'vehicles.update'])
+      'organizations.update', 'users.create', 'users.update', 'vehicles.report', 'vehicles.update'])
   })
 })

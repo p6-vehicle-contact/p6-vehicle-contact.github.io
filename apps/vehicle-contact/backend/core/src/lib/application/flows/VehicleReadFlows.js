@@ -4,6 +4,7 @@
 // (StickerCategoryOperations.js). Every view / contact read / photo view writes its access-audit row (the store's log
 // policy decides whether it is kept and for how long — VC-ADR-040).
 // deps: {now() → ISO, id() → secret token, sha256(text) → hex}
+import {STICKER_EXPIRY_KEY, readStickerExpiry, stickerState} from '../../domain/policies/StickerExpiryPolicy.js';
 import {photoLinks} from '../../domain/policies/PhotoLayout.js';
 import {thaiPhone} from '../../domain/policies/PhonePolicy.js';
 import {photoPolicyRead, readPhotoPolicy} from '../../domain/policies/PhotoPolicy.js';
@@ -45,16 +46,17 @@ export function* vehicleViewFlow(v, actor, source, deps) {
   for (const [catalog, code] of refKeys) reads.push({kind: 'one', name: 'vc_reference_values', filter: {reference_id: 'REF-' + catalog + '-' + code}});
   const extra = reads.length;
   if (v.organization_id) reads.push({kind: 'one', name: 'vc_organizations', filter: {organization_id: v.organization_id}});
-  reads.push({kind: 'one', name: 'vc_qr_tokens', filter: {vehicle_id: v.vehicle_id, status: 'ACTIVE'}});
+  reads.push({kind: 'one', name: 'vc_qr_tokens', filter: {vehicle_id: v.vehicle_id, status: 'ACTIVE'}}, {kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}});
   const rows = yield {reads, inserts: [['vc_lookup_audit', auditRow(actor, v.vehicle_id, source, 'FOUND', deps)]]};
   const tail = rows.splice(extra); // [organization?, activeQr]
-  const qrRow = tail.pop(), orgRow = v.organization_id ? tail.pop() : null;
+  const expiryRow = tail.pop(), qrRow = tail.pop(), orgRow = v.organization_id ? tail.pop() : null;
   const contactRows = wantContacts ? rows.shift() : [], photoRows = wantPhotos ? rows.shift() : [], policyRow = wantPhotos ? rows.shift() : null,
     historyRows = wantHistory ? rows.shift() : [];
   const label = {}; for (const ref of rows) if (ref && ref.label_th) label[ref.catalog + '|' + ref.code] = ref.label_th;
   response.organization = {id: v.organization_id || '', name: orgRow && orgRow.name || ''};
   response.registeredAt = v.created_at || ''; response.updatedAt = v.updated_at || '';
-  response.qr = {active: Boolean(qrRow), issuedAt: qrRow && qrRow.issued_at || ''};
+  response.qr = {active: Boolean(qrRow), issuedAt: qrRow && qrRow.issued_at || '',
+    ...(qrRow ? stickerState(qrRow, readStickerExpiry(expiryRow), deps.now()) : {})};
   const labelOf = (catalog, code) => label[catalog + '|' + code] || '';
   response.labels = {vehicleType: labelOf('VEHICLE_TYPE', v.vehicle_type), color: labelOf('COLOR', v.color), plateType: labelOf('PLATE_TYPE', v.plate_type)};
   if (wantContacts)

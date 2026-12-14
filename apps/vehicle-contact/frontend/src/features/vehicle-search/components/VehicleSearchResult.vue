@@ -1,4 +1,5 @@
 <script setup>
+import StickerExpiryNotice from '../../../components/vehicles/StickerExpiryNotice.vue'
 import { computed, ref, watch } from 'vue'
 import { provinceLabel } from '../../../domain/reference/provinces.js'
 import { historyLabel } from '../../../domain/vehicles/history-labels.js'
@@ -56,6 +57,7 @@ const currentSlot = computed(() => photoList.value.find((p) => p.photoId === sho
 
 <template>
   <div class="grid gap-4 lg:grid-cols-2">
+    <StickerExpiryNotice v-if="result.vehicle.qr?.expiry" class="lg:col-span-2" :expiry="result.vehicle.qr.expiry" />
     <!-- 1. Is this the car? -->
     <section class="card card-border bg-base-100 shadow-none" aria-labelledby="vehicle-result-title">
       <div class="card-body gap-4 p-4 sm:p-5">

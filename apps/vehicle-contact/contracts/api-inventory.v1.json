@@ -732,6 +732,20 @@
       "liveVerified": false
     },
     {
+      "id": "VC-QR-RENEW",
+      "group": "qr",
+      "action": "renew",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/qr.renew",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
+    },
+    {
       "id": "VC-QR-004",
       "group": "qr",
       "action": "replace",
@@ -978,6 +992,20 @@
       "status": "SOURCE_WRITTEN_UNVERIFIED",
       "protected": true,
       "requestSchemaRef": "#/definitions/requests/audit.vehicleAccessReport",
+      "responseSchemaRef": "#/definitions/ApiResponse",
+      "implementationVerified": false,
+      "integrationVerified": false,
+      "liveVerified": false
+    },
+    {
+      "id": "VC-VEH-REPORT",
+      "group": "vehicles",
+      "action": "report",
+      "apiVersion": "v1",
+      "transport": "GAS_POST_ENVELOPE",
+      "status": "SOURCE_WRITTEN_UNVERIFIED",
+      "protected": true,
+      "requestSchemaRef": "#/definitions/requests/vehicles.report",
       "responseSchemaRef": "#/definitions/ApiResponse",
       "implementationVerified": false,
       "integrationVerified": false,

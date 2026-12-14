@@ -18,6 +18,7 @@ import {VEHICLE_SEARCH_KEY, parseVehicleSearch, readVehicleSearch, vehicleSearch
 import {APPLICANT_WATCH_KEY, parseApplicantWatch, readApplicantWatch, applicantWatchSummary} from '../../domain/policies/ApplicantWatchPolicy.js';
 import {CAPTCHA_KEY, parseCaptcha, readCaptcha, captchaSummary} from '../../domain/policies/CaptchaPolicy.js';
 import {RESIDENCE_KEY, parseResidence, readResidence, residenceSummary} from '../../domain/policies/ResidencePolicy.js';
+import {STICKER_EXPIRY_KEY, parseStickerExpiry, readStickerExpiry} from '../../domain/policies/StickerExpiryPolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
   for (const e of entries) for (const k of e.keys) {
@@ -166,6 +167,16 @@ export const captchaSettings = () => ({
   prepare(values, store) {
     const next = parseCaptcha(values[CAPTCHA_KEY]), before = readCaptcha(store.one('vc_settings', {key: CAPTCHA_KEY}));
     return {rows: [[CAPTCHA_KEY, JSON.stringify(next)]], audit: {action: 'CAPTCHA_UPDATED', summary: `CAPTCHA_UPDATED ${captchaSummary(before)} -> ${captchaSummary(next)}`}};
+  },
+});
+
+// owner 2026-12-13: sticker expiry in days (0 = off); `since` keeps the day it was switched on
+export const stickerExpirySettings = ({now}) => ({
+  keys: [STICKER_EXPIRY_KEY],
+  view: store => ({[STICKER_EXPIRY_KEY]: readStickerExpiry(store.one('vc_settings', {key: STICKER_EXPIRY_KEY}))}),
+  prepare(values, store) {
+    const before = readStickerExpiry(store.one('vc_settings', {key: STICKER_EXPIRY_KEY})), next = parseStickerExpiry(values[STICKER_EXPIRY_KEY], before, now());
+    return {rows: [[STICKER_EXPIRY_KEY, JSON.stringify(next)]], audit: {action: 'STICKER_EXPIRY_UPDATED', summary: `STICKER_EXPIRY_UPDATED ${before.days} -> ${next.days} days`}};
   },
 });
 

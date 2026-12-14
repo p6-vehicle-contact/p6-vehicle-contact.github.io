@@ -81,6 +81,7 @@ const SCHEMAS={
  'qr.issue':[{vehicleId:'s',reason:'s'},{note:'s'}],
  'qr.revoke':[{vehicleId:'s',reason:'s'},{note:'s'}],
  'qr.replace':[{vehicleId:'s',reason:'s'},{note:'s'}],
+ 'qr.renew':[{vehicleId:'s'},{}],
  'qr.history':[{vehicleId:'s'},{}],
  'qr.export':[{vehicleIds:'a'},{}],
  'qr.markPrinted':[{vehicleIds:'a'},{}],
@@ -97,6 +98,7 @@ const SCHEMAS={
  'audit.userActivity':[{userId:'s'}, {kinds:'a',limit:'n',page:'n',pageSize:'n'}],
  'audit.userActivityReport':[{userId:'s'}, {kinds:'a',from:'s',to:'s',reference:'s'}],
  'audit.vehicleAccessReport':[{plate:'s',province:'s'}, {from:'s',to:'s',reference:'s'}],
+ 'vehicles.report':[{kind:'s',format:'s'}, {q:'s',buildingCode:'s',organizationId:'s',minCount:'n',overOnly:'b'}],
  'audit.phoneHistory':[{phone:'s'},{}], // VC-ADR-094
  'audit.verifyActivityReport':[{sha256:'s'}, {}],
  'audit.export':[{}, {vehicleId:'s',limit:'n'}]
