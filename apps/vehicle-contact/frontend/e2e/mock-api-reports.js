@@ -1,5 +1,11 @@
 // the mocked vehicles.report answers (split from mock-api.js to keep files small)
 export const reportHandlers = (at) => ({
+    // owner 2026-12-13: the system health page
+    'system.healthCheck': () => ({ checkedAt: at(0), level: 'WARN', checks: [
+      { id: 'database', level: 'OK', ms: 180 }, { id: 'photos', level: 'OK', ms: 900, sampled: 5, found: 5 },
+      { id: 'backup', level: 'OK', lastAt: at(0), status: 'PASS', backupComplete: true, backupCode: '', late: false },
+      { id: 'stuck', level: 'OK', operations: 0, deletions: 0 }, { id: 'queue', level: 'WARN', registrations: 4, changes: 1, oldestDays: 9 },
+      { id: 'switches', level: 'OK', maintenance: 'OFF', publicRegistration: false, captcha: false, stickerDays: 0 }] }),
     // owner 2026-12-13: vehicles by room / by person
     'vehicles.report': (p) => {
       const car = (id, plate) => ({ vehicleId: id, plate, province: '30', brand: 'TOYOTA', model: 'Vios', color: 'ขาว', contactName: 'นายทดสอบ', phone: '0812345678', organization: 'สภ.เมือง' })

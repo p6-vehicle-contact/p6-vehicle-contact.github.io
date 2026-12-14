@@ -6,6 +6,8 @@ import { auditRepositoryKey } from './application/audit/audit-port.js'
 import { userActivityRepositoryKey } from './application/audit/user-activity-port.js'
 import { vehicleReportRepositoryKey } from './application/vehicles/vehicle-report-port.js'
 import { createCoreVehicleReportRepository } from './infrastructure/vehicles/core-vehicle-report-repository.js'
+import { systemHealthRepositoryKey } from './application/settings/system-health-port.js'
+import { createCoreSystemHealthRepository } from './infrastructure/settings/core-system-health-repository.js'
 import { campaignAdministrationRepositoryKey } from './application/campaigns/campaign-administration-port.js'
 import { organizationAdministrationRepositoryKey } from './application/organizations/organization-administration-port.js'
 import { qrGovernanceRepositoryKey } from './application/qr/qr-governance-port.js'
@@ -125,5 +127,6 @@ provide(publicRegistrationRepositoryKey, createCoreRegistrationIntakeRepository(
 provide(auditRepositoryKey, createCoreAuditRepository({ callOperation: session.callProtected }))
 provide(userActivityRepositoryKey, createCoreUserActivityRepository({ callOperation: session.callProtected })) // UC-ADMIN-13
 provide(vehicleReportRepositoryKey, createCoreVehicleReportRepository({ callOperation: session.callProtected }))
+provide(systemHealthRepositoryKey, createCoreSystemHealthRepository({ callOperation: session.callProtected }))
 </script>
 <template><RouterView /></template>

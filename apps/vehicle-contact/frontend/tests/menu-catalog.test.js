@@ -14,7 +14,7 @@ describe('permission-driven menu SSOT', () => {
     const ids = items.map((item) => item.id)
     expect(ids).toEqual([
       'dashboard', 'about', 'account-security', 'vehicle-search', 'qr-resolve', 'vehicle-registry', 'user-admin', 'organizations',
-      'campaigns', 'qr-governance', 'qr-print', 'system-settings', 'retention', 'vehicle-report', 'audit',
+      'campaigns', 'qr-governance', 'qr-print', 'system-settings', 'system-health', 'retention', 'vehicle-report', 'audit',
     ])
     expect(ids).not.toContain('registration-review')
     expect(ids).not.toContain('my-vehicles')
@@ -39,7 +39,7 @@ describe('permission-driven menu SSOT', () => {
   })
 
   it.each([
-    ['system.settings.read', 'system-settings'],
+    ['system.settings.read', ['system-settings', 'system-health']],
     ['organizations.read', 'organizations'],
     ['campaigns.manage', 'campaigns'],
     ['qr.manage', ['qr-governance', 'qr-print']],

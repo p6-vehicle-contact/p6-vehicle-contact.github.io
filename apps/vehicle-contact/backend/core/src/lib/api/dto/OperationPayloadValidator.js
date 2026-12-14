@@ -24,6 +24,7 @@ const SCHEMAS={
  'system.maintenance.status':[{},{}],
  'system.maintenance.set':[{startsAt:'s',endsAt:'s',message:'x'},{}],
  'system.maintenance.clear':[{},{}],
+ 'system.healthCheck':[{},{}],
  'system.ownerEmail.requestChange':[{password:'x',newEmail:'s'},{}],
  'system.ownerEmail.confirmChange':[{oldCode:'s',newCode:'s'},{}],
  'auth.login':[{username:'s',password:'x'},{}],

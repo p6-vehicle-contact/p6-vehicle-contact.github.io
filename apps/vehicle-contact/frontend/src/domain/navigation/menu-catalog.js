@@ -15,6 +15,7 @@ export const menuCatalog = Object.freeze([
   { id: 'qr-governance', icon: 'qr', label: 'จัดการ QR', description: 'ออก เพิกถอน และเปลี่ยน QR ภายใต้สิทธิ์ที่กำหนด', route: 'qr-governance', permissionsAny: ['qr.manage'] },
   { id: 'qr-print', icon: 'qr', label: 'พิมพ์ QR', description: 'เลือกรถแล้วสร้างแผ่น QR สำหรับพิมพ์หรือส่งโรงพิมพ์', route: 'qr-print', permissionsAny: ['qr.manage'] },
   { id: 'system-settings', icon: 'settings', label: 'ตั้งค่าระบบ', description: 'ตรวจสอบและปรับนโยบายการทำงานของระบบ', route: 'system-settings', permissionsAny: ['system.settings.read', 'system.settings.manage'] },
+  { id: 'system-health', icon: 'connection', label: 'สุขภาพระบบ', description: 'ตรวจว่าฐานข้อมูล รูปภาพ การสำรองข้อมูล และงานค้างปกติหรือไม่', route: 'system-health', permissionsAny: ['system.settings.read'] },
   { id: 'retention', icon: 'retention', label: 'การเก็บรักษาข้อมูล', description: 'ตรวจสอบหรือดำเนินงานตามนโยบายข้อมูล', route: 'retention-approval', permissionsAny: ['retention.read', 'retention.delete.approve'] },
   { id: 'vehicle-report', icon: 'registration', label: 'รายงานรถ', description: 'รถตามห้องพัก และรถตามคน ดาวน์โหลดเป็น Excel หรือ PDF', route: 'vehicle-report', permissionsAny: ['vehicle.report'] },
   { id: 'audit', icon: 'audit', label: 'ตรวจสอบ Audit', description: 'ตรวจสอบและส่งออกหลักฐานกิจกรรมที่ได้รับอนุญาต', route: 'audit-review', permissionsAny: ['audit.read'] },

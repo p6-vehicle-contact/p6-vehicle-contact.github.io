@@ -620,6 +620,13 @@
       "enabled": false
     },
     {
+      "id": "VC-SYSTEM-022",
+      "operation": "system.healthCheck",
+      "requiredPermission": "system.settings.read",
+      "identitySource": "SERVER_VERIFIED_SESSION",
+      "enabled": false
+    },
+    {
       "id": "VC-REGISTRATIONS-006",
       "operation": "registrations.status",
       "requiredPermission": null,
