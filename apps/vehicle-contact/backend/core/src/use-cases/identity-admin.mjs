@@ -5,7 +5,8 @@
 // port (the ONE hash rule, node:crypto); sessions are revoked by the shared revokeUserFlow. A write + its audit row are one
 // commit. One fix: the role journal lookup takes THE newest journal row (listNewest limit 1) — the legacy `.at(-1)` on a
 // 20-row newest-first window picked the oldest on Firestore.
-import {paginate} from '../lib/application/pagination/Pagination.js';
+import {paginate, pageWindow, pageOf} from '../lib/application/pagination/Pagination.js';
+import {MAX_LIMIT} from '../lib/infrastructure/persistence/firestore/FirestoreRules.js';
 import {listFilter} from '../lib/application/pagination/ListFilter.js';
 import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {revokeUserFlow} from '../lib/application/flows/AuthFlows.js';
@@ -44,11 +45,34 @@ export async function usersCreate(p, actor, deps) {
     accountAudit(deps, 'USER_CREATED', actor.userId, userId)]);
   return {userId};
 }
+const userRow = (u, organizationName, roles) => ({userId: u.user_id, username: u.username_normalized, displayName: u.display_name,
+  organizationId: u.org_id, organizationName, status: u.status, roles});
+const PAGE_OPTIONS_USERS = {defaultLimit: 50, maxLegacyLimit: 100};
+
+// no search text and no role chosen: only the page window and a COUNT, then the roles and organization of the rows shown
+async function usersPage(store, status, w) {
+  const filter = status ? {status} : {};
+  const [rows, total] = await store.readMany([{kind: 'list', name: 'vc_users', filter, limit: w.n}, {kind: 'count', name: 'vc_users', filter}]);
+  const shown = pageOf(rows || [], Number(total), w), users = Array.isArray(shown) ? shown : shown.items;
+  const orgIds = [...new Set(users.map(u => String(u.org_id || '')).filter(Boolean))];
+  const found = users.length ? await store.readMany([...users.map(u => ({kind: 'list', name: 'vc_user_roles', filter: {user_id: u.user_id}})),
+    ...orgIds.map(organization_id => ({kind: 'one', name: 'vc_organizations', filter: {organization_id}}))]) : [];
+  const names = new Map(orgIds.map((id, i) => [id, found[users.length + i]?.name || '']));
+  const items = users.map((u, i) => userRow(u, names.get(String(u.org_id || '')) || '',
+    (found[i] || []).filter(r => r.status === 'ACTIVE').map(r => String(r.role_id))));
+  return Array.isArray(shown) ? items : {...shown, items};
+}
+
 export async function usersList(p, _a, {store}) {
+  const f = listFilter(p, {status: ['ACTIVE', 'SUSPENDED'], extra: {role: ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN', 'STAFF', 'OWNER', 'RETENTION_WORKER']}});
+  if (!f.q && !f.role) {
+    const w = pageWindow(p, PAGE_OPTIONS_USERS);
+    if (w.n <= MAX_LIMIT) return usersPage(store, f.status, w);
+  }
+  // a search or a role needs every user (names are matched as typed, roles live in their own table)
   const [roleRows, userRows, orgRows] = await store.readMany([{kind: 'list', name: 'vc_user_roles'}, {kind: 'list', name: 'vc_users'},
     {kind: 'list', name: 'vc_organizations'}]);
   const orgName = new Map((orgRows || []).map(o => [String(o.organization_id), o.name]));
-  const f = listFilter(p, {status: ['ACTIVE', 'SUSPENDED'], extra: {role: ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN', 'STAFF', 'OWNER', 'RETENTION_WORKER']}});
   const rolesByUser = new Map();
   for (const r of roleRows || []) {
     if (r.status !== 'ACTIVE') continue;
@@ -56,11 +80,9 @@ export async function usersList(p, _a, {store}) {
     if (!rolesByUser.has(uid)) rolesByUser.set(uid, []);
     rolesByUser.get(uid).push(String(r.role_id));
   }
-  const items = (userRows || []).map(u => ({userId: u.user_id, username: u.username_normalized, displayName: u.display_name,
-    organizationId: u.org_id, organizationName: u.org_id ? orgName.get(String(u.org_id)) || '' : '', status: u.status,
-    roles: rolesByUser.get(String(u.user_id)) || []}))
+  const items = (userRows || []).map(u => userRow(u, u.org_id ? orgName.get(String(u.org_id)) || '' : '', rolesByUser.get(String(u.user_id)) || []))
     .filter(u => (!f.status || u.status === f.status) && (!f.role || u.roles.includes(f.role)) && f.text(u.displayName, u.username, u.organizationName));
-  return paginate(items, p, {defaultLimit: 50, maxLegacyLimit: 100});
+  return paginate(items, p, PAGE_OPTIONS_USERS);
 }
 export async function usersUpdate(p, actor, deps) {
   const userId = required(p.userId, 'USER_ID'), patch = {updated_at: deps.now()};
