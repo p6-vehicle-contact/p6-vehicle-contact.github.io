@@ -162,7 +162,7 @@ test('BR-08 G1: a table the set never had → BACKUP_TABLE_NOT_IN_SET; a broken 
   await nightly(w);
   editManifest(w, m => { delete m.tables.vc_users; });
   await assert.rejects(backupCompare({date: DATE, table: 'vc_users'}, OWNER, w.ctx), /BACKUP_TABLE_NOT_IN_SET/);
-  editManifest(w, m => { m.tables.vc_vehicles.rows = 20001; });
+  editManifest(w, m => { m.tables.vc_vehicles.rows = 250001; });
   await assert.rejects(backupCompare({date: DATE, table: 'vc_vehicles'}, OWNER, w.ctx), /BACKUP_TABLE_TOO_LARGE/);
   editManifest(w, m => { m.tables.vc_vehicles = {rows: 2}; });
   await assert.rejects(backupCompare({date: DATE, table: 'vc_vehicles'}, OWNER, w.ctx), /BACKUP_MANIFEST_INVALID/);
