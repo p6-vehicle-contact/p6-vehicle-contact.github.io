@@ -84,7 +84,7 @@ export const JOBS = Object.freeze({
   'drive-photo-housekeeping': async ({store, media, apply = false, nowMs = Date.now(), id = () => randomBytes(32).toString('hex')}) => {
     const backup = await runNightlyBackup({store, media, apply, nowMs, codec: BACKUP_CODEC, backendVersion: systemHealth().backendVersion});
     const requestExpiry = await runFlowAsync(pendingExpiryFlow({apply, nowMs, id}), {store});
-    const requestTrim = await runFlowAsync(approvedTrimFlow({apply, nowMs, id}), {store}); // VC-ADR-073 PR 2
+    const requestTrim = await runFlowAsync(approvedTrimFlow({apply, nowMs, id}), {store: wholeListStore(store)}); // VC-ADR-073 PR 2
     const vehicleDelete = await runApprovedVehicleDeletes({store, media, apply, nowMs, id, backupOk: backup.complete}); // VC-ADR-073 PR 3
     const photos = await runFlowAsync(drivePhotoHousekeepingFlow({apply, nowMs}), {store: wholeListStore(store), media});
     // BRIEF_SMART_VEHICLE_SEARCH_20261204: once, vehicles written before the plate-parts rule get their parts (then a marker skips it)

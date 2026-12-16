@@ -39,12 +39,13 @@ export function* pendingExpiryFlow({apply = false, nowMs, id}) {
 // Same shape as the expiry: OFF / dry run = counts only; each trim = ONE commit of the request update + its audit row.
 export function* approvedTrimFlow({apply = false, nowMs, id}) {
   if (!Number.isFinite(nowMs)) throw new Error('INVALID_CLOCK');
-  const [settingRow, approved] = yield {reads: [dataLifecycleRead,
-    {kind: 'list', name: 'vc_registration_requests', filter: {status: 'APPROVED'}, limit: 5000}]};
+  // no filter / limit: the job's store then reads this list to the end (use-cases/whole-lists); a capped read stops trimming silently
+  const [settingRow, requests] = yield {reads: [dataLifecycleRead, {kind: 'list', name: 'vc_registration_requests'}]};
+  const approved = (requests || []).filter(r => r.status === 'APPROVED');
   const setting = readDataLifecycle(settingRow);
   const due = dueApprovedRequests(approved, nowMs, setting.approvedTrimDays);
   const out = {rule: 'approved-trim', enabled: setting.approvedTrimEnabled, mode: apply && setting.approvedTrimEnabled ? 'APPLY' : 'COUNT_ONLY',
-    days: setting.approvedTrimDays, approved: (approved || []).length, due: due.length, trimmed: 0, failed: 0,
+    days: setting.approvedTrimDays, approved: approved.length, due: due.length, trimmed: 0, failed: 0,
     truncated: due.length > TRIM_PER_RUN, sample: due.slice(0, 10).map(r => short(r.request_id))};
   if (out.mode !== 'APPLY') return Object.freeze({...out, status: 'PASS'});
   const at = new Date(nowMs).toISOString();
