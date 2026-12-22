@@ -29,7 +29,7 @@ async function remove() {
     <p v-if="lastComplete" class="mt-2 text-sm font-semibold text-error">ชุดนี้เป็นชุดที่ใช้กู้ได้ชุดสุดท้าย ลบแล้วจะไม่มีข้อมูลสำรองเหลือ ควรกดสำรองข้อมูลตอนนี้ก่อน</p>
     <p v-if="error" class="mt-2 text-sm text-error" role="alert">{{ error }}</p>
     <div class="mt-3 flex flex-wrap gap-2">
-      <button class="btn btn-error min-h-11" type="button" :disabled="busy" data-backup-delete-confirm @click="remove">{{ busy ? 'กำลังลบ…' : 'ยืนยันลบชุดนี้' }}</button>
+      <button class="btn btn-error min-h-11" type="button" :disabled="busy" data-backup-delete-confirm @click="remove">{{ busy ? 'กำลังลบ… ประมาณครึ่งนาที' : 'ยืนยันลบชุดนี้' }}</button>
       <button class="btn btn-ghost min-h-11" type="button" :disabled="busy" @click="emit('close')">ยกเลิก</button>
     </div>
   </div>

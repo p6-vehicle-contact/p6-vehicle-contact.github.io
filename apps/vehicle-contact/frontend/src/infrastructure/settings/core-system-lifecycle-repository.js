@@ -11,6 +11,7 @@ export class SystemLifecycleContractError extends Error {
   }
 }
 export const RESTORE_PLAN_TIMEOUT_MS = 58_000
+export const BACKUP_DELETE_TIMEOUT_MS = 58_000 // one bridge call per file: 18 files took 25 s live (2026-12-22); the default is 20 s
 const need = (value) => { if (!value) throw new SystemLifecycleContractError(); return value }
 const str = (v) => (typeof v === 'string' ? v : '')
 const ids = (v) => (Array.isArray(v) ? v.map(str).filter(Boolean) : [])
@@ -65,7 +66,7 @@ export function createCoreSystemLifecycleRepository({ callOperation }) {
     },
     // VC-ADR-101: one set to the Drive trash
     async backupDelete({ date }) {
-      const d = need(await data('system.backup.delete', { date, confirm: true }))
+      const d = need(await data('system.backup.delete', { date, confirm: true }, { timeoutMs: BACKUP_DELETE_TIMEOUT_MS }))
       return { deleted: Number(d.deleted) || 0, failed: Number(d.failed) || 0 }
     },
     async backupCompare({ date, table, signal }) {
