@@ -63,6 +63,11 @@ export function createCoreSystemLifecycleRepository({ callOperation }) {
       return { sets: d.sets.map((x) => ({ date: need(str(x.date)), complete: x.complete === true, files: Number(x.files) || 0, bytes: Number(x.bytes) || 0 })),
         tables: d.tables.map(str).filter(Boolean), keep: Number(d.keep) || 0, restorable: Array.isArray(d.restorable) ? d.restorable.map(str).filter(Boolean) : [] }
     },
+    // VC-ADR-101: one set to the Drive trash
+    async backupDelete({ date }) {
+      const d = need(await data('system.backup.delete', { date, confirm: true }))
+      return { deleted: Number(d.deleted) || 0, failed: Number(d.failed) || 0 }
+    },
     async backupCompare({ date, table, signal }) {
       const d = need(await data('system.backup.compare', { date, table }, { signal }))
       const n = (k) => { if (!Number.isInteger(d[k])) throw new SystemLifecycleContractError(); return d[k] }

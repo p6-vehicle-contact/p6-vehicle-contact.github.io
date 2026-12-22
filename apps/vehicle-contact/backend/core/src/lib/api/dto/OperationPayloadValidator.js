@@ -20,6 +20,7 @@ const SCHEMAS={
  'system.backup.restoreRows':[{date:'s',table:'s',ids:'a',planDigest:'s',password:'x'},{}],
  // VC-ADR-082: back up now (a job; confirm must be true)
  'system.backup.now':[{confirm:'b'},{}],
+ 'system.backup.delete':[{date:'s',confirm:'b'},{}], // VC-ADR-101
  // VC-ADR-083: ปิดปรับปรุงระบบ (message up to 500 characters: checked by MaintenancePolicy)
  'system.maintenance.status':[{},{}],
  'system.maintenance.set':[{startsAt:'s',endsAt:'s',message:'x'},{}],

@@ -20,3 +20,10 @@ sequenceDiagram
     Admin->>Core: system.lifecycle.status {runId}
     Core-->>Admin: phase, setId, counts (no row content)
   end
+  opt delete one set (VC-ADR-101)
+    Admin->>Core: system.backup.delete {date, confirm: true}
+    Core->>Core: role, confirm, no lifecycle run, not tonight's unfinished set
+    Core->>Bridge: backupList, then backupTrash the manifest FIRST, then each part (Drive trash, 30 days)
+    Core->>DB: audit BACKUP_SET_DELETED (set id + counts)
+    Core-->>Admin: deleted, failed
+  end

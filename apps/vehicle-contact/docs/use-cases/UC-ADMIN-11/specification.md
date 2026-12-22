@@ -7,6 +7,7 @@ Live 2026-12-04 (backend 0.9.122 / GAS @177, FE 0.9.69): pressed in the web app 
 ## 1. Authority and scope
 - Decision VC-ADR-082; owner 2026-12-03 "ทำปุ่มสำรองข้อมุล จากนั้น restore ออกแบบ pipeline และ ดำเนินการ".
 - Operation: `system.backup.now` (`VC-SYSTEM-018`); progress through `system.lifecycle.status` (UC-ADMIN-06); job `system-lifecycle` with `kind: "BACKUP"`.
+- Operation: `system.backup.delete` (`VC-SYSTEM-023`, VC-ADR-101; owner 2026-12-22 "ต้องเลือกลบไฟล์ backup ได้ด้วย"): one chosen set to the Drive trash.
 - Not in scope: photo FILES (rows only, like the nightly set); the 4 transient tables.
 - Diagram source: [sequence.mmd](sequence.mmd).
 
@@ -20,6 +21,7 @@ A complete set `YYYYMMDDTHHMM` (Bangkok time) in the Drive backup folder: every 
 - FORBIDDEN: not a SYSTEM_ADMIN.
 - BACKUP_NOW_NOT_CONFIRMED: `confirm` is not `true` (nothing written).
 - LIFECYCLE_RATE_LIMIT, LIFECYCLE_IN_PROGRESS, LIFECYCLE_RUNNER_NOT_CONFIGURED, LIFECYCLE_RUNNER_FAILED.
+- Delete: BACKUP_DELETE_NOT_CONFIRMED; INVALID_REQUEST (bad set id); BACKUP_SET_NOT_FOUND; LIFECYCLE_IN_PROGRESS; BACKUP_SET_IN_USE (tonight's set without a manifest: being written). A Drive error on the manifest changes nothing; on a part it is counted in `failed`, the set is then incomplete and the delete can be repeated.
 - Job: FAILED at BACKUP (`BACKUP_SET_EXISTS` in the same minute as a restore, `BACKUP_READ_CAP`, a Drive error): the set has no manifest (incomplete, never offered for restore); the database is unchanged.
 
 ## 5. Persistence / external side effects
@@ -28,6 +30,7 @@ A complete set `YYYYMMDDTHHMM` (Bangkok time) in the Drive backup folder: every 
 
 ## 6. Acceptance trace
 - Test case IDs: `BN-01`..`BN-06` (`backend/core/tests/backup-now.test.mjs`), `RA-08` (10 T sets kept).
+- Delete: `BD-01`..`BD-03` (`backend/core/tests/backup-delete.test.mjs`); live probe `SYSTEM.BACKUP.DELETE` (`confirm: false`).
 - Live probe: `SYSTEM.BACKUP.NOW` (`confirm: false` → `BACKUP_NOW_NOT_CONFIRMED`) in `SYSTEM_ADMIN_BACKUP_PROBES`.
 - Live proof: open (press in the web app, the set checks out, then a whole-system restore from it).
 
@@ -60,5 +63,12 @@ sequenceDiagram
   loop until DONE or FAILED
     Admin->>Core: system.lifecycle.status {runId}
     Core-->>Admin: phase, setId, counts (no row content)
+  end
+  opt delete one set (VC-ADR-101)
+    Admin->>Core: system.backup.delete {date, confirm: true}
+    Core->>Core: role, confirm, no lifecycle run, not tonight's unfinished set
+    Core->>Bridge: backupList, then backupTrash the manifest FIRST, then each part (Drive trash, 30 days)
+    Core->>DB: audit BACKUP_SET_DELETED (set id + counts)
+    Core-->>Admin: deleted, failed
   end
 ```

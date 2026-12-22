@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import BackupDeleteConfirm from './BackupDeleteConfirm.vue'
 import BackupRestoreForm from './BackupRestoreForm.vue'
 import RestoreAllDialog from './RestoreAllDialog.vue'
 import { BACKUP_PROBLEMS, backupDateText, backupErrorText, backupSizeText, drillSummary, failedResult } from '../../../domain/settings/backup-review.js'
@@ -28,6 +29,10 @@ const done = ref(false)
 const askBackup = ref(false)
 const backingUp = ref(false)
 const backupError = ref('')
+
+const deleting = ref('') // VC-ADR-101: the set whose delete question is open
+const deleteNote = ref('')
+async function onDeleted(note) { deleting.value = ''; deleteNote.value = note; results.value = []; done.value = false; restoring.value = ''; restoreAll.value = ''; await load() }
 
 const dateText = backupDateText
 const sizeText = backupSizeText
@@ -96,16 +101,20 @@ onMounted(load)
         <p v-if="!sets.length" class="text-sm">ยังไม่มีชุดสำรอง (ชุดแรกจะเกิดหลังงานกลางคืน)</p>
         <div v-else class="p6-table-wrap" tabindex="0" role="region" aria-label="รายการชุดสำรอง (เลื่อนได้)">
           <table class="p6-table" aria-label="ชุดสำรองข้อมูล">
-            <thead><tr><th>วันที่</th><th>สถานะ</th><th class="p6-col-number">ไฟล์</th><th class="p6-col-number">ขนาด</th></tr></thead>
+            <thead><tr><th>วันที่</th><th>สถานะ</th><th class="p6-col-number">ไฟล์</th><th class="p6-col-number">ขนาด</th><th><span class="sr-only">ลบ</span></th></tr></thead>
             <tbody>
               <tr v-for="s in sets" :key="s.date">
                 <td>{{ dateText(s.date) }}<span v-if="s.pre" class="badge badge-ghost badge-sm ml-1">ระหว่างวัน</span></td>
                 <td><span :class="['badge', s.complete ? 'badge-success' : 'badge-warning']">{{ s.complete ? 'สมบูรณ์' : 'ไม่สมบูรณ์ ห้ามใช้' }}</span></td>
                 <td class="p6-col-number">{{ n(s.files) }}</td><td class="p6-col-number">{{ sizeText(s.bytes) }}</td>
+                <td><button class="btn btn-sm btn-ghost min-h-11 text-error" type="button" :disabled="running" :aria-label="`ลบ ชุด ${dateText(s.date)}`" @click="deleting = s.date; deleteNote = ''">ลบ</button></td>
               </tr>
             </tbody>
           </table>
         </div>
+        <BackupDeleteConfirm v-if="deleting" :key="deleting" :date="deleting" :repository="repository"
+          :last-complete="completeSets.length === 1 && completeSets[0].date === deleting" @deleted="onDeleted" @close="deleting = ''" />
+        <p v-if="deleteNote" class="text-sm" role="status">{{ deleteNote }}</p>
         <div v-if="completeSets.length" class="flex flex-wrap items-end gap-3">
           <label class="form-control">
             <span class="label-text text-sm">ชุดที่จะตรวจ</span>
