@@ -79,7 +79,7 @@ onMounted(load)
     <div class="card-body gap-4">
       <div>
         <h2 id="backup-review-title" class="card-title text-lg">สำรองข้อมูล</h2>
-        <p class="text-sm text-base-content/70">ระบบสำรองทุกคืนตี 3:30 เป็นไฟล์ข้อความ <code>.jsonl</code> ใน Google Drive ส่วนตัว เก็บ {{ keep }} ชุดล่าสุด · การตรวจไม่แก้ข้อมูล การกู้ต้องยืนยันก่อนเสมอ</p>
+        <p class="text-sm text-base-content/70">ระบบสำรองในงานกลางคืนตามความถี่ที่ตั้งไว้ เป็นไฟล์ข้อความ <code>.jsonl</code> ใน Google Drive ส่วนตัว เก็บ {{ keep }} ชุดล่าสุด · การตรวจไม่แก้ข้อมูล การกู้ต้องยืนยันก่อนเสมอ</p>
       </div>
       <div class="flex flex-wrap items-center gap-2" data-backup-now>
         <button v-if="!askBackup" class="btn btn-outline min-h-11" type="button" @click="askBackup = true; backupError = ''">สำรองข้อมูลตอนนี้…</button>

@@ -19,7 +19,15 @@ const DESCRIBE = {
   }),
   backup: (c, at) => {
     if (!c.lastAt) return { lines: ['ยังไม่เคยมีการสำรองข้อมูลอัตโนมัติ'], todo: 'ให้แจ้งผู้ดูแลเทคนิค' }
-    const lines = [`สำรองครั้งล่าสุด ${at(c.lastAt)} ${c.backupComplete ? 'สำเร็จครบ' : 'ทำไม่ครบ'}`]
+    // VC-ADR-100: weekly by default; an admin may switch it off. The job itself runs every night
+    if (c.backupFrequency === 'OFF' && !c.late) {
+      return { lines: ['ปิดการสำรองอัตโนมัติอยู่', c.lastBackupAt ? `สำรองอัตโนมัติครั้งล่าสุด ${at(c.lastBackupAt)}` : 'ยังไม่เคยสำรองอัตโนมัติ',
+        ...(c.status !== 'PASS' ? ['งานล้างข้อมูลกลางคืนทำไม่ครบ'] : [])],
+      todo: 'ถ้าข้อมูลเสียหายจะกู้ได้แค่จากชุดที่มีอยู่ เปิดได้ที่ตั้งค่าระบบ แท็บ "ข้อมูลระบบ"' }
+    }
+    if (c.backupSkipped === 'OFF' && !c.late) return { lines: ['เปิดการสำรองอัตโนมัติแล้ว ยังไม่ถึงรอบแรก'], todo: 'รอรอบกลางคืนถัดไป หรือกดสำรองข้อมูลตอนนี้ที่หน้าตั้งค่าระบบ' }
+    const lines = [`สำรองครั้งล่าสุด ${at((c.backupComplete && c.lastBackupAt) || c.lastAt)} ${c.backupComplete ? 'สำเร็จครบ' : 'ทำไม่ครบ'}`]
+    if (c.backupFrequency === 'WEEKLY') lines.push('ตั้งไว้สัปดาห์ละครั้ง')
     // the night also does clean-up work: the data can be safe while that part failed
     if (c.backupComplete && c.status !== 'PASS') lines.push('งานล้างข้อมูลกลางคืนทำไม่ครบ')
     const todo = c.level === 'FAIL' ? 'งานกลางคืนหยุด ให้แจ้งผู้ดูแลเทคนิค'

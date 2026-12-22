@@ -3,6 +3,7 @@
 // single-field reads and one metadata call through the photo bridge. Each check stands alone — one that cannot be read
 // shows FAIL and the others still answer. Counts and codes only, never a row.
 import {NIGHTLY_RUN_KEY, nightlyRunView} from '../lib/domain/policies/NightlyRunPolicy.js';
+import {BACKUP_SCHEDULE_KEY, readBackupSchedule} from '../lib/domain/policies/BackupSchedulePolicy.js';
 import {MAINTENANCE_KEY, readMaintenance, maintenanceState} from '../lib/domain/policies/MaintenancePolicy.js';
 import {PUBLIC_REGISTRATION_KEY, readPublicRegistration} from '../lib/domain/policies/PublicRegistrationPolicy.js';
 import {CAPTCHA_KEY, readCaptcha} from '../lib/domain/policies/CaptchaPolicy.js';
@@ -66,8 +67,10 @@ async function stuck(store, at) {
 }
 
 function backup(rows, at) {
-  const run = nightlyRunView(rowOf(rows, NIGHTLY_RUN_KEY), Date.parse(at));
-  const level = run.late ? 'FAIL' : run.status !== 'PASS' || !run.backupComplete ? 'WARN' : 'OK';
+  const {frequency} = readBackupSchedule(rowOf(rows, BACKUP_SCHEDULE_KEY));
+  const run = nightlyRunView(rowOf(rows, NIGHTLY_RUN_KEY), Date.parse(at), frequency);
+  // switched off by an admin: always worth a look (WARN), because nothing else keeps a copy of the data
+  const level = run.late ? 'FAIL' : run.status !== 'PASS' || !run.backupComplete || frequency === 'OFF' ? 'WARN' : 'OK';
   return {level, ...run};
 }
 

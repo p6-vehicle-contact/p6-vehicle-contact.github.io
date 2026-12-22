@@ -15,6 +15,7 @@ import RejectedRetentionSettings from '../features/settings/components/RejectedR
 import DataLifecycleSettings from '../features/settings/components/DataLifecycleSettings.vue'
 import SystemLifecyclePanel from '../features/settings/components/SystemLifecyclePanel.vue'
 import BackupReviewPanel from '../features/settings/components/BackupReviewPanel.vue'
+import BackupScheduleSettings from '../features/settings/components/BackupScheduleSettings.vue'
 import LifecycleLimitsSettings from '../features/settings/components/LifecycleLimitsSettings.vue'
 import ApplicantWatchSettings from '../features/settings/components/ApplicantWatchSettings.vue'
 import CaptchaSettings from '../features/settings/components/CaptchaSettings.vue'
@@ -116,6 +117,8 @@ const usedSizes = computed(() => [...new Set((systemSettings.settings.value?.sti
       <SystemLifecyclePanel v-if="lifecycleRepository && systemSettings.canManage.value" ref="lifecyclePanel" class="mb-6" :repository="lifecycleRepository" :system-admin="isSystemAdmin" @access="isDataOwner = $event === 'owner'" @finished="backupPanel?.load()" />
       <LifecycleLimitsSettings v-if="isDataOwner && systemSettings.settings.value?.lifecycleLimits" class="mb-6" :limits="systemSettings.settings.value.lifecycleLimits"
         :phase="systemSettings.limitsPhase.value" :failure-code="systemSettings.limitsFailure.value?.code || ''" @save="saveLifecycleLimits" />
+      <BackupScheduleSettings v-if="systemSettings.settings.value?.backupSchedule" class="mb-6" :value="systemSettings.settings.value.backupSchedule"
+        :can-manage="systemSettings.canManage.value" :phase="systemSettings.backupPhase.value" :failure-code="systemSettings.backupFailure.value?.code || ''" @save="systemSettings.saveBackupSchedule" />
       <BackupReviewPanel ref="backupPanel" v-if="isSystemAdmin && lifecycleRepository?.backupList" class="mb-6" :repository="lifecycleRepository" @restore-started="lifecyclePanel?.started($event)" />
       <SystemLifecycleCards v-if="lifecycle" :lifecycle="lifecycle" :show-reset-card="canReset" />
       <SystemResetPanel v-if="canReset && (!lifecycle || lifecycle.testDataReset.available)" class="mt-6" :repository="settingsRepository" />

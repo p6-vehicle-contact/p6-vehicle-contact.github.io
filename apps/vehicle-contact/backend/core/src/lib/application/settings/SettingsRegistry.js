@@ -18,6 +18,7 @@ import {VEHICLE_SEARCH_KEY, parseVehicleSearch, readVehicleSearch, vehicleSearch
 import {APPLICANT_WATCH_KEY, parseApplicantWatch, readApplicantWatch, applicantWatchSummary} from '../../domain/policies/ApplicantWatchPolicy.js';
 import {CAPTCHA_KEY, parseCaptcha, readCaptcha, captchaSummary} from '../../domain/policies/CaptchaPolicy.js';
 import {RESIDENCE_KEY, parseResidence, readResidence, residenceSummary} from '../../domain/policies/ResidencePolicy.js';
+import {BACKUP_SCHEDULE_KEY, parseBackupSchedule, readBackupSchedule} from '../../domain/policies/BackupSchedulePolicy.js';
 import {STICKER_EXPIRY_KEY, parseStickerExpiry, readStickerExpiry} from '../../domain/policies/StickerExpiryPolicy.js';
 export function createSettingsOperations({store, security, entries}) {
   const owner = new Map();
@@ -177,6 +178,16 @@ export const stickerExpirySettings = ({now}) => ({
   prepare(values, store) {
     const before = readStickerExpiry(store.one('vc_settings', {key: STICKER_EXPIRY_KEY})), next = parseStickerExpiry(values[STICKER_EXPIRY_KEY], before, now());
     return {rows: [[STICKER_EXPIRY_KEY, JSON.stringify(next)]], audit: {action: 'STICKER_EXPIRY_UPDATED', summary: `STICKER_EXPIRY_UPDATED ${before.days} -> ${next.days} days`}};
+  },
+});
+
+// VC-ADR-100: how often the nightly job backs up (DAILY / WEEKLY / OFF); system admin, audited before -> after
+export const backupScheduleSettings = () => ({
+  keys: [BACKUP_SCHEDULE_KEY],
+  view: store => ({[BACKUP_SCHEDULE_KEY]: readBackupSchedule(store.one('vc_settings', {key: BACKUP_SCHEDULE_KEY}))}),
+  prepare(values, store) {
+    const next = parseBackupSchedule(values[BACKUP_SCHEDULE_KEY]), before = readBackupSchedule(store.one('vc_settings', {key: BACKUP_SCHEDULE_KEY}));
+    return {rows: [[BACKUP_SCHEDULE_KEY, JSON.stringify(next)]], audit: {action: 'BACKUP_SCHEDULE_UPDATED', summary: `BACKUP_SCHEDULE_UPDATED ${before.frequency} -> ${next.frequency}`}};
   },
 });
 
