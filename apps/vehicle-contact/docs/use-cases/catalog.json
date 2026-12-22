@@ -5,8 +5,8 @@
   "source": "API v1 inventory; runs on p6vc-core (backend 0.9.75, FE 0.9.27, main e6870af); Firestore; GAS media bridge for Drive",
   "status": "LIVE_DEV_API_SCOPE_VERIFIED_PRODUCTION_GATES_OPEN",
   "liveEvidence": {
-    "operations": 94,
-    "sessionProtectedOperations": 84,
+    "operations": 95,
+    "sessionProtectedOperations": 85,
     "publicOperations": [
       "system.health",
       "auth.login",
@@ -1172,10 +1172,11 @@
     },
     {
       "id": "UC-ADMIN-11",
-      "title": "Back up now",
+      "title": "Back up now; delete a backup set",
       "actor": "any SYSTEM_ADMIN (the role in the session; VC-ADR-079 / VC-ADR-082), in the web app",
       "ops": [
-        "system.backup.now"
+        "system.backup.now",
+        "system.backup.delete"
       ],
       "jobs": [
         "system-lifecycle"
@@ -1187,6 +1188,9 @@
         "BN-04",
         "BN-05",
         "BN-06",
+        "BD-01",
+        "BD-02",
+        "BD-03",
         "RA-08"
       ],
       "pre": "The session user holds SYSTEM_ADMIN and sends confirm:true; 6 a day, 10 minutes apart; no lifecycle run in progress. No password / code / phrase (nothing in the database changes); in PRODUCTION it neither waits for nor starts the real-use gap.",
@@ -1202,11 +1206,13 @@
       "requirement": "APPROVED_REQUIREMENTS_BASELINE_R01_R26.md (section-level mapping; no unverified R number asserted)",
       "source": [
         "backend/core/src/use-cases/backup-now.mjs",
+        "backend/core/src/use-cases/backup-delete.mjs",
         "backend/core/src/use-cases/backup-writer.mjs",
         "backend/core/src/use-cases/system-lifecycle-job.mjs"
       ],
       "testSources": [
-        "backend/core/tests/backup-now.test.mjs"
+        "backend/core/tests/backup-now.test.mjs",
+        "backend/core/tests/backup-delete.test.mjs"
       ]
     },
     {

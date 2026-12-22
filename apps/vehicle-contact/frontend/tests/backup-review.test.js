@@ -57,4 +57,10 @@ describe('backup review (UC-ADMIN-08)', () => {
     expect(RESTORE_ACTIONS.CREATE).toContain('สร้างกลับ')
   })
   // the card itself: BRV-E2E-01 (e2e/backup-review.e2e.js)
+  it('BRV-UI-06 delete a set: sends the set and confirm only; its errors have words', async () => {
+    const callOperation = vi.fn(async () => ({ data: { date: '20261203', deleted: 16, failed: 1 } }))
+    expect(await createCoreSystemLifecycleRepository({ callOperation }).backupDelete({ date: '20261203' })).toEqual({ deleted: 16, failed: 1 })
+    expect(callOperation.mock.calls[0].slice(0, 2)).toEqual(['system.backup.delete', { date: '20261203', confirm: true }])
+    for (const code of ['BACKUP_SET_NOT_FOUND', 'BACKUP_SET_IN_USE', 'LIFECYCLE_IN_PROGRESS']) expect(backupErrorText(code)).not.toContain(code)
+  })
 })

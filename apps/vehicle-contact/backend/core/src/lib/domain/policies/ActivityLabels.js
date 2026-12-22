@@ -60,6 +60,7 @@ export const CHANGE_LABEL = Object.freeze({
   MAINTENANCE_SCHEDULED: 'ตั้งเวลาปิดปรับปรุงระบบ',
   MAINTENANCE_CLEARED: 'ยกเลิกการปิดปรับปรุงระบบ',
   BACKUP_NOW_DONE: 'สำรองข้อมูลทันที',
+  BACKUP_SET_DELETED: 'ลบชุดสำรองข้อมูล',
   BACKUP_RESTORE_ALL: 'กู้ข้อมูลทั้งระบบ',
   BACKUP_RESTORE_CREATE: 'กู้แถวข้อมูล (สร้างคืน)',
   BACKUP_RESTORE_REPLACE: 'กู้แถวข้อมูล (เขียนทับ)',

@@ -82,6 +82,7 @@ system.backup.compare|เทียบข้อมูลสำรองกับ�
 system.backup.restorePreview|ดูตัวอย่างก่อนกู้ข้อมูล
 system.backup.restoreRows|กู้ข้อมูลบางรายการ
 system.backup.now|สำรองข้อมูลเดี๋ยวนี้
+system.backup.delete|ลบชุดสำรองข้อมูล
 system.maintenance.status|ดูสถานะปิดปรับปรุง
 system.maintenance.set|ตั้งช่วงปิดปรับปรุง
 system.maintenance.clear|ยกเลิกปิดปรับปรุง

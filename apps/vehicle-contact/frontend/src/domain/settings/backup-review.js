@@ -21,6 +21,10 @@ export const BACKUP_ERRORS = Object.freeze({
   RESTORE_CONFLICT: 'มีแถวอื่นใช้ทะเบียน / QR / ชื่อผู้ใช้เดียวกันอยู่ตอนนี้ — กู้ไม่ได้',
   RESTORE_TOO_LARGE: 'เลือกมากเกินไปในครั้งเดียว',
   INVALID_REQUEST: 'คำขอไม่ถูกต้อง (เลือก 1–20 แถว)',
+  // VC-ADR-101: delete a set
+  BACKUP_SET_NOT_FOUND: 'ไม่พบชุดนี้แล้ว อาจถูกลบไปก่อนหน้า',
+  BACKUP_SET_IN_USE: 'ชุดนี้กำลังถูกเขียนอยู่ ลองใหม่ภายหลัง',
+  LIFECYCLE_IN_PROGRESS: 'มีงานสำรองหรือกู้ข้อมูลกำลังทำอยู่ รอให้เสร็จก่อน',
 })
 export const RESTORE_ACTIONS = Object.freeze({ CREATE: 'สร้างกลับ (หายไป)', REPLACE: 'เขียนทับ (ต่างจากตอนนี้)', SAME: 'เหมือนเดิม ข้าม' })
 export const RESTORE_MAX_IDS = 20 // the server's limit (BackupRestorePolicy.js); the form stops at it

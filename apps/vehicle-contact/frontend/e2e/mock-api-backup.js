@@ -6,8 +6,11 @@ export function backupHandlers({ life, admin }) {
     'system.backup.now': admin((p) => { if (p.confirm !== true) return { error: 'BACKUP_NOW_NOT_CONFIRMED' }
       life.run = { runId: 'run-e2e-backup', kind: 'BACKUP' }; life.statusCalls = 0; return { runId: life.run.runId } }),
     'system.backup.list': admin(() => ({ sets: [...(life.backedUp ? [{ date: '20261204T1530', pre: true, complete: true, files: 20, bytes: 2300000 }] : []),
-      { date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }],
+      { date: '20261204', complete: false, files: 3, bytes: 4096 }, { date: '20261203', complete: true, files: 17, bytes: 2255650 }].filter((s) => !life.deletedSets?.includes(s.date)),
       tables: ['vc_users', 'vc_vehicles'], keep: 14, restorable: ['vc_users', 'vc_vehicles'] })),
+    // VC-ADR-101: delete one set
+    'system.backup.delete': admin((p) => { if (p.confirm !== true) return { error: 'BACKUP_DELETE_NOT_CONFIRMED' }
+      life.deletedSets = [...(life.deletedSets || []), p.date]; return { date: p.date, deleted: 17, failed: 0 } }),
     'system.backup.compare': admin((p) => { const gone = p.table === 'vc_vehicles' && !life.restored; return p.date !== '20261203' ? { error: 'BACKUP_SET_INCOMPLETE' }
       : { date: p.date, table: p.table, verified: true, problems: [], backupRows: p.table === 'vc_vehicles' ? 121 : 9, manifestRows: p.table === 'vc_vehicles' ? 121 : 9,
         currentRows: gone ? 120 : p.table === 'vc_vehicles' ? 121 : 9, same: gone ? 120 : p.table === 'vc_vehicles' ? 121 : 9, changed: 0, missingNow: gone ? 1 : 0, newSince: 0,

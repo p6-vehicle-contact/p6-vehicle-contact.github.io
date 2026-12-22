@@ -52,6 +52,7 @@ import {qrIssue, qrRevoke, qrReplace, qrExport, qrRenew} from '../use-cases/qr-m
 import {backupList, backupCompare} from '../use-cases/backup-review.mjs';
 import {backupRestorePreview, backupRestoreRows} from '../use-cases/backup-restore.mjs';
 import {backupNow} from '../use-cases/backup-now.mjs';
+import {backupDelete} from '../use-cases/backup-delete.mjs';
 import {maintenanceStatus, maintenanceSet, maintenanceClear, readWindow} from '../use-cases/maintenance.mjs';
 import {MAINTENANCE_OPEN_OPS, exempt, maintenanceState} from '../lib/domain/policies/MaintenancePolicy.js';
 import {systemMode, lifecyclePreview, lifecycleRequestCode, lifecycleStart, lifecycleStatus, ownerEmailGet, ownerEmailRequestChange,
@@ -118,6 +119,7 @@ export const USE_CASES = Object.freeze({
   'system.backup.restoreRows': backupRestoreRows,
   // VC-ADR-082: back up now — a work order for the system-lifecycle job (UC-ADMIN-11)
   'system.backup.now': backupNow,
+  'system.backup.delete': backupDelete, // VC-ADR-101: one set to the Drive trash
   // VC-ADR-083: ปิดปรับปรุงระบบ (UC-ADMIN-12) — the window; the gate is in dispatch below
   'system.maintenance.status': maintenanceStatus,
   'system.maintenance.set': maintenanceSet,
@@ -194,7 +196,7 @@ const MEDIA_OPERATIONS = new Set(['vehicles.photo', 'photos.upload', 'system.res
   // VC-ADR-068 B3: the e-mail code goes through the bridge (mailOwner)
   'system.lifecycle.requestCode', 'system.lifecycle.start', 'system.ownerEmail.requestChange', 'system.ownerEmail.confirmChange',
   // VC-ADR-078 PR 3: the backup files are read through the bridge
-  'system.backup.list', 'system.backup.compare', 'system.backup.restorePreview', 'system.backup.restoreRows',
+  'system.backup.list', 'system.backup.compare', 'system.backup.restorePreview', 'system.backup.restoreRows', 'system.backup.delete',
   // VC-ADR-079: the whole-system restore plan (preview kind RESTORE) reads every file of the set — found by LC-14
   'system.lifecycle.preview']);
 // a process memo (key → value, expires): the 645 reference rows change only through the seed installer (as the legacy, 5 min)
