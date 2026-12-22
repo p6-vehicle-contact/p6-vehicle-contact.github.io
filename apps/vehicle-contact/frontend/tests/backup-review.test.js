@@ -61,6 +61,7 @@ describe('backup review (UC-ADMIN-08)', () => {
     const callOperation = vi.fn(async () => ({ data: { date: '20261203', deleted: 16, failed: 1 } }))
     expect(await createCoreSystemLifecycleRepository({ callOperation }).backupDelete({ date: '20261203' })).toEqual({ deleted: 16, failed: 1 })
     expect(callOperation.mock.calls[0].slice(0, 2)).toEqual(['system.backup.delete', { date: '20261203', confirm: true }])
+    expect(callOperation.mock.calls[0][2].timeoutMs).toBeGreaterThan(50_000) // 18 files took 25 s live
     for (const code of ['BACKUP_SET_NOT_FOUND', 'BACKUP_SET_IN_USE', 'LIFECYCLE_IN_PROGRESS']) expect(backupErrorText(code)).not.toContain(code)
   })
 })

@@ -22,6 +22,7 @@ export const BACKUP_ERRORS = Object.freeze({
   RESTORE_TOO_LARGE: 'เลือกมากเกินไปในครั้งเดียว',
   INVALID_REQUEST: 'คำขอไม่ถูกต้อง (เลือก 1–20 แถว)',
   // VC-ADR-101: delete a set
+  TIMEOUT: 'ใช้เวลานานกว่าที่คาด อาจทำเสร็จแล้ว โหลดหน้าใหม่เพื่อดูรายการล่าสุด',
   BACKUP_SET_NOT_FOUND: 'ไม่พบชุดนี้แล้ว อาจถูกลบไปก่อนหน้า',
   BACKUP_SET_IN_USE: 'ชุดนี้กำลังถูกเขียนอยู่ ลองใหม่ภายหลัง',
   LIFECYCLE_IN_PROGRESS: 'มีงานสำรองหรือกู้ข้อมูลกำลังทำอยู่ รอให้เสร็จก่อน',
