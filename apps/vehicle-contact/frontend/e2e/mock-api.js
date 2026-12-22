@@ -45,6 +45,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   const publicRequests = []
   let applicantWatch = { ...APPLICANT_WATCH_DEFAULTS } // VC-ADR-092: the server's own rule
   let captcha = { enabled: false } // VC-ADR-093
+  let backupSchedule = { frequency: 'WEEKLY' } // VC-ADR-100
   let dataLifecycle = { pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30, cancelledDeleteEnabled: false }
   let uploads = 0
   const PUBLIC_REFERENCES = { mode: 'ADVISORY', version: 'ref-e2e', organizations: [{ code: 'org-1', label: 'สภ.เมืองนครราชสีมา' }],
@@ -71,7 +72,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       organizationId: i % 3 ? 'o2' : 'o1', status: i % 5 === 4 ? 'SUSPENDED' : 'ACTIVE', roles: i % 4 === 0 ? ['REGISTRATION_ADMIN'] : ['STAFF'] })),
   ]
   const campaigns = [
-    { campaignId: 'c1', name: 'ลงทะเบียนรถ สภ.ปากช่อง ธันวาคม 2569', startsAt: at(-600), endsAt: at(60 * 24 * 20), maxSubmissions: 200, submittedCount: 37, status: 'ACTIVE', state: 'OPEN', campaignToken: CODE(201) },
+    { campaignId: 'c1', name: 'ลงทะเบียนรถ สภ.ปากช่อง ธันวาคม 2569', startsAt: at(-600), endsAt: new Date(Date.now() + 20 * 86400000).toISOString() /* open on any day the test runs */, maxSubmissions: 200, submittedCount: 37, status: 'ACTIVE', state: 'OPEN', campaignToken: CODE(201) },
     { campaignId: 'c2', name: 'แคมเปญล่วงหน้า', startsAt: at(60 * 24 * 3), endsAt: at(60 * 24 * 30), maxSubmissions: 50, submittedCount: 0, status: 'ACTIVE', state: 'UPCOMING', campaignToken: CODE(202) },
     { campaignId: 'c3', name: 'แคมเปญเก่า', startsAt: at(-60 * 24 * 60), endsAt: at(-60 * 24 * 30), maxSubmissions: 10, submittedCount: 10, status: 'ACTIVE', state: 'ENDED', campaignToken: CODE(203) },
   ]
@@ -122,7 +123,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
   const owned = ownerHandlers({ page, roles, at, vehicles }) // VC-ADR-092 PR 5a
   const reviewing = reviewHandlers({ page, at }) // VC-ADR-092 PR 5b
   // system.config.get and the answer of system.config.update (the core answers update with the same view)
-  const configView = () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle, applicant_watch: applicantWatch, captcha })
+  const configView = () => ({ idle_timeout_minutes: '30', retention_days: '365', sticker_categories: withInk(stickerConfig), ...logView(), photo_policy: photoPolicy, systemLifecycle: lifecycle, rejected_request_days: rejectedDays, lifecycle_limits: lifecycleLimits, sticker_print: stickerPrint, public_registration: publicRegistration, data_lifecycle: dataLifecycle, applicant_watch: applicantWatch, captcha, backup_schedule: backupSchedule })
   const handlers = {
     ...owned.handlers,
     ...reviewing.handlers,
@@ -159,6 +160,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       // VC-ADR-065: the server's own rule for the days a rejected request is kept
       // VC-ADR-068: the server's own rule for the Init press limits
       if (p.values && 'lifecycle_limits' in p.values) { try { lifecycleLimits = { ...parseLimits(p.values.lifecycle_limits) } } catch { return { error: 'INVALID_REQUEST' } } }
+      if (p.values?.backup_schedule) backupSchedule = p.values.backup_schedule
       if (p.values && 'captcha' in p.values) { try { captcha = parseCaptcha(p.values.captcha) } catch { return { error: 'INVALID_SETTING_VALUE' } } }
       if (p.values && 'applicant_watch' in p.values) { try { applicantWatch = parseApplicantWatch(p.values.applicant_watch) } catch { return { error: 'INVALID_SETTING_VALUE' } } }
       if (p.values && 'public_registration' in p.values) { try { publicRegistration = { ...parsePublicRegistration(p.values.public_registration) } } catch { return { error: 'INVALID_REQUEST' } } }

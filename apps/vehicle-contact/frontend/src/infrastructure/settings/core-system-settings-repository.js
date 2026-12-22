@@ -3,6 +3,7 @@ import { toLogCounts, toLogPolicy } from '../../domain/settings/log-policy.js'
 import { toPhotoPolicy } from '../../domain/media/photo-policy.js'
 import { toSystemLifecycle } from '../../domain/settings/system-lifecycle.js'
 import { toNightlyRun } from '../../domain/settings/nightly-run.js'
+import { BACKUP_SCHEDULE_KEY, toBackupSchedule } from '../../domain/settings/backup-schedule.js'
 import { toRejectedDays } from '../../domain/settings/rejected-retention.js'
 import { DATA_LIFECYCLE_KEY, toDataLifecycle } from '../../domain/settings/data-lifecycle.js'
 import { LIFECYCLE_LIMITS_KEY, toLifecycleLimits } from '../../domain/settings/lifecycle-limits.js'
@@ -54,6 +55,8 @@ function mapSettings(value) {
     publicRegistration: toPublicRegistration(value[PUBLIC_REGISTRATION_KEY]),
     // VC-ADR-089 M2: when the nightly job last ran (backend >= 0.9.129; null before that → nothing shown)
     nightlyRun: toNightlyRun(value.nightlyRun),
+    // VC-ADR-100: how often the nightly job backs up (null on an older backend → the card is hidden)
+    backupSchedule: toBackupSchedule(value[BACKUP_SCHEDULE_KEY]),
     // VC-ADR-092: the approval warning thresholds (backend >= 0.9.138; null before that → the card is hidden)
     applicantWatch: toApplicantWatch(value[APPLICANT_WATCH_KEY]),
     // VC-ADR-093: the CAPTCHA switch (backend >= 0.9.139; null before that → the card is hidden)
@@ -145,6 +148,10 @@ export function createCoreSystemSettingsRepository({ callOperation }) {
     },
     async updateStickerExpiry({ value, signal }) {
       const response = await callOperation('system.config.update', { values: { sticker_expiry: { days: value.days } } }, { signal })
+      return { settings: mapSettings(response.data), requestId: response.requestId }
+    },
+    async updateBackupSchedule({ value, signal }) {
+      const response = await callOperation('system.config.update', { values: { [BACKUP_SCHEDULE_KEY]: { frequency: value.frequency } } }, { signal })
       return { settings: mapSettings(response.data), requestId: response.requestId }
     },
     async updateRejectedDays({ days, signal }) {

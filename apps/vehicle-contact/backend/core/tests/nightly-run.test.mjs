@@ -11,10 +11,10 @@ const H = 3600000, NOW = Date.parse('2026-12-04T20:30:00.000Z');
 const row = value => ({key: NIGHTLY_RUN_KEY, value: JSON.stringify(value)});
 
 test('NR-01 the view: never ran / ran recently / stopped (more than 48 h) / a broken row = never', () => {
-  assert.deepEqual(nightlyRunView(null, NOW), {lastAt: '', status: 'NEVER', backupComplete: false, backupCode: '', late: true});
+  assert.deepEqual(nightlyRunView(null, NOW), {lastAt: '', status: 'NEVER', backupComplete: false, backupCode: '', late: true, backupSkipped: '', lastBackupAt: '', backupFrequency: ''});
   const at = new Date(NOW - 20 * H).toISOString();
   assert.deepEqual(nightlyRunView(row({at, status: 'PASS', backupComplete: true, backupCode: ''}), NOW),
-    {lastAt: at, status: 'PASS', backupComplete: true, backupCode: '', late: false});
+    {lastAt: at, status: 'PASS', backupComplete: true, backupCode: '', late: false, backupSkipped: '', lastBackupAt: at, backupFrequency: ''});
   assert.equal(nightlyRunView(row({at: new Date(NOW - (NIGHTLY_LATE_HOURS + 1) * H).toISOString(), status: 'PASS'}), NOW).late, true);
   assert.equal(nightlyRunView(row({at: new Date(NOW - (NIGHTLY_LATE_HOURS - 1) * H).toISOString(), status: 'PASS'}), NOW).late, false);
   assert.equal(nightlyRunView({key: NIGHTLY_RUN_KEY, value: '{broken'}, NOW).status, 'NEVER');
@@ -24,9 +24,9 @@ test('NR-01 the view: never ran / ran recently / stopped (more than 48 h) / a br
 test('NR-02 the stored value: counts and codes only — PASS only when the whole night passed', () => {
   const at = new Date(NOW).toISOString();
   assert.deepEqual(nightlyRunValue({status: 'PASS', backup: {complete: true, code: null}, rows: [{secret: 1}]}, at),
-    {at, status: 'PASS', backupComplete: true, backupCode: ''});
+    {at, status: 'PASS', backupComplete: true, backupCode: '', backupSkipped: '', lastBackupAt: at});
   assert.deepEqual(nightlyRunValue({status: 'PARTIAL', backup: {complete: false, code: 'BACKUP_READ_CAP'}}, at),
-    {at, status: 'PARTIAL', backupComplete: false, backupCode: 'BACKUP_READ_CAP'});
+    {at, status: 'PARTIAL', backupComplete: false, backupCode: 'BACKUP_READ_CAP', backupSkipped: '', lastBackupAt: ''});
   assert.equal(nightlyRunValue(null, at).status, 'PARTIAL');
 });
 

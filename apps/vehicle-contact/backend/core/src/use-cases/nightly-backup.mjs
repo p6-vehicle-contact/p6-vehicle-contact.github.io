@@ -7,6 +7,10 @@ import {BACKUP_TABLES, BACKUP_KEEP_SETS, BACKUP_READ_CAP, BACKUP_WARN_AT, BACKUP
   from '../lib/domain/policies/BackupPolicy.js';
 import {listBackupFiles, writeBackupSet} from './backup-writer.mjs';
 
+// VC-ADR-100: the report of a night without a backup (weekly and not due yet, or switched off) — not a failure, no mail
+export const skippedBackup = (skipped, nowMs) => Object.freeze({rule: 'nightly-backup', mode: 'SKIPPED', skipped, date: backupDate(nowMs),
+  rows: 0, files: 0, complete: false, code: null, status: 'PASS'});
+
 // codec: {bytes(text) -> number, base64(text) -> string, sha256(text) -> hex} (node:crypto / Buffer live in the facade)
 export async function runNightlyBackup({store, media, apply = false, nowMs = Date.now(), codec, backendVersion = '',
   now = () => new Date().toISOString(), readCap = BACKUP_READ_CAP, partBytes = BACKUP_PART_BYTES, keep = BACKUP_KEEP_SETS}) {

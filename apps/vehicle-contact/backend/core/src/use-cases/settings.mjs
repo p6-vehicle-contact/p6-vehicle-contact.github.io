@@ -7,13 +7,14 @@
 //           entry; the planned writes go out in ONE batch (all or nothing); this instance's log-policy memo is refreshed;
 //           the answer is a fresh get (round 2)
 // Unlike the legacy view, log_policy is read from the row itself, not from the one-minute memo (never older).
-import {createSettingsOperations, stickerExpirySettings, lifecycleLimitsSettings, numericSettings, photoPolicySettings, rejectedRetentionSettings, stickerPrintSettings, publicRegistrationSettings, dataLifecycleSettings, vehicleSearchSettings, applicantWatchSettings, captchaSettings, residenceSettings} from '../lib/application/settings/SettingsRegistry.js';
+import {createSettingsOperations, stickerExpirySettings, lifecycleLimitsSettings, numericSettings, photoPolicySettings, rejectedRetentionSettings, stickerPrintSettings, publicRegistrationSettings, dataLifecycleSettings, vehicleSearchSettings, applicantWatchSettings, captchaSettings, residenceSettings, backupScheduleSettings} from '../lib/application/settings/SettingsRegistry.js';
 import {LIMITS_KEY} from '../lib/domain/policies/LifecyclePolicy.js';
 import {stickerSettings} from '../lib/application/use-cases/StickerCategoryOperations.js';
 import {logPolicySettings} from '../lib/application/use-cases/LogPolicyOperations.js';
 import {LOG_SETTING_KEY, readLogPolicy} from '../lib/domain/policies/LogPolicy.js';
 import {systemLifecycleView} from './system-init.mjs';
 import {NIGHTLY_RUN_KEY, nightlyRunView} from '../lib/domain/policies/NightlyRunPolicy.js';
+import {BACKUP_SCHEDULE_KEY, readBackupSchedule} from '../lib/domain/policies/BackupSchedulePolicy.js';
 import {REJECTED_DAYS_KEY, REJECTED_STATUS, REJECTED_TTL_TABLES, readRejectedDays, rejectedExpireAt}
   from '../lib/domain/policies/RejectedRetentionPolicy.js';
 
@@ -69,7 +70,7 @@ async function readRound(store, logs) {
 function registryOver(snapshot, counts, {now, id, refreshLogPolicy}) {
   const policy = () => { const row = snapshot.one(SETTINGS, {key: LOG_SETTING_KEY}); return readLogPolicy(row && row.value); };
   return createSettingsOperations({store: snapshot, security: {now, secretToken: id}, entries: [numericSettings(), stickerSettings(),
-    logPolicySettings({policy, manager: {counts: () => counts}, memo: {clear: () => refreshLogPolicy && refreshLogPolicy()}}), photoPolicySettings(), rejectedRetentionSettings(), stickerExpirySettings({now}), lifecycleLimitsSettings(), stickerPrintSettings(), publicRegistrationSettings(), dataLifecycleSettings(), vehicleSearchSettings(), applicantWatchSettings(), captchaSettings(), residenceSettings()]});
+    logPolicySettings({policy, manager: {counts: () => counts}, memo: {clear: () => refreshLogPolicy && refreshLogPolicy()}}), photoPolicySettings(), rejectedRetentionSettings(), stickerExpirySettings({now}), lifecycleLimitsSettings(), stickerPrintSettings(), publicRegistrationSettings(), dataLifecycleSettings(), vehicleSearchSettings(), applicantWatchSettings(), captchaSettings(), residenceSettings(), backupScheduleSettings()]});
 }
 
 export async function configGet(_p, _principal, ctx) {
@@ -77,8 +78,9 @@ export async function configGet(_p, _principal, ctx) {
   // VC-ADR-063: the init / test-data-reset state rides on the same read (the screen shows two use cases, UC-ADMIN-05 / -04)
   // VC-ADR-089 M2: when the nightly job last ran (late = the job has stopped; the screens warn)
   const nightlyRow = rows.find(r => r && r.key === NIGHTLY_RUN_KEY) || null;
+  const {frequency} = readBackupSchedule(rows.find(r => r && r.key === BACKUP_SCHEDULE_KEY));
   return {...registryOver(settingsSnapshot(rows), counts, ctx)['system.config.get'](), systemLifecycle: systemLifecycleView(rows, ctx.resetEnabled),
-    nightlyRun: nightlyRunView(nightlyRow, Date.parse(ctx.now()))};
+    nightlyRun: nightlyRunView(nightlyRow, Date.parse(ctx.now()), frequency)};
 }
 
 export async function configUpdate(p, principal, ctx) {

@@ -21,7 +21,7 @@ export const CHANGE_LABEL = Object.freeze({
   REGISTRATION_PHOTO_VIEWED: 'ดูรูปคำขอลงทะเบียน',
   VEHICLE_UPDATED: 'แก้ไขข้อมูลยานพาหนะ',
   VEHICLE_CANCELLED: 'ยกเลิกยานพาหนะ',
-  VEHICLE_RETIRED_BY_OWNER: 'เจ้าของแจ้งเลิกใช้รถ', STICKER_REQUESTED: 'เจ้าของขอสติกเกอร์', STICKER_RENEWED: 'ต่ออายุสติกเกอร์', STICKER_EXPIRY_UPDATED: 'ตั้งค่าอายุสติกเกอร์',
+  VEHICLE_RETIRED_BY_OWNER: 'เจ้าของแจ้งเลิกใช้รถ', STICKER_REQUESTED: 'เจ้าของขอสติกเกอร์', STICKER_RENEWED: 'ต่ออายุสติกเกอร์', STICKER_EXPIRY_UPDATED: 'ตั้งค่าอายุสติกเกอร์', BACKUP_SCHEDULE_UPDATED: 'ตั้งค่าความถี่การสำรองข้อมูล',
   ACTIVATION_CODE_ISSUED: 'ออกรหัสเปิดใช้บัญชีให้เจ้าของรถ', APPLICANT_HISTORY_VIEWED: 'เปิดดูประวัติผู้ยื่น', PHONE_HISTORY_VIEWED: 'ค้นประวัติด้วยเบอร์มือถือ', APPLICANT_WATCH_UPDATED: 'ปรับเกณฑ์เตือนประวัติผู้ยื่น', CAPTCHA_UPDATED: 'เปิด/ปิดแคปชาหน้าสาธารณะ', RESIDENCE_UPDATED: 'ปรับตั้งค่าอาคาร/ห้องพัก', ROOM_QUOTA_OVERRIDDEN: 'อนุมัติรถเกินจำนวนต่อห้อง (มีเหตุผล)', ACTIVATION_CODE_USED: 'เจ้าของรถใช้รหัสเปิดใช้บัญชี',
   CONTACT_UPDATED: 'แก้ไขผู้ประสานงาน',
   PHOTO_REPLACED: 'เปลี่ยนรูปประกอบ',

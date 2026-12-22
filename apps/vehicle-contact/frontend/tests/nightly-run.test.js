@@ -13,7 +13,7 @@ describe('nightly run', () => {
     expect(toNightlyRun(undefined)).toBeNull()
     expect(toNightlyRun({ status: 'WHATEVER' })).toBeNull()
     expect(toNightlyRun({ lastAt: AT, status: 'PASS', backupComplete: true, backupCode: '', late: false }))
-      .toEqual({ lastAt: AT, status: 'PASS', backupComplete: true, backupCode: '', late: false })
+      .toEqual({ lastAt: AT, status: 'PASS', backupComplete: true, backupCode: '', late: false, backupFrequency: '', backupSkipped: '', lastBackupAt: '' })
   })
 
   it('NRW-02 stopped = error, ran with a failure = warning, all good = ok', () => {
