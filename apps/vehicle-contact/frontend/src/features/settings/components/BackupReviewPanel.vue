@@ -107,7 +107,7 @@ onMounted(load)
                 <td>{{ dateText(s.date) }}<span v-if="s.pre" class="badge badge-ghost badge-sm ml-1">ระหว่างวัน</span></td>
                 <td><span :class="['badge', s.complete ? 'badge-success' : 'badge-warning']">{{ s.complete ? 'สมบูรณ์' : 'ไม่สมบูรณ์ ห้ามใช้' }}</span></td>
                 <td class="p6-col-number">{{ n(s.files) }}</td><td class="p6-col-number">{{ sizeText(s.bytes) }}</td>
-                <td><button class="btn btn-sm btn-ghost min-h-11 text-error" type="button" :disabled="running" :aria-label="`ลบชุด ${dateText(s.date)}`" @click="deleting = s.date; deleteNote = ''">ลบ…</button></td>
+                <td><button class="btn btn-sm btn-ghost min-h-11 text-error" type="button" :disabled="running" :aria-label="`ลบชุด ${dateText(s.date)}`" @click="deleting = s.date; deleteNote = ''">ลบ</button></td>
               </tr>
             </tbody>
           </table>
