@@ -6,7 +6,7 @@ import {drivePhotoAuditFlow} from '../lib/application/flows/DrivePhotoAuditFlow.
 import {pendingExpiryFlow, approvedTrimFlow} from '../lib/application/flows/RequestLifecycleFlow.js';
 import {randomBytes, createHash} from 'node:crypto';
 import {wholeListStore} from '../use-cases/whole-lists.mjs';
-import {runNightlyBackup} from '../use-cases/nightly-backup.mjs';
+import {runNightlyBackup, skippedBackup} from '../use-cases/nightly-backup.mjs';
 import {backfillPlateParts} from '../use-cases/plate-parts.mjs';
 import {backfillPhoneNumbers} from '../use-cases/phone-number.mjs';
 import {systemHealth} from '../lib/api/groups/system/SystemGroup.js';
@@ -20,7 +20,8 @@ import {DISK_STAGE} from './backup-stage-disk.mjs'; // VC-ADR-081
 import {issueSessionFlow} from '../lib/application/flows/AuthFlows.js';
 import {createCoreFacade} from './operations.mjs';
 import {putSetting} from '../use-cases/system-lifecycle.mjs';
-import {NIGHTLY_RUN_KEY, nightlyRunValue} from '../lib/domain/policies/NightlyRunPolicy.js';
+import {NIGHTLY_RUN_KEY, nightlyRunValue, nightlyRunView} from '../lib/domain/policies/NightlyRunPolicy.js';
+import {BACKUP_SCHEDULE_KEY, backupSkipReason, readBackupSchedule} from '../lib/domain/policies/BackupSchedulePolicy.js';
 
 // VC-ADR-068 B4: the lifecycle job calls the REAL operations (the core facade) with sessions it issues for the data owner /
 // the demo owners, and revokes exactly those sessions when it ends (success or not).
@@ -82,7 +83,12 @@ export const JOBS = Object.freeze({
   // abandoned uploads + unreferenced files of the photo folder to the Drive trash (30-day undo)
   // VC-ADR-078: the backup runs FIRST (the night's data before any cleanup); a failed backup does not stop the cleanups
   'drive-photo-housekeeping': async ({store, media, apply = false, nowMs = Date.now(), id = () => randomBytes(32).toString('hex')}) => {
-    const backup = await runNightlyBackup({store, media, apply, nowMs, codec: BACKUP_CODEC, backendVersion: systemHealth().backendVersion});
+    // VC-ADR-100: daily / weekly / off is the system admin's setting; the cleanups below run every night
+    // a setting that cannot be read never stops the night: it counts as "back up"
+    const settingRow = async key => { try { return await store.one('vc_settings', {key}); } catch { return null; } };
+    const [scheduleRow, lastRow] = await Promise.all([settingRow(BACKUP_SCHEDULE_KEY), settingRow(NIGHTLY_RUN_KEY)]);
+    const {lastBackupAt} = nightlyRunView(lastRow, nowMs), skip = backupSkipReason(readBackupSchedule(scheduleRow).frequency, lastBackupAt, nowMs);
+    const backup = skip ? skippedBackup(skip, nowMs) : await runNightlyBackup({store, media, apply, nowMs, codec: BACKUP_CODEC, backendVersion: systemHealth().backendVersion});
     const requestExpiry = await runFlowAsync(pendingExpiryFlow({apply, nowMs, id}), {store});
     const requestTrim = await runFlowAsync(approvedTrimFlow({apply, nowMs, id}), {store: wholeListStore(store)}); // VC-ADR-073 PR 2
     const vehicleDelete = await runApprovedVehicleDeletes({store, media, apply, nowMs, id, backupOk: backup.complete}); // VC-ADR-073 PR 3
@@ -96,7 +102,7 @@ export const JOBS = Object.freeze({
     // VC-ADR-089 M2: "the nightly job ran" for the screens (a dry run writes nothing); a failed write does not fail the night
     if (apply) {
       const at = new Date(nowMs).toISOString();
-      report.nightlyRecorded = await putSetting(store, NIGHTLY_RUN_KEY, nightlyRunValue(report, at), at, 'nightly-job').then(() => true, () => false);
+      report.nightlyRecorded = await putSetting(store, NIGHTLY_RUN_KEY, nightlyRunValue(report, at, lastBackupAt), at, 'nightly-job').then(() => true, () => false);
     }
     return report;
   },

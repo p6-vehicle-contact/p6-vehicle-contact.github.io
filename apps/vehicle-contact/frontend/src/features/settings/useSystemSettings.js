@@ -155,7 +155,17 @@ export function useSystemSettings({ repository, permissions }) {
     catch (error) { expiryFailure.value = failureOf(error); expiryPhase.value = UNCERTAIN_FAILURES.has(expiryFailure.value.code) ? 'uncertain' : 'error'; return false }
   }
 
-  return { expiryPhase, expiryFailure, saveStickerExpiry, phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
+  // VC-ADR-100: how often the nightly job backs up (system admin)
+  const backupPhase = ref('idle'), backupFailure = ref(null)
+  async function saveBackupSchedule(value) {
+    backupFailure.value = null
+    if (!canManage.value || typeof source.updateBackupSchedule !== 'function') { backupPhase.value = 'forbidden'; return false }
+    backupPhase.value = 'submitting'
+    try { settings.value = (await source.updateBackupSchedule({ value })).settings; backupPhase.value = 'success'; return true }
+    catch (error) { backupFailure.value = failureOf(error); backupPhase.value = UNCERTAIN_FAILURES.has(backupFailure.value.code) ? 'uncertain' : 'error'; return false }
+  }
+
+  return { backupPhase, backupFailure, saveBackupSchedule, expiryPhase, expiryFailure, saveStickerExpiry, phase, settings, failure, savePhase, saveFailure, canRead, canManage, load, save, stickerPhase, stickerFailure, saveStickerCategories,
     logPhase, logFailure, saveLogPolicy, photoPhase, photoFailure, savePhotoPolicy, rejectedPhase, rejectedFailure, saveRejectedDays, lifecyclePhase, lifecycleFailure, saveDataLifecycle,
     limitsPhase, limitsFailure, saveLifecycleLimits, printPhase, printFailure, saveStickerPrint, publicPhase, publicFailure, savePublicRegistration,
     watchPhase, watchFailure, saveApplicantWatch, captchaPhase, captchaFailure, saveCaptcha, residencePhase, residenceFailure, saveResidence }
