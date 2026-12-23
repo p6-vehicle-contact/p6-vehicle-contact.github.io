@@ -1,5 +1,7 @@
 # P6 Vehicle Contact — Logical Data Model ER Diagram (DB-agnostic SSOT)
 
+> **ฉบับปัจจุบัน (2026-12-23):** [generated/ER_DIAGRAM.md](generated/ER_DIAGRAM.md) และ [generated/DATA_DICTIONARY.md](generated/DATA_DICTIONARY.md) สร้างจากโครงสร้างจริงและ CI ตรวจ เอกสารนี้เก็บไว้เป็นประวัติ
+
 > **Update 2026-11-30 (VC-ADR-067):** `vc_roles`, `vc_role_permissions` and `vc_migration_journal` were removed from [database.schema.json](../schema/database.schema.json) — no code read or wrote them (role permissions live in code, `ROLE_PERMISSIONS`) and the live COUNT of each was 0. The schema now has 22 tables; the diagrams and tables below still show the 25 of 2026-11-22.
 
 

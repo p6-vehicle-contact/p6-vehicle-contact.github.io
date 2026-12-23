@@ -1,4 +1,7 @@
 # P6 Vehicle Contact — Data Dictionary / Schema SSOT (DB-agnostic logical)
+
+> **ฉบับปัจจุบัน (2026-12-23):** [generated/ER_DIAGRAM.md](generated/ER_DIAGRAM.md) และ [generated/DATA_DICTIONARY.md](generated/DATA_DICTIONARY.md) สร้างจากโครงสร้างจริงและ CI ตรวจ เอกสารนี้เก็บไว้เป็นประวัติ
+
 **Status:** DRAFT TECHNICAL CONTRACT — NOT FINAL DATA-OWNER/PDPA APPROVAL  
 **Date:** 2026-11-17 (DB-agnostic framing 2026-11-22)  
 **Canonical source:** [database.schema.json](../schema/database.schema.json) — **only source of field definitions**, a **DB-agnostic logical model** (25 entities) constant across Sheets/Firestore. This page describes workflow; it is not a competing field list. Logical relationship view: [ER diagram](DATA_MODEL_ER_DIAGRAM_20261122.md). Derived physical projections: [Sheets](GAS_DATA_MODEL.md) · [Firestore](FIRESTORE_PHYSICAL_MAPPING_20261122.md).
