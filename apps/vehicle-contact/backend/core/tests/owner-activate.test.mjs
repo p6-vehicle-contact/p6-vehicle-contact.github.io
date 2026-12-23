@@ -152,3 +152,12 @@ test('OA-11 (VC-ADR-103) another vehicle registered with my phone never opens my
   for (let i = 2; i < FAILS_PER_RECEIPT; i++) await activate(h, other.receiptCode, LOCAL, 'stranger-pass-99');
   assertError(assert, await activate(h, other.receiptCode, LOCAL, PASSWORD), 'RATE_LIMITED', 'guessing the password is limited');
 });
+
+test('OA-12 (VC-ADR-103) an account whose only vehicle was cancelled is protected the same way', async () => {
+  const h = createAcceptanceHarness();
+  const mine = await approved(h), other = await approved(h, {plate: 'ขค 4321'});
+  assertOk(assert, await activate(h, mine.receiptCode), 'mine');
+  assertOk(assert, await h.as('reg', 'vehicles.cancel', {vehicleId: mine.vehicleId}), 'cancel');
+  assertError(assert, await activate(h, other.receiptCode, LOCAL, 'stranger-pass-99'), 'ACCOUNT_PASSWORD_REQUIRED', 'still protected');
+  assertOk(assert, await signIn(h, LOCAL, PASSWORD), 'my password still works');
+});

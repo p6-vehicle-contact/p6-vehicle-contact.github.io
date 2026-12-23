@@ -37,6 +37,11 @@ const failKey = (receipt, at, sha256) => `af:h:${at.slice(0, 13).replace(/[-T:]/
 const audit = ({id, at}, actor, entityType, entityId, action) => ({op: 'insert', table: 'vc_change_audit', data: {audit_id: id(), actor_id: actor,
   entity_type: entityType, entity_id: entityId, action, redacted_summary: action, correlation_id: id().slice(0, 16), created_at: at}});
 
+// any vehicle of the account, cancelled ones too (his history); two equality queries on the index that exists
+const hasVehicles = async (store, userId) => (await store.readMany([
+  {kind: 'list', name: 'vc_vehicles', filter: {owner_user_id: userId, status: 'ACTIVE'}, limit: 1},
+  {kind: 'list', name: 'vc_vehicles', filter: {owner_user_id: userId, status: 'INACTIVE'}, limit: 1}])).some(rows => (rows || []).length);
+
 export async function ownersActivate(p, _principal, deps) {
   const {store, now, id, sha256, passwords, ipDigest} = deps;
   const receipt = typeof p.receiptCode === 'string' ? p.receiptCode.trim().toUpperCase() : '';
@@ -84,7 +89,7 @@ export async function ownersActivate(p, _principal, deps) {
   if (!code && vehicle.owner_user_id && String(vehicle.owner_user_id) !== userId) return miss(); // a code may move it (ID checked)
 
   if (user && !code && String(vehicle.owner_user_id || '') !== userId
-    && (await store.list('vc_vehicles', {owner_user_id: userId}, 1)).length) { // any status: a cancelled vehicle is his history too
+    && await hasVehicles(store, userId)) {
     if (!await passwords.verify(p.newPassword, user.password_hash)) { await countFailure(store, fk, at); throw new Error(PASSWORD_NEEDED); }
     const link = vehicleGuard(vehicleRead, at, userId);
     Object.assign(link.fields, {owner_user_id: userId, version: Number(vehicle.version || 0) + 1});
