@@ -65,6 +65,7 @@
 | `plate_letters` | ตัวอักษรของป้าย เช่น กท | string |  |  |
 | `plate_number` | ตัวเลขของป้าย เช่น 1234 | string |  |  |
 | `photo_folder_id` | รหัสโฟลเดอร์รูปของรถใน Google Drive | string |  |  |
+| `photo_folder_path` | ที่อยู่ของโฟลเดอร์รูป เช่น รถ/พิษณุโลก/กข 1234 พิษณุโลก ว่างหรือไม่ตรงกับป้าย = งานกลางคืนจัดให้ | string |  |  |
 | `retire_reason` | เหตุผลที่เลิกใช้: SOLD / NOT_USED / STOLEN / MOVED / OTHER | string |  |  |
 | `retire_note` | คำอธิบายของเจ้าของตอนแจ้งเลิกใช้ | string |  | จำกัด |
 | `retired_by_owner` | จริง = เจ้าของแจ้งเลิกใช้เอง | boolean |  |  |
@@ -204,6 +205,7 @@
 | `source` | STAFF เจ้าหน้าที่กรอก / PUBLIC ผู้ยื่นกรอกเอง | string |  |  |
 | `receipt_code` | เลขใบรับ P6-XXXX-XX | string |  |  |
 | `possible_duplicate` | จริง = อาจซ้ำกับรถหรือคำขอที่มีอยู่ | boolean |  |  |
+| `photo_folder_id` | รหัสโฟลเดอร์รูประหว่างรอพิจารณา ว่าง = งานกลางคืนยังไม่ได้จัด | string |  |  |
 
 ### vc_change_requests
 

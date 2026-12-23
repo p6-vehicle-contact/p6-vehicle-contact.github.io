@@ -1,6 +1,6 @@
 # P6 Vehicle Contact — Docs Index
 
-**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-07 (Asia/Bangkok)
+**Document ID:** P6VC-DOCS-INDEX-001 | **Generated:** 2026-12-23 (Asia/Bangkok)
 **Purpose:** จุดเดียวที่บอกว่าเอกสารไหนคือ "ความจริงปัจจุบัน", เอกสารไหนเป็นหลักฐาน ณ วันที่, และเล่มไหนถูกแทนที่แล้ว — ลดความเสี่ยงเอกสารเก่าขัดกับสถานะจริง (handoff acceptance review PR #143)
 
 **กติกาการใช้ (ตาม [PROJECT_HANDOVER](PROJECT_HANDOVER.md) §2):** ลำดับความน่าเชื่อถือ = โค้ดจริงบน `main` + owner decision → `CURRENT_DELIVERY_STATUS.md` → แผนงาน → ADR/ข้อกำหนด → เอกสารหลักฐานตามวันที่. เอกสารหลักฐาน **พิสูจน์เฉพาะวันที่/ขอบเขตที่ระบุ**; ตัวเลขปัจจุบันชนะตัวเลขเก่าเสมอ
@@ -24,16 +24,20 @@
 | [MAINTENANCE_RUNBOOK.md](MAINTENANCE_RUNBOOK.md) | คู่มือดูแลระบบสำหรับผู้ดูแลที่ไม่ใช่สายเทคนิค: ระบบทำอะไรเอง, เห็นคำเตือนแล้วทำอะไร (VC-ADR-089) |
 | [SECURITY_ASSESSMENT_20261204.md](SECURITY_ASSESSMENT_20261204.md) | ผลประเมินความปลอดภัย + วิธีรัน live security probe ซ้ำ (VC-ADR-088) |
 
-## 2. เอกสารทั้งหมด (171 ไฟล์)
+## 2. เอกสารทั้งหมด (173 ไฟล์)
 
 | เอกสาร | หมวด | อัปเดต (git) | วันที่ในไฟล์ | สถานะ / หมายเหตุ |
 |---|---|---|---|---|
-| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-07 | 2026-12-07 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
-| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-07 | 2026-12-07 |  |
-| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-07 | 2026-12-07 |  |
-| [VC_ADR_092_TEST_REPORT_20261207.md](VC_ADR_092_TEST_REPORT_20261207.md) — VC-ADR-092 owner requests + applicant history — test report (2026-12-07) | Engineering reference | 2026-12-07 | 2026-12-07 |  |
-| [MAINTENANCE_RUNBOOK.md](MAINTENANCE_RUNBOOK.md) — คู่มือดูแลระบบสำหรับผู้ดูแลที่ไม่ใช่สายเทคนิค (VC-ADR-089) | Runbook | 2026-12-04 | 2026-12-04 |  |
-| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) — P6 Vehicle Contact — Project Handover / Next AI | Navigation / current | 2026-12-04 | 2026-12-04 | current. Read CURRENT_DELIVERY_STATUS.md (what runs, last proof) with this page (how to wo |
+| [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md) — P6 Vehicle Contact — Current Delivery Status / Resume Here | Navigation / current | 2026-12-23 | 2026-12-29 | **System initialized 2026-11-29** (UC-ADMIN-05, VC-ADR-062, run 46266156600): test data de |
+| [DATA_MODEL_ER_DIAGRAM_20261122.md](DATA_MODEL_ER_DIAGRAM_20261122.md) — P6 Vehicle Contact — Logical Data Model ER Diagram (DB-agnostic SSOT) | Requirements / design | 2026-12-23 | 2026-12-23 |  |
+| [DECISION_LOG.md](DECISION_LOG.md) — P6 Vehicle Contact — Decision and approval log | Navigation / current | 2026-12-23 | 2026-12-23 |  |
+| [GAS_DATA_DICTIONARY.md](GAS_DATA_DICTIONARY.md) — P6 Vehicle Contact — Data Dictionary / Schema SSOT (DB-agnostic logical) | Reference | 2026-12-23 | 2026-12-23 | DRAFT TECHNICAL CONTRACT — NOT FINAL DATA-OWNER/PDPA APPROVAL |
+| [MAINTENANCE_RUNBOOK.md](MAINTENANCE_RUNBOOK.md) — คู่มือดูแลระบบสำหรับผู้ดูแลที่ไม่ใช่สายเทคนิค (VC-ADR-089) | Runbook | 2026-12-22 | 2026-12-04 |  |
+| [traceability-matrix.md](traceability-matrix.md) — P6 Vehicle Contact — Requirements → Use Case → Sequence → API → Tests | Reference | 2026-12-22 | 2026-12-07 |  |
+| [PROJECT_HANDOVER.md](PROJECT_HANDOVER.md) — P6 Vehicle Contact — Project Handover / Next AI | Navigation / current | 2026-12-13 | 2026-12-04 | current. Read CURRENT_DELIVERY_STATUS.md (what runs, last proof) with this page (how to wo |
+| [SEQ_REGISTRATION_TO_STICKER.md](SEQ_REGISTRATION_TO_STICKER.md) — ลำดับขั้นตอน: ยื่นคำขอลงทะเบียนรถ จนได้รับสติกเกอร์ | Reference | 2026-12-13 | 2026-12-13 |  |
+| [TESTER_STEPS_TH.md](TESTER_STEPS_TH.md) — ขั้นตอนทดสอบระบบลงทะเบียนยานพาหนะ (ตำรวจภูธรภาค 6) | Engineering reference | 2026-12-13 | **⚠ ไม่ระบุ** |  |
+| [VC_ADR_092_TEST_REPORT_20261207.md](VC_ADR_092_TEST_REPORT_20261207.md) — VC-ADR-092 owner requests + applicant history — test report (2026-12-07) | Engineering reference | 2026-12-08 | 2026-12-08 |  |
 | [SECURITY_ASSESSMENT_20261204.md](SECURITY_ASSESSMENT_20261204.md) — Security assessment — 2026-12-04 (VC-ADR-088) | Compliance | 2026-12-04 | 2026-12-04 |  |
 | [SHEETS_DATA_AUDIT_EVIDENCE_20261122.md](SHEETS_DATA_AUDIT_EVIDENCE_20261122.md) — P6 Vehicle Contact — Independent Sheets SSOT Data Audit | Evidence | 2026-12-04 | 2026-11-26 |  |
 | [BACKUP_B2_DRILL_TEST_REPORT_20261203.md](BACKUP_B2_DRILL_TEST_REPORT_20261203.md) — Backup test plan + B2 restore drill — report (2026-12-03) | Engineering reference | 2026-12-03 | 2026-12-03 |  |
@@ -44,7 +48,6 @@
 | [PRINT_FILE_TEST_CASES.md](PRINT_FILE_TEST_CASES.md) — Test cases: preparing the print-shop file (QR stickers) | Engineering reference | 2026-12-02 | 2026-12-02 |  |
 | [WORKFLOW_SOP_POLICY_REVIEW.md](WORKFLOW_SOP_POLICY_REVIEW.md) — P6 Vehicle Contact — Policy / Workflow / SOP Review | Plan / process | 2026-12-02 | 2026-12-02 |  |
 | [UAT_LIVE_ROLES_20261201.md](UAT_LIVE_ROLES_20261201.md) — UAT on the live system, role by role — plan for 1 Dec 2026 (VC-ADR-068 follow-up) | Standard / architecture | 2026-12-01 | 2027-03-01 |  |
-| [DATA_MODEL_ER_DIAGRAM_20261122.md](DATA_MODEL_ER_DIAGRAM_20261122.md) — P6 Vehicle Contact — Logical Data Model ER Diagram (DB-agnostic SSOT) | Requirements / design | 2026-11-30 | 2026-11-30 |  |
 | [FIRESTORE_PHYSICAL_MAPPING_20261122.md](FIRESTORE_PHYSICAL_MAPPING_20261122.md) — Firestore physical mapping (DERIVED projection of the logical SSOT) | Reference | 2026-11-30 | 2026-11-30 | **Document:** P6VC-FS-MAP-001 |
 | [ARCHITECTURE_SSOT.md](ARCHITECTURE_SSOT.md) — P6 Vehicle Contact — Architecture SSOT (canonical, living) | Standard / architecture | 2026-11-29 | 2026-11-28 | **Document:** P6VC-ARCH-001 |
 | [BACKEND_DURABLE_JOURNALING_B2B_EVIDENCE_20261122.md](BACKEND_DURABLE_JOURNALING_B2B_EVIDENCE_20261122.md) — B2b — Durable journaling for `registrationReview` and `assignRoles` | Evidence | 2026-11-29 | 2026-11-26 |  |
@@ -122,7 +125,6 @@
 | [FRONTEND_UI_DENSITY_P13_EVIDENCE_20261122.md](FRONTEND_UI_DENSITY_P13_EVIDENCE_20261122.md) — P6 Vehicle Contact — P13 Key-Message & Viewport-First Density Evidence | Evidence | 2026-11-22 | 2026-11-22 | SOURCE-REVIEW EVIDENCE (partial gate matrix; full sign-off pending) |
 | [FRONTEND_UI_UX_PRINCIPLES.md](FRONTEND_UI_UX_PRINCIPLES.md) — P6 Vehicle Contact — Frontend UI/UX Principles | Engineering reference | 2026-11-22 | 2026-11-22 | REQUIRED BASELINE |
 | [FULL_ROLE_USECASE_IMPLEMENTATION_PLAN_20261121.md](FULL_ROLE_USECASE_IMPLEMENTATION_PLAN_20261121.md) — P6 Vehicle Contact — Full Role × Use-Case Implementation Plan | Standard / architecture | 2026-11-22 | 2026-11-22 | PLAN — not yet implemented. Primary-journey approval E2E (10 registrations) still pending  |
-| [GAS_DATA_DICTIONARY.md](GAS_DATA_DICTIONARY.md) — P6 Vehicle Contact — Data Dictionary / Schema SSOT (DB-agnostic logical) | Reference | 2026-11-22 | 2026-11-22 | DRAFT TECHNICAL CONTRACT — NOT FINAL DATA-OWNER/PDPA APPROVAL |
 | [GAS_GITHUB_ACTIONS_DEPLOYMENT.md](GAS_GITHUB_ACTIONS_DEPLOYMENT.md) — P6 Vehicle Contact — GitHub Actions → GAS Deploy Runbook | Reference | 2026-11-22 | 2026-11-22 |  |
 | [GAS_NUMBERFORMAT_DISPLAY_CORRUPTION_INCIDENT_20261121.md](GAS_NUMBERFORMAT_DISPLAY_CORRUPTION_INCIDENT_20261121.md) — GAS Sheets number-format display corruption — root cause, every-sheet repair & build-wrapper drift | Evidence | 2026-11-22 | 2026-11-22 | RESOLVED — the original format incident was repaired idempotently (25 sheets, `valuesUntou |
 | [GAS_STAGING_ACCEPTANCE_RUNBOOK.md](GAS_STAGING_ACCEPTANCE_RUNBOOK.md) — P6 Vehicle Contact — GAS Staging Acceptance Operator Runbook | Runbook | 2026-11-22 | 2026-11-22 |  |

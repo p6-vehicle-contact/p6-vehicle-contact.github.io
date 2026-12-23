@@ -5,7 +5,7 @@ export const PORTS = Object.freeze({
   // photo files (owner's Drive through the GAS bridge, VC-ADR-034)
   MediaStore: ['upload', 'read', 'trash', 'trashAll', 'list', 'organize', 'stat'], // upload(base64, mime) -> {storageRef}; read(ref) -> {base64Image, mime_type}; trash(ref) -> boolean;
   //   list(pageToken|null) -> {files: [{id, createdMs, trashed}], nextPageToken|null} (housekeeping, phase 2c)
-  //   organize({folderId, path, files}) -> {folderId}; stat(refs) -> {files: [{id, exists, trashed, mime, size}]} (VC-ADR-050)
+  //   organize({folderId, path, files}) -> {folderId, path}; stat(refs) -> {files: [{id, exists, trashed, mime, size}]} (VC-ADR-050)
   // printable reports (UC-ADMIN-13 PR 2, VC-ADR-090): activityReport(model) -> {base64, size, pages, sha256} (a PDF; sha256 = hex of the bytes)
   ReportRenderer: ['activityReport', 'vehicleAccessReport', 'vehicleReport'],
 });

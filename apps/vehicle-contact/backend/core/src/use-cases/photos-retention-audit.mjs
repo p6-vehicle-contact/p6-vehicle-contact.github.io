@@ -57,9 +57,9 @@ export async function photosReplace(p, actor, {store, now, id, media}) {
       fields: {storage_ref: file.storage_ref, mime_type: file.mime_type, size_bytes: file.size_bytes, version: Number(current.version) + 1},
       ...(version ? {ifVersion: version} : {})},
     ...(current.storage_ref ? [{op: 'insert', table: 'vc_operation_journal', data: replacedFileRow({eventId: id(), vehicleId, actorId: actor.userId,
-      slot, storageRef: current.storage_ref, at})}] : []), audit]);
+      slot, storageRef: current.storage_ref, mimeType: current.mime_type, at})}] : []), audit]);
   } catch (e) { if (e && ['WRITE_CONFLICT', 'NOT_FOUND'].includes(e.message)) throw new Error('VERSION_CONFLICT'); throw e; }
-  // VC-ADR-050: the new file joins the vehicle's folder as <SLOT>.<ext> (best effort)
+  // VC-ADR-050: the new file joins the vehicle's folder under the name of its side (best effort)
   if (typeof media.organize === 'function') try { await runFlowAsync(organizeVehiclePhotosFlow(vehicleId), {store, media}); } catch { /* best effort */ }
   return {vehicleId, slot, replaced: true};
 }

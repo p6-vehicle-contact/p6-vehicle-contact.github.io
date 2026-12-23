@@ -33,6 +33,6 @@ export function doPost(e) {
     const request = JSON.parse(contents);
     if (!isMediaBridgeRequest(request)) return output(error('NOT_FOUND'));
     return output(createMediaBridgeServer({propertiesService: PropertiesService, utilities: Utilities,
-      driveApp: DriveApp, ...mailServices()}).handle(request));
+      driveApp: DriveApp, lockService: typeof LockService === 'undefined' ? null : LockService, ...mailServices()}).handle(request));
   } catch { return output(error('BAD_REQUEST')); }
 }

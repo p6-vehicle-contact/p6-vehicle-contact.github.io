@@ -13,7 +13,7 @@
 //   {mediaList: {pageToken}}             → {files: [{id, createdMs, trashed}], nextPageToken} (one page of the photo folder)
 //   {mediaTrash: {ref}}                  → true (photo file to the Drive trash)
 //   {mediaUpload: {base64, mime}}        → {storage_ref, mime_type, size_bytes} (a new photo file through the media port)
-//   {mediaOrganize: {folderId, path, files}} → {folderId} (VC-ADR-050: a vehicle's photos into its own folder)
+//   {mediaOrganize: {folderId, path, files}} → {folderId, path} (VC-ADR-050 / 104: photos into their own folder)
 //   {mediaStat: [ref, ...]}              → {files: [{id, exists, trashed, mime, size}]}
 //   {memoGet: key}                       → value | undefined (a process memo for slow-changing rows; no memo → undefined)
 //   {memoPut: {key, value}}              → null

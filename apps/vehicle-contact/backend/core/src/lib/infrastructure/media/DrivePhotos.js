@@ -1,6 +1,8 @@
 // Google Drive upload adapter. Parent-folder sharing is a documented public-link risk.
-export function createDrivePhotos({driveApp,utilities,folderId}) {
+import {createPhotoFolders} from './PhotoFolders.js';
+export function createDrivePhotos({driveApp,utilities,folderId,lockService=null}) {
  if(!driveApp||!utilities||!folderId)throw new Error('DRIVE_NOT_CONFIGURED');
+ const folders=createPhotoFolders({driveApp,folderId,lockService});
  function upload(base64,mime){
   if(typeof base64!=='string'||base64.length>7000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(base64))throw new Error('INVALID_MEDIA');
   if(!['image/jpeg','image/png','image/webp'].includes(mime))throw new Error('INVALID_MIME');
@@ -30,7 +32,10 @@ export function createDrivePhotos({driveApp,utilities,folderId}) {
  }
  function trash(storageRef){
   if(typeof storageRef!=='string'||!storageRef||storageRef.length>150)throw new Error('INVALID_STORAGE_REF');
-  driveApp.getFileById(storageRef).setTrashed(true);return true;
+  const file=driveApp.getFileById(storageRef);
+  file.setTrashed(true);
+  folders.removeEmptyAbove(file); // VC-ADR-104: the last photo takes the folder with the plate in its name along
+  return true;
  }
  // VC-ADR-039 / 050: photos now also live below per-vehicle folders. Walk all descendants; a timed-out call can
  // start again at the root because Drive iterators omit files that have already been trashed.
@@ -49,6 +54,7 @@ export function createDrivePhotos({driveApp,utilities,folderId}) {
     pending.push(children.next());
    }
   }
+  folders.removeAll(); // VC-ADR-104: the emptied folders still carry plates in their names
   return {trashed,more:false};
  }
  // VC-ADR-046 phase 2c: one page of the photo folder for housekeeping (the core asks through the bridge). Paged with Drive's
@@ -66,29 +72,6 @@ export function createDrivePhotos({driveApp,utilities,folderId}) {
   }
   return {files,nextPageToken:it.hasNext()?it.getContinuationToken():null};
  }
- // VC-ADR-050: put a vehicle's photos in its own folder, named by side, shared "anyone with the link can view".
- // req: {folderId?, path:[top, province, vehicle], files:[{ref, name}]} (names computed by the caller: domain/policies/PhotoLayout.js).
- // Idempotent: an existing folder is reused (by id, else by name under its parent); a file already in place is only renamed.
- // Moving keeps each file's Drive id. → {folderId}
- const okName=s=>typeof s==='string'&&s.length>0&&s.length<=120&&!/[\\/]/.test(s);
- function childFolder(parent,name){const it=parent.getFoldersByName(name);return it.hasNext()?it.next():parent.createFolder(name);}
- function organize(req){
-  const r=req||{};
-  if(!Array.isArray(r.path)||r.path.length!==3||!r.path.every(okName)||!Array.isArray(r.files)||!r.files.length||r.files.length>10
-   ||r.files.some(f=>!f||typeof f.ref!=='string'||!f.ref||f.ref.length>150||!okName(f.name)))throw new Error('INVALID_PHOTO_LAYOUT');
-  let folder=null;
-  if(typeof r.folderId==='string'&&r.folderId){try{folder=driveApp.getFolderById(r.folderId);if(folder.isTrashed())folder=null;}catch(_){folder=null;}}
-  if(!folder)folder=childFolder(childFolder(childFolder(driveApp.getFolderById(folderId),r.path[0]),r.path[1]),r.path[2]);
-  else if(folder.getName()!==r.path[2])folder.setName(r.path[2]); // e.g. the plate was corrected
-  folder.setSharing(driveApp.Access.ANYONE_WITH_LINK,driveApp.Permission.VIEW);
-  for(const f of r.files){
-   const file=driveApp.getFileById(f.ref);
-   file.moveTo(folder);
-   if(file.getName()!==f.name)file.setName(f.name);
-   file.setSharing(driveApp.Access.ANYONE_WITH_LINK,driveApp.Permission.VIEW);
-  }
-  return {folderId:folder.getId()};
- }
  // VC-ADR-050: metadata of files by id (the photo audit; files no longer all sit in the photos folder). Never content.
  function stat(refs){
   if(!Array.isArray(refs)||refs.length>100||refs.some(x=>typeof x!=='string'||!x||x.length>150))throw new Error('INVALID_STORAGE_REF');
@@ -97,5 +80,5 @@ export function createDrivePhotos({driveApp,utilities,folderId}) {
    catch(_){return {id:ref,exists:false,trashed:false,mime:'',size:0};}
   })};
  }
- return Object.freeze({upload,read,trash,trashAll,list,organize,stat});
+ return Object.freeze({upload,read,trash,trashAll,list,organize:folders.organize,stat});
 }

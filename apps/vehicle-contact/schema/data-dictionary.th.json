@@ -48,6 +48,7 @@
     "plate_letters": "ตัวอักษรของป้าย เช่น กท",
     "plate_number": "ตัวเลขของป้าย เช่น 1234",
     "photo_folder_id": "รหัสโฟลเดอร์รูปของรถใน Google Drive",
+    "photo_folder_path": "ที่อยู่ของโฟลเดอร์รูป เช่น รถ/พิษณุโลก/กข 1234 พิษณุโลก ว่างหรือไม่ตรงกับป้าย = งานกลางคืนจัดให้",
     "retire_reason": "เหตุผลที่เลิกใช้: SOLD / NOT_USED / STOLEN / MOVED / OTHER",
     "retire_note": "คำอธิบายของเจ้าของตอนแจ้งเลิกใช้",
     "retired_by_owner": "จริง = เจ้าของแจ้งเลิกใช้เอง",
@@ -151,7 +152,8 @@
     "idempotency_key": "รหัสกันส่งซ้ำ",
     "source": "STAFF เจ้าหน้าที่กรอก / PUBLIC ผู้ยื่นกรอกเอง",
     "receipt_code": "เลขใบรับ P6-XXXX-XX",
-    "possible_duplicate": "จริง = อาจซ้ำกับรถหรือคำขอที่มีอยู่"
+    "possible_duplicate": "จริง = อาจซ้ำกับรถหรือคำขอที่มีอยู่",
+    "photo_folder_id": "รหัสโฟลเดอร์รูประหว่างรอพิจารณา ว่าง = งานกลางคืนยังไม่ได้จัด"
    }
   },
   "vc_change_requests": {
