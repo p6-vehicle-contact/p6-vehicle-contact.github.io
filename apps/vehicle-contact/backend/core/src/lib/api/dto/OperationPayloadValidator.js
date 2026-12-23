@@ -86,7 +86,7 @@ const SCHEMAS={
  'qr.renew':[{vehicleId:'s'},{}],
  'qr.history':[{vehicleId:'s'},{}],
  'qr.export':[{vehicleIds:'a'},{}],
- 'qr.markPrinted':[{vehicleIds:'a'},{}],
+ 'qr.markPrinted':[{vehicleIds:'a'},{qrIds:'a'}],
  'photos.upload':[{campaignToken:'s',slot:'s',base64Image:'x',mimeType:'s'},{}],
  'photos.list':[{vehicleId:'s'},{}],
  'photos.replace':[{vehicleId:'s',slot:'s',base64Image:'x',mimeType:'s'},{}],

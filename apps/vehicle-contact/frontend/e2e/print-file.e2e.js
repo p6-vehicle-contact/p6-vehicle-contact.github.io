@@ -59,7 +59,7 @@ test('PF-E2E-03 "พิมพ์แล้ว บันทึก" marks only the 
   await expect(dialog).toContainText('พิมพ์ครบ 1 คัน')
   await dialog.locator('[data-confirm-printed]').click()
   await expect(page.locator('[data-mark-result]')).toContainText('บันทึกว่าพิมพ์แล้ว 1 คัน')
-  expect(api.calls.filter((c) => c.op === 'qr.markPrinted').map((c) => c.payload)).toEqual([{ vehicleIds: ['v1'] }])
+  expect(api.calls.filter((c) => c.op === 'qr.markPrinted').map((c) => c.payload)).toEqual([{ vehicleIds: ['v1'], qrIds: ['a1b2c3d4e5f60718'] }])
   await expect(page.getByRole('button', { name: 'สร้างแผ่น QR', exact: true })).toBeVisible() // back to step 1
 })
 

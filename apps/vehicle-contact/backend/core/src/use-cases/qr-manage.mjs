@@ -8,6 +8,7 @@ import {STICKER_EXPIRY_KEY, readStickerExpiry, stickerPeriod, renewedUntil} from
 import {qrReason} from '../lib/domain/policies/QrReasonPolicy.js';
 import {QR_EXPORT_MAX} from '../lib/application/use-cases/QrExportOperation.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker} from '../lib/domain/policies/StickerCategoryPolicy.js';
+import {vehicleRead, vehicleGuard} from './vehicle-guard.mjs';
 import {STICKER_PRINT_KEY, readStickerPrint} from '../lib/domain/policies/StickerPrintPolicy.js';
 
 const need = (v, name, max = 200) => {
@@ -15,17 +16,19 @@ const need = (v, name, max = 200) => {
   return v.trim();
 };
 const STATUS = Object.freeze({READY: 'READY', REISSUE: 'REISSUE_NEEDED', NONE: 'NO_ACTIVE_QR', INACTIVE: 'VEHICLE_NOT_ACTIVE', MISSING: 'NOT_FOUND'});
+// one decision per click: when the vehicle or its sticker changed meanwhile, nothing is written and the screen says so
+const commit = async (store, writes) => { try { await store.writeMany(writes); } catch (e) { throw e && e.message === 'WRITE_CONFLICT' ? new Error('VERSION_CONFLICT') : e; } };
 const audit = (id, at, actorId, vehicleId, action) => ({op: 'insert', table: 'vc_change_audit', data: {audit_id: id(), actor_id: actorId,
   entity_type: 'qr', entity_id: vehicleId, action, redacted_summary: action, correlation_id: id().slice(0, 16), created_at: at}});
 
 async function manageQr(mode, p, a, {store, now, id, sha256}) {
   const vehicleId = need(p.vehicleId, 'VEHICLE_ID');
   const why = qrReason(mode, p.reason, p.note); // VC-ADR-036: every QR change carries a reason
-  const [vehicle, active, expiry] = await store.readMany([
-    {kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: vehicleId}},
+  const [read, active, expiry] = await store.readMany([
+    vehicleRead(vehicleId),
     {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: vehicleId, status: 'ACTIVE'}},
     {kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}}]);
-  if (!vehicle || vehicle.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
+  if (!read || !read.row || read.row.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
   const rows = (active || []).filter(q => q.status === 'ACTIVE');
   if (rows.length > 1) throw new Error('MULTIPLE_ACTIVE_QR');
   if (mode === 'issue' && rows.length) throw new Error('QR_ALREADY_ACTIVE');
@@ -33,9 +36,10 @@ async function manageQr(mode, p, a, {store, now, id, sha256}) {
   const at = now();
   const writes = rows.map(row => ({op: 'update', table: 'vc_qr_tokens', key: {qr_id: row.qr_id},
     fields: {status: 'REVOKED', revoked_at: at, revoked_by: a.userId, revoke_reason: why.reason, revoke_note: why.note}}));
+  writes.unshift(vehicleGuard(read, at, a.userId)); // VC-ADR-103
   if (mode === 'revoke') {
     writes.push(audit(id, at, a.userId, vehicleId, 'QR_REVOKED'));
-    await store.writeMany(writes);
+    await commit(store, writes);
     return {vehicleId, revoked: true};
   }
   const token = id(), qrId = id();
@@ -43,7 +47,7 @@ async function manageQr(mode, p, a, {store, now, id, sha256}) {
     issued_at: at, revoked_at: '', issued_by: a.userId, reason: why.reason, issue_note: why.note,
     replaces_qr_id: mode === 'replace' && rows[0] ? rows[0].qr_id : '', status: 'ACTIVE', ...stickerPeriod(readStickerExpiry(expiry), at)}});
   writes.push(audit(id, at, a.userId, vehicleId, mode === 'replace' ? 'QR_REPLACED' : 'QR_ISSUED'));
-  await store.writeMany(writes);
+  await commit(store, writes);
   return {vehicleId, qrId, token};
 }
 export const qrIssue = (p, a, deps) => manageQr('issue', p, a, deps);
@@ -80,15 +84,15 @@ export async function qrExport(p, a, {store, now, id}) {
 export async function qrRenew(p, a, {store, now, id}) {
   const vehicleId = typeof p.vehicleId === 'string' ? p.vehicleId.trim() : '';
   if (!vehicleId) throw new Error('INVALID_VEHICLE_ID');
-  const [vehicle, qrs, expiry] = await store.readMany([
-    {kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: vehicleId}},
+  const [read, qrs, expiry] = await store.readMany([
+    vehicleRead(vehicleId),
     {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: vehicleId, status: 'ACTIVE'}},
     {kind: 'one', name: 'vc_settings', filter: {key: STICKER_EXPIRY_KEY}}]);
-  if (!vehicle || vehicle.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
+  if (!read || !read.row || read.row.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
   const qr = (qrs || []).find(q => q.status === 'ACTIVE');
   if (!qr) throw new Error('QR_NOT_FOUND');
   const at = now(), validUntil = renewedUntil(qr, readStickerExpiry(expiry), at);
-  await store.writeMany([{op: 'update', table: 'vc_qr_tokens', key: {qr_id: qr.qr_id}, fields: {valid_until: validUntil}},
+  await commit(store, [vehicleGuard(read, at, a.userId), {op: 'update', table: 'vc_qr_tokens', key: {qr_id: qr.qr_id}, fields: {valid_until: validUntil}},
     audit(id, at, a.userId, vehicleId, 'STICKER_RENEWED')]);
   return {vehicleId, validUntil};
 }

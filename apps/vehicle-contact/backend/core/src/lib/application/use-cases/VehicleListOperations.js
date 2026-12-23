@@ -4,7 +4,8 @@
 //                    Equality filters → the requested window + a COUNT (indexes in contracts/firestore-indexes.v1.json).
 //                    A plate search reads the few rows of that plate and filters the rest in memory.
 //                    Rows carry organizationName, qrPrintState, qrPrintedAt; withFilterOptions adds the choices.
-//   qr.markPrinted   the admin confirms after printing ("พิมพ์ครบแล้ว"): vehicles with an ACTIVE QR → PRINTED.
+//   qr.markPrinted   the admin confirms after printing ("พิมพ์ครบแล้ว"): vehicles with an ACTIVE QR → PRINTED. qrIds (optional,
+//                    VC-ADR-103) = the QRs on the printed file: a vehicle whose QR was replaced since is skipped, not marked.
 //   withPrintStateStore  every new ACTIVE QR (approval, qr.issue, qr.replace) puts the vehicle back to NOT_PRINTED,
 //                        on whatever write path the use case takes (one place; no use case edits).
 import {readPage} from '../pagination/Pagination.js';
@@ -22,7 +23,11 @@ export const printStateResetOp = vehicleId => ({op: 'update', table: 'vc_vehicle
 export function printStateOps(ops) {
   const created = new Set(ops.filter(o => o.op === 'insert' && o.table === 'vc_vehicles').map(o => String(o.data.vehicle_id)));
   const next = ops.map(o => (o.op === 'insert' ? {...o, data: printStateRow(o.table, o.data)} : o));
-  for (const o of ops) if (o.op === 'insert' && isNewQr(o.table, o.data) && !created.has(String(o.data.vehicle_id))) next.push(printStateResetOp(o.data.vehicle_id));
+  for (const o of ops) if (o.op === 'insert' && isNewQr(o.table, o.data) && !created.has(String(o.data.vehicle_id))) {
+    // the commit already writes this vehicle (the sticker guard, VC-ADR-103): one write per row, so the reset joins it
+    const i = next.findIndex(x => x.op === 'update' && x.table === 'vc_vehicles' && String(x.key.vehicle_id) === String(o.data.vehicle_id));
+    if (i >= 0) next[i] = {...next[i], fields: {...next[i].fields, ...NOT_PRINTED}}; else next.push(printStateResetOp(o.data.vehicle_id));
+  }
   return next;
 }
 
@@ -91,13 +96,18 @@ export function markPrintedIds(p) {
   if (!ids.length || ids.length > MARK_PRINTED_MAX || ids.some(x => !/^[A-Za-z0-9_-]{1,100}$/.test(x))) throw new Error('INVALID_VEHICLE_IDS');
   return ids;
 }
+export function printedQrIds(p) {
+  if (p.qrIds === undefined) return null; // an older web app: any ACTIVE QR counts, as before
+  if (!Array.isArray(p.qrIds) || p.qrIds.length > MARK_PRINTED_MAX || p.qrIds.some(x => typeof x !== 'string' || !x || x.length > 100)) throw new Error('INVALID_QR_IDS');
+  return new Set(p.qrIds);
+}
 export const markPrintedReads = ids => ids.flatMap(v => [{kind: 'one', name: 'vc_vehicles', filter: {vehicle_id: v}},
   {kind: 'list', name: 'vc_qr_tokens', filter: {vehicle_id: v, status: 'ACTIVE'}}]);
-export function markPrintedPlan(ids, rows, {at, actorId, id}) {
+export function markPrintedPlan(ids, rows, {at, actorId, id, printed = null}) {
   const marked = [], skipped = [];
   ids.forEach((v, i) => {
     const vehicle = rows[2 * i], qrs = rows[2 * i + 1] || [];
-    if (!vehicle || vehicle.status !== 'ACTIVE' || qrs.length !== 1) skipped.push(v); else marked.push(v);
+    if (!vehicle || vehicle.status !== 'ACTIVE' || qrs.length !== 1 || (printed && !printed.has(String(qrs[0].qr_id)))) skipped.push(v); else marked.push(v);
   });
   const ops = marked.flatMap(v => [
     {op: 'update', table: 'vc_vehicles', key: {vehicle_id: v}, fields: {qr_print_state: 'PRINTED', qr_printed_at: at}},

@@ -12,6 +12,7 @@ Every file that wires the reference operation `qr.markPrinted` — a new operati
 - [ ] `apps/vehicle-contact/backend/core/src/lib/api/dto/OperationPayloadValidator.js`
 - [ ] `apps/vehicle-contact/backend/core/src/lib/application/use-cases/VehicleListOperations.js`
 - [ ] `apps/vehicle-contact/backend/core/src/use-cases/vehicle-list.mjs`
+- [ ] `apps/vehicle-contact/backend/core/tests/sticker-safety.test.mjs`
 - [ ] `apps/vehicle-contact/backend/core/tests/use-cases-n1a.test.mjs`
 - [ ] `apps/vehicle-contact/backend/gas/scripts/run-live-owner-dev-regression.mjs`
 - [ ] `apps/vehicle-contact/backend/gas/tests/index-coverage.test.mjs`

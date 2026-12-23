@@ -5,7 +5,7 @@
 //                   round 2: the page's labels (colour / vehicle type / organization names)
 //   qr.markPrinted  round 1: each vehicle + its ACTIVE QRs; then one batch write (PRINTED + an audit row each)
 import {pageWindow, pageOf} from '../lib/application/pagination/Pagination.js';
-import {vehicleListFilters, vehicleListRow, matchesFilters, pageLabelPlan, filterOptionsOf, markPrintedIds, markPrintedReads, markPrintedPlan}
+import {vehicleListFilters, vehicleListRow, matchesFilters, pageLabelPlan, filterOptionsOf, markPrintedIds, printedQrIds, markPrintedReads, markPrintedPlan}
   from '../lib/application/use-cases/VehicleListOperations.js';
 import {STICKER_SETTING_KEY, stickerCategoriesFrom, resolveSticker} from '../lib/domain/policies/StickerCategoryPolicy.js';
 
@@ -40,7 +40,7 @@ export async function vehiclesList(p, _principal, {store}) {
 
 export async function qrMarkPrinted(p, a, {store, now, id}) {
   const ids = markPrintedIds(p);
-  const {ops, marked, skipped, at} = markPrintedPlan(ids, await store.readMany(markPrintedReads(ids)), {at: now(), actorId: a.userId, id});
+  const {ops, marked, skipped, at} = markPrintedPlan(ids, await store.readMany(markPrintedReads(ids)), {at: now(), actorId: a.userId, id, printed: printedQrIds(p)});
   if (ops.length) await store.writeMany(ops);
   return {marked: marked.length, skipped, printedAt: at};
 }

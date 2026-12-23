@@ -125,7 +125,7 @@ test('print filters (VC-ADR-042): not printed by default; unit / type / plate; c
   await expect(dialog).toContainText('พิมพ์ครบ 1 คัน')
   await dialog.locator('[data-confirm-printed]').click()
   await expect(page.locator('[data-mark-result]')).toContainText('บันทึกว่าพิมพ์แล้ว 1 คัน')
-  expect(api.calls.find((c) => c.op === 'qr.markPrinted').payload).toEqual({ vehicleIds: ['v1'] })
+  expect(api.calls.find((c) => c.op === 'qr.markPrinted').payload).toEqual({ vehicleIds: ['v1'], qrIds: ['a1b2c3d4e5f60718'] })
   await page.locator('[data-filter="plate"]').fill('')
   await page.locator('[data-filter="print"]').selectOption('NOT_PRINTED')
   await expect(table.locator('tbody tr')).toHaveCount(2)

@@ -8,7 +8,7 @@ import {qrIssue, qrReplace, qrRevoke, qrExport} from '../src/use-cases/qr-manage
 const AT = '2026-11-28T00:00:00.000Z';
 const deps = (store) => { let n = 0; return {store, now: () => AT, id: () => (++n).toString(16).padStart(64, '0'), sha256: x => 'sha:' + x}; };
 const world = active => { const s = {rounds: 0, commits: []};
-  s.readMany = async () => { s.rounds++; return [{vehicle_id: 'v1', status: 'ACTIVE'}, active]; };
+  s.readMany = async () => { s.rounds++; return [{row: {vehicle_id: 'v1', status: 'ACTIVE'}, version: 'ver-1'}, active]; };
   s.writeMany = async ops => { s.commits.push(ops); return true; };
   return s; };
 
@@ -22,7 +22,8 @@ test('N1B-17 qr.replace = one read round and ONE commit: revoke the old + insert
   const r = await qrReplace({vehicleId: 'v1', reason: 'LOST'}, {userId: 'u-reg'}, deps(s));
   assert.equal(s.rounds, 1);
   assert.equal(s.commits.length, 1);
-  const [revoke, insert, audit] = s.commits[0];
+  const [guard, revoke, insert, audit] = s.commits[0];
+  assert.deepEqual([guard.table, guard.key.vehicle_id, guard.ifVersion], ['vc_vehicles', 'v1', 'ver-1'], 'VC-ADR-103: guarded by the vehicle version');
   assert.deepEqual([revoke.key.qr_id, revoke.fields.status, revoke.fields.revoke_reason], ['q-old', 'REVOKED', 'LOST']);
   assert.deepEqual([insert.table, insert.data.replaces_qr_id, insert.data.status, insert.data.token_digest], ['vc_qr_tokens', 'q-old', 'ACTIVE', 'sha:' + r.token]);
   assert.equal(audit.data.action, 'QR_REPLACED');
