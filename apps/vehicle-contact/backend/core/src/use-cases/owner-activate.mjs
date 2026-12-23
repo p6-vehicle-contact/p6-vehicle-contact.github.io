@@ -5,6 +5,10 @@
 //     same phone (its own receipt) links to the same account; the id is derived from the phone, so two activations at once
 //     cannot make two accounts (the second insert hits DUPLICATE_KEY and is retried as "account exists")
 //   - every miss answers the SAME code (ACTIVATION_NOT_MATCHED): no oracle for which part was wrong
+//   - VC-ADR-103: a phone number typed in a form proves nothing. When the account of this phone already has vehicles, the
+//     receipt of a vehicle that is NOT in it only adds that vehicle, and only with the account's present password
+//     (ACCOUNT_PASSWORD_REQUIRED otherwise). A new password needs a receipt of a vehicle already in the account, or a
+//     one-time code (the unit checked the ID card)
 //   - guessing: per-IP buckets (kind 'a') + at most FAILS_PER_RECEIPT wrong tries per receipt per clock hour
 //   - one commit: account (+ OWNER role) or new password, the vehicle's owner, the audit rows; then old sessions revoked
 //   - VC-ADR-092 PR 3: receiptCode may instead be a one-time code from the unit (owners.issueActivationCode): it finds the
@@ -14,11 +18,12 @@ import {RECEIPT, rateBuckets, rateReads, rateCheck, isRateRace, RATE_RETRY_ATTEM
 import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {revokeUserFlow} from '../lib/application/flows/AuthFlows.js';
 import {thaiPhone as storedPhone, phoneE164} from '../lib/domain/policies/PhonePolicy.js';
+import {vehicleGuard} from './vehicle-guard.mjs';
 import {activationCodeOf, activationCodeDigest} from './activation-code.mjs';
 
 export const ACTIVATE_LIMITS = Object.freeze({perIpPerHour: 10, perIpPerDay: 30});
 export const FAILS_PER_RECEIPT = 5;
-export const MISS = 'ACTIVATION_NOT_MATCHED';
+export const MISS = 'ACTIVATION_NOT_MATCHED', PASSWORD_NEEDED = 'ACCOUNT_PASSWORD_REQUIRED';
 const PASSWORD_MIN = 12, PASSWORD_MAX = 128; // = PasswordHash.js (checked here first: no hashing work on a bad request)
 
 // any Thai form (the shared rule, PhonePolicy.js) → {local: '0…', e164: '+66…'}; anything else → null
@@ -77,6 +82,16 @@ export async function ownersActivate(p, _principal, deps) {
   }
   const userId = user ? String(user.user_id) : ownerUserIdOf(phone.local, sha256);
   if (!code && vehicle.owner_user_id && String(vehicle.owner_user_id) !== userId) return miss(); // a code may move it (ID checked)
+
+  if (user && !code && String(vehicle.owner_user_id || '') !== userId
+    && (await store.list('vc_vehicles', {owner_user_id: userId}, 1)).length) { // any status: a cancelled vehicle is his history too
+    if (!await passwords.verify(p.newPassword, user.password_hash)) { await countFailure(store, fk, at); throw new Error(PASSWORD_NEEDED); }
+    const link = vehicleGuard(vehicleRead, at, userId);
+    Object.assign(link.fields, {owner_user_id: userId, version: Number(vehicle.version || 0) + 1});
+    try { await store.writeMany([link, audit({id, at}, userId, 'vehicle', vehicleId, 'OWNER_VEHICLE_LINKED')]); }
+    catch (e) { throw e && e.message === 'WRITE_CONFLICT' ? new Error('BUSY') : e; }
+    return {username: phone.local, created: false, linked: true};
+  }
 
   const hash = await passwords.hash(p.newPassword);
   const created = !user, linked = String(vehicle.owner_user_id || '') !== userId, d = {id, at};
