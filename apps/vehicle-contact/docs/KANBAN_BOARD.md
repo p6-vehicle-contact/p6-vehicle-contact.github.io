@@ -1,47 +1,50 @@
 # P6 Vehicle Contact — Kanban board
 
-**Drawn:** 2026-12-23 14:45 UTC from the GitHub issues by `node scripts/gen-kanban.mjs` — do not edit by hand.
+**Drawn:** 2026-11-28 14:05 UTC from the GitHub issues by `node scripts/gen-kanban.mjs` — do not edit by hand.
 **Source of truth:** the issues (labels `status:*`, `priority:*`, milestones). Order of work and done-criteria: [ROADMAP.md](ROADMAP.md). Current state: [CURRENT_DELIVERY_STATUS.md](CURRENT_DELIVERY_STATUS.md).
 
-## กำลังทำ (in progress) — 2
+## กำลังทำ (in progress) — 3
 
 | Item | Issue | Milestone | Priority |
 |---|---|---|---|
-| VC-W18 | [#18](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/18) Consolidate QR scanner POC into Vue | — | P1 |
-| R10 | [#303](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/303) 2c-3b — reference seed as a core job | Node core (VC-ADR-046) | P2 |
+| VC-W18 | [#18](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/18) Consolidate QR scanner POC into Vue | — | P1 |
+| N4 | [#255](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/255) Cut over: web app → core directly, Worker retired, legacy + GAS API deleted | Node core (VC-ADR-046) | P1 |
+| R10 | [#303](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/303) 2c-3b — reference seed as a core job | Node core (VC-ADR-046) | P2 |
 
 ## รอ owner / ติดขัด (blocked, on hold, review) — 7
 
 | Item | Issue | Milestone | Priority |
 |---|---|---|---|
-| VC-W02 | [#2](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/2) Assign business/data/security owners | Go-live readiness | P0 |
-| VC-W03 | [#3](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/3) Resolve policy, five-photo minimum and contact visibility | Go-live readiness | P0 |
-| VC-W07 | [#7](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/7) Approve 25-table schema and registration reference catalog | Go-live readiness | P0 |
-| VC-W19 | [#19](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/19) Run penetration/privacy security gate | Go-live readiness | P0 |
-| VC-W20 | [#20](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/20) Complete field UAT, load and SOP | Go-live readiness | P0 |
-| VC-W21 | [#21](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/21) Controlled pilot deploy, training and rollback | Go-live readiness | P0 |
-| VC-W22 | [#22](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/22) Visitor pass and entry-exit module (future only) | Go-live readiness | P3 |
+| VC-W02 | [#2](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/2) Assign business/data/security owners | Go-live readiness | P0 |
+| VC-W03 | [#3](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/3) Resolve policy, five-photo minimum and contact visibility | Go-live readiness | P0 |
+| VC-W07 | [#7](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/7) Approve 25-table schema and registration reference catalog | Go-live readiness | P0 |
+| VC-W19 | [#19](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/19) Run penetration/privacy security gate | Go-live readiness | P0 |
+| VC-W20 | [#20](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/20) Complete field UAT, load and SOP | Go-live readiness | P0 |
+| VC-W21 | [#21](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/21) Controlled pilot deploy, training and rollback | Go-live readiness | P0 |
+| VC-W22 | [#22](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/22) Visitor pass and entry-exit module (future only) | Go-live readiness | P3 |
 
-## ถัดไป (todo) — 2
+## ถัดไป (todo) — 4
 
 | Item | Issue | Milestone | Priority |
 |---|---|---|---|
-| R16 | [#307](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/307) Production switches and owner actions | Go-live readiness | P1 |
-| R04 | [#297](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/297) PR C — move existing photos into their vehicle folders (job, dry run first) | Photos (VC-ADR-049/050) | P2 |
+| R14 | [#306](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/306) Capacity for 100 simultaneous logins | Go-live readiness | P1 |
+| R16 | [#307](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/307) Production switches and owner actions | Go-live readiness | P1 |
+| R04 | [#297](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/297) PR C — move existing photos into their vehicle folders (job, dry run first) | Photos (VC-ADR-049/050) | P2 |
+| R17 | [#308](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/308) Apply the new log retention to old log rows (destructive: preview + confirm) | Go-live readiness | P3 |
 
 ## เสร็จล่าสุด (closed, newest 12)
 
 | Item | Issue | Closed |
 |---|---|---|
-| W1 | [#338](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/338) Retire the Cloudflare Worker (owner approved deletion) | 2026-11-28 |
-| L1 | [#337](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/337) Run the web app + Node core on localhost with stub adapters (no cloud) | 2026-11-28 |
-| T1 | [#336](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/336) Code map covers the Node core + LSP for core + README current | 2026-11-28 |
-| G1 | [#329](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/329) Reduce clasp project to photo bridge files | 2026-11-28 |
-| N4a | [#322](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/322) Route browser directly to p6vc-core | 2026-11-27 |
-| N3 | [#314](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/314) Users, organizations, campaigns as native async Node (15 ops) | 2026-11-28 |
-| N2 | [#313](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/313) Photos, retention, audit as native async Node (10 ops) | 2026-11-28 |
-| N1b | [#312](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/312) Vehicles, QR, change requests, registration review as native async Node (16 ops) | 2026-11-28 |
-| N1a | [#311](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/311) Foundation + system and list operations as native async Node (7 ops) | 2026-11-27 |
-| R17 | [#308](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/308) Apply the new log retention to old log rows (destructive: preview + confirm) | 2026-11-29 |
-| R14 | [#306](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/306) Capacity for 100 simultaneous logins | 2026-11-29 |
-| R12 | [#305](https://github.com/p6-vehicle-contact/p6-vehicle-contact.github.io/issues/305) 2c-4 — GAS = photo bridge only | 2026-11-27 |
+| W1 | [#338](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/338) Retire the Cloudflare Worker (owner approved deletion) | 2026-11-28 |
+| L1 | [#337](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/337) Run the web app + Node core on localhost with stub adapters (no cloud) | 2026-11-28 |
+| T1 | [#336](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/336) Code map covers the Node core + LSP for core + README current | 2026-11-28 |
+| G1 | [#329](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/329) Reduce clasp project to photo bridge files | 2026-11-28 |
+| N4a | [#322](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/322) Route browser directly to p6vc-core | 2026-11-27 |
+| N3 | [#314](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/314) Users, organizations, campaigns as native async Node (15 ops) | 2026-11-28 |
+| N2 | [#313](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/313) Photos, retention, audit as native async Node (10 ops) | 2026-11-28 |
+| N1b | [#312](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/312) Vehicles, QR, change requests, registration review as native async Node (16 ops) | 2026-11-28 |
+| N1a | [#311](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/311) Foundation + system and list operations as native async Node (7 ops) | 2026-11-27 |
+| R12 | [#305](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/305) 2c-4 — GAS = photo bridge only | 2026-11-27 |
+| R11 | [#304](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/304) 2c-3c — first admin + admin password reset as core jobs (security review) | 2026-11-28 |
+| R09 | [#302](https://github.com/idev006/MT-Agency-Super-App-Framework/issues/302) Wave 7 — retention, audit, system reset on the core (9 operations) | 2026-11-27 |
