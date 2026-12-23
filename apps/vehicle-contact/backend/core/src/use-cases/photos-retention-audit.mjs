@@ -9,6 +9,9 @@ import {runFlowAsync} from '../lib/application/flows/FlowRunner.js';
 import {organizeVehiclePhotosFlow} from '../lib/application/flows/PhotoLayoutFlow.js';
 import {photoLinks} from '../lib/domain/policies/PhotoLayout.js';
 import {PHOTO_POLICY_KEY, readPhotoPolicy, checkPhotoSize} from '../lib/domain/policies/PhotoPolicy.js';
+import {REPLACED_FILE_KEPT, PHOTO_REPLACE, replacedFileRow, cleanupRefOf} from '../lib/domain/policies/PhotoFilePolicy.js';
+import {JOURNAL_CLEANUP_STATUSES} from '../lib/application/flows/DrivePhotoHousekeepingFlow.js';
+import {deletionRunnable} from '../lib/domain/policies/DataLifecyclePolicy.js';
 import {PHOTO_SLOTS} from '../lib/domain/policies/VehicleLifecycle.js';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
@@ -31,8 +34,10 @@ export async function photosList(p, _a, {store}) {
     .map(x => ({photoId: x.photo_id, slot: x.slot, storageRef: x.storage_ref, mimeType: x.mime_type, ...photoLinks(x.storage_ref, policy)}));
 }
 
-// photos.replace: size rules before any Drive write; the new file → the slot row + audit in one commit; a failed commit
-// trashes the new file; the old file is trashed after the commit (a failure there is journaled for the cleanup)
+// photos.replace (VC-ADR-102): size rules and the photo's version are read before any Drive write; the new file → the slot
+// row + the old file's cleanup row + audit in ONE commit guarded by that version, so of two people replacing the same side
+// one gets VERSION_CONFLICT. Nothing is trashed here: a commit whose answer was lost may have been saved, so the new file
+// stays; when no row uses it the nightly housekeeping (rule 2) trashes it.
 export async function photosReplace(p, actor, {store, now, id, media}) {
   const vehicleId = need(p.vehicleId, 'VEHICLE_ID'), slot = need(p.slot, 'SLOT');
   if (!PHOTO_SLOTS.includes(slot)) throw new Error('INVALID_SLOT');
@@ -40,22 +45,20 @@ export async function photosReplace(p, actor, {store, now, id, media}) {
   if (!vehicle || vehicle.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE');
   checkPhotoSize(p.base64Image, readPhotoPolicy(policyRow)); // VC-ADR-049, before any Drive write
   if (!media) throw new Error('MEDIA_NOT_CONFIGURED');
+  const existing = (await store.list('vc_vehicle_photos', {vehicle_id: vehicleId})).filter(x => x.slot === slot && x.status === 'ACTIVE');
+  if (existing.length !== 1) throw new Error('PHOTO_SLOT_INVARIANT');
+  const [{row: current, version}] = await store.readMany([{kind: 'versioned', name: 'vc_vehicle_photos', filter: {photo_id: existing[0].photo_id}}]);
+  if (!current || current.slot !== slot || current.status !== 'ACTIVE') throw new Error('VERSION_CONFLICT');
   const file = await media.upload(p.base64Image, p.mimeType);
-  let oldStorage = null;
+  const at = now(), audit = auditRow(id, at, actor, 'photo', vehicleId, 'PHOTO_REPLACED');
+  audit.data.redacted_summary += ' slot=' + slot;
   try {
-    const existing = (await store.list('vc_vehicle_photos', {vehicle_id: vehicleId})).filter(x => x.slot === slot && x.status === 'ACTIVE');
-    if (existing.length !== 1) throw new Error('PHOTO_SLOT_INVARIANT');
-    oldStorage = existing[0].storage_ref;
-    await store.writeMany([{op: 'update', table: 'vc_vehicle_photos', key: {photo_id: existing[0].photo_id},
-      fields: {storage_ref: file.storage_ref, mime_type: file.mime_type, size_bytes: file.size_bytes, version: Number(existing[0].version) + 1}},
-    auditRow(id, now(), actor, 'photo', vehicleId, 'PHOTO_REPLACED')]);
-  } catch (e) { try { await media.trash(file.storage_ref); } catch { /* the error below stands */ } throw e; }
-  if (oldStorage) {
-    try { await media.trash(oldStorage); } catch {
-      await store.insert('vc_operation_journal', {event_id: id(), operation: 'photos.replace', entity_id: vehicleId, actor_id: actor.userId,
-        status: 'OLD_FILE_CLEANUP_REQUIRED', detail_json: JSON.stringify({storageRef: oldStorage}), created_at: now()});
-    }
-  }
+    await store.writeMany([{op: 'update', table: 'vc_vehicle_photos', key: {photo_id: current.photo_id},
+      fields: {storage_ref: file.storage_ref, mime_type: file.mime_type, size_bytes: file.size_bytes, version: Number(current.version) + 1},
+      ...(version ? {ifVersion: version} : {})},
+    ...(current.storage_ref ? [{op: 'insert', table: 'vc_operation_journal', data: replacedFileRow({eventId: id(), vehicleId, actorId: actor.userId,
+      slot, storageRef: current.storage_ref, at})}] : []), audit]);
+  } catch (e) { if (e && ['WRITE_CONFLICT', 'NOT_FOUND'].includes(e.message)) throw new Error('VERSION_CONFLICT'); throw e; }
   // VC-ADR-050: the new file joins the vehicle's folder as <SLOT>.<ext> (best effort)
   if (typeof media.organize === 'function') try { await runFlowAsync(organizeVehiclePhotosFlow(vehicleId), {store, media}); } catch { /* best effort */ }
   return {vehicleId, slot, replaced: true};
@@ -70,11 +73,11 @@ export async function retentionListDue(p, _a, {store, now}) {
     .map(j => ({jobId: j.job_id, vehicleId: j.vehicle_id, dueAt: j.due_at, status: j.status}));
   return paginate(items, p, PAGE_OPTIONS);
 }
-// RETENTION_WORKER-scoped read: only jobs the worker may execute (approved / failed, approved by someone, due, no hold)
+// RETENTION_WORKER-scoped read: only jobs the worker may execute (approved / failed / stuck for a day, approved by someone, due, no hold)
 export async function retentionListExecutable(p, _a, {store, now}) {
   const cutoff = Date.parse(now());
   const items = (await store.list('vc_retention_jobs'))
-    .filter(j => ['DELETION_APPROVED', 'DELETION_FAILED'].includes(j.status) && j.approved_by && Date.parse(j.due_at) <= cutoff && !held(j))
+    .filter(j => deletionRunnable(j, cutoff) && j.approved_by && Date.parse(j.due_at) <= cutoff && !held(j))
     .map(j => ({jobId: j.job_id, vehicleId: j.vehicle_id, dueAt: j.due_at, status: j.status, attempts: Number(j.attempts), lastError: j.last_error}));
   return paginate(items, p, PAGE_OPTIONS);
 }
@@ -103,7 +106,7 @@ export async function retentionExecute(p, actor, {store, now, id, media, retenti
   if (!retentionExecuteEnabled) throw new Error('RETENTION_EXECUTION_DISABLED');
   const jobId = need(p.jobId, 'JOB_ID');
   const job = await store.one('vc_retention_jobs', {job_id: jobId});
-  if (!job || !['DELETION_APPROVED', 'DELETION_FAILED'].includes(job.status) || !job.approved_by
+  if (!job || !deletionRunnable(job, Date.parse(now())) || !job.approved_by
     || Date.parse(job.due_at) > Date.parse(now()) || held(job)) throw new Error('DELETION_NOT_AUTHORIZED');
   // a retention job is for a CANCELLED vehicle: if the vehicle is ACTIVE now (a restore from a backup brought it back while its
   // job was kept: jobs are history, never restored), nothing is deleted — checked before anything is touched
@@ -113,6 +116,14 @@ export async function retentionExecute(p, actor, {store, now, id, media, retenti
     const vehicleId = job.vehicle_id;
     if (!media) throw new Error('MEDIA_NOT_CONFIGURED');
     for (const photo of await store.list('vc_vehicle_photos', {vehicle_id: vehicleId})) await media.trash(photo.storage_ref);
+    // the replaced files of this vehicle still waiting for their 90 days go now too (newest: the index operation + entity_id)
+    const kept = (await store.listNewest('vc_operation_journal', {operation: PHOTO_REPLACE, entity_id: vehicleId}))
+      .filter(r => [REPLACED_FILE_KEPT, ...JOURNAL_CLEANUP_STATUSES].includes(r.status));
+    for (const row of kept) {
+      const ref = cleanupRefOf(row);
+      if (ref) await media.trash(ref);
+      await store.update('vc_operation_journal', {event_id: row.event_id}, {status: 'FILE_CLEANUP_DONE'});
+    }
     for (const [table, key] of Object.entries(DELETE_KEYS))
       for (const row of await store.list(table, {vehicle_id: vehicleId})) await store.remove(table, {[key]: row[key]});
     if (await store.one('vc_vehicles', {vehicle_id: vehicleId})) await store.remove('vc_vehicles', {vehicle_id: vehicleId});

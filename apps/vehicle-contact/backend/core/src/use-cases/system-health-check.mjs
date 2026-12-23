@@ -7,6 +7,7 @@ import {BACKUP_SCHEDULE_KEY, readBackupSchedule} from '../lib/domain/policies/Ba
 import {MAINTENANCE_KEY, readMaintenance, maintenanceState} from '../lib/domain/policies/MaintenancePolicy.js';
 import {PUBLIC_REGISTRATION_KEY, readPublicRegistration} from '../lib/domain/policies/PublicRegistrationPolicy.js';
 import {CAPTCHA_KEY, readCaptcha} from '../lib/domain/policies/CaptchaPolicy.js';
+import {STUCK_DELETION_MS} from '../lib/domain/policies/DataLifecyclePolicy.js';
 import {STICKER_EXPIRY_KEY, readStickerExpiry} from '../lib/domain/policies/StickerExpiryPolicy.js';
 
 export const SLOW_DATABASE_MS = 3000;
@@ -14,7 +15,6 @@ export const OLD_QUEUE_DAYS = 7;
 export const PHOTO_SAMPLE = 5;
 // the browser gives up at 60 s and the bridge retries for longer: one slow part must not take the whole page with it
 export const CHECK_DEADLINE_MS = 20000;
-const STUCK_DELETION_MS = 86400000;
 
 const RANK = {OK: 0, WARN: 1, FAIL: 2};
 export const worstOf = levels => levels.reduce((a, b) => (RANK[b] > RANK[a] ? b : a), 'OK');
@@ -60,7 +60,7 @@ async function stuck(store, at) {
     {kind: 'count', name: 'vc_operation_journal', filter: {status: 'RECOVERY_REQUIRED'}},
     {kind: 'count', name: 'vc_retention_jobs', filter: {status: 'DELETION_FAILED'}},
     {kind: 'list', name: 'vc_retention_jobs', filter: {status: 'DELETION_IN_PROGRESS'}}]);
-  // a delete that died half way stays IN_PROGRESS and is never retried: a day later it counts as stuck
+  // a delete that died half way stays IN_PROGRESS: a day later it counts as stuck (the nightly job then runs it again)
   const died = (running || []).filter(r => !(Date.parse(at) - Date.parse(r.updated_at) < STUCK_DELETION_MS)).length;
   const deletions = Number(failed) + died;
   return {level: Number(operations) + deletions > 0 ? 'WARN' : 'OK', operations: Number(operations), deletions};
