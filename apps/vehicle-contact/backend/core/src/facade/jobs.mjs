@@ -11,7 +11,7 @@ import {backfillPlateParts} from '../use-cases/plate-parts.mjs';
 import {backfillPhoneNumbers} from '../use-cases/phone-number.mjs';
 import {systemHealth} from '../lib/api/groups/system/SystemGroup.js';
 import {retentionExecute} from '../use-cases/photos-retention-audit.mjs';
-import {DATA_LIFECYCLE_KEY, readDataLifecycle, DELETE_PER_RUN, RETENTION_ACTOR} from '../lib/domain/policies/DataLifecyclePolicy.js';
+import {DATA_LIFECYCLE_KEY, readDataLifecycle, DELETE_PER_RUN, RETENTION_ACTOR, deletionRunnable} from '../lib/domain/policies/DataLifecyclePolicy.js';
 import {runReferenceSeedJob} from './reference-seed.mjs';
 import {runAdminTool} from './admin-tools.mjs';
 import {runSystemInit} from '../use-cases/system-init.mjs';
@@ -60,7 +60,7 @@ export async function runApprovedVehicleDeletes({store, media, apply, nowMs, id,
   const jobs = listed || [];
   const held = j => j.legal_hold === true || String(j.legal_hold) === 'true';
   const due = j => Date.parse(j.due_at) <= nowMs && !held(j);
-  const executable = jobs.filter(j => ['DELETION_APPROVED', 'DELETION_FAILED'].includes(j.status) && j.approved_by && due(j));
+  const executable = jobs.filter(j => deletionRunnable(j, nowMs) && j.approved_by && due(j));
   const out = {rule: 'cancelled-vehicle-delete', enabled: setting.cancelledDeleteEnabled, mode: apply && setting.cancelledDeleteEnabled ? 'APPLY' : 'COUNT_ONLY',
     waitingApproval: jobs.filter(j => j.status === 'WAITING_RETENTION' && due(j)).length, onHold: jobs.filter(held).length,
     executable: executable.length, deleted: 0, failed: 0, truncated: executable.length > DELETE_PER_RUN, sample: executable.slice(0, 10).map(j => String(j.job_id).slice(0, 8))};

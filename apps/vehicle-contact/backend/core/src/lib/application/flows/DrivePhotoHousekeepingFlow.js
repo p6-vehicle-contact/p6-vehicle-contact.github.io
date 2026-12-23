@@ -10,6 +10,10 @@
 // Files go to the Drive TRASH (recoverable for 30 days), never a permanent delete. Dry run unless apply. At most
 // MAX_TRASH_PER_RUN files per run and MAX_FOLDER_SCAN files scanned. Reports counters + short id prefixes only.
 //  3. a file-cleanup request in the operation journal (rule 3 below).
+// VC-ADR-102: when it is not certain that a file is unused, it is not trashed. An abandoned upload is first marked EXPIRED
+// (only if unchanged since it was read), so a registration sent at the same moment either keeps its photo or is refused; the
+// photos inside stored applications count as used for rule 2 as well (the staging rows are not in the backup sets).
+import {REPLACED_FILE_KEPT, replacedFileDue, cleanupRefOf} from '../../domain/policies/PhotoFilePolicy.js';
 // Effects (FlowRunner): reads, remove, patch, mediaList (one page of the folder), mediaTrash.
 export const STAGING_TTL_DAYS = 7;
 export const MIN_ORPHAN_AGE_HOURS = 24;
@@ -18,6 +22,7 @@ export const MAX_FOLDER_SCAN = 5000;
 // (~360 done before the stop, no nightly-run row written). 200 ≈ 7 min + ~3 min for the rest of the night; the rest waits
 // for the next night (truncated:true).
 export const MAX_TRASH_PER_RUN = 200;
+const EXPIRED_UPLOAD = 'EXPIRED';
 const SAMPLE = 10;
 const short = id => String(id).slice(0, 8);
 // every string inside a stored application (the photo refs are among them); unreadable JSON → null (rule 1b then waits)
@@ -30,7 +35,7 @@ function refsIn(json) {
 
 export function* drivePhotoHousekeepingFlow({apply = false, nowMs}) {
   if (!Number.isFinite(nowMs)) throw new Error('INVALID_CLOCK');
-  const out = {mode: apply ? 'APPLY' : 'DRY_RUN', expiredStaging: 0, expiredStagingRemoved: 0, unclaimedUsed: 0, unclaimedUsedRemoved: 0, orphanFiles: 0, cleanupRequests: 0, cleanupDone: 0, trashed: 0, trashFailed: 0,
+  const out = {mode: apply ? 'APPLY' : 'DRY_RUN', expiredStaging: 0, expiredStagingRemoved: 0, unclaimedUsed: 0, unclaimedUsedRemoved: 0, orphanFiles: 0, cleanupRequests: 0, cleanupDone: 0, replacedKept: 0, usageUnknown: false, trashed: 0, trashFailed: 0,
     scanned: 0, truncated: false, sample: [], rule: {stagingTtlDays: STAGING_TTL_DAYS, minOrphanAgeHours: MIN_ORPHAN_AGE_HOURS}};
   let budget = MAX_TRASH_PER_RUN;
   function* trash(ref) {
@@ -38,14 +43,25 @@ export function* drivePhotoHousekeepingFlow({apply = false, nowMs}) {
     if (!apply) { budget--; return true; }
     try { yield {mediaTrash: {ref}}; budget--; out.trashed++; return true; } catch { out.trashFailed++; return false; }
   }
+  // STAGED → EXPIRED guarded by the version just read; false = a registration claimed it (or it is gone)
+  function* expireUpload(photoId) {
+    const [now] = yield {reads: [{kind: 'versioned', name: 'vc_photo_staging', filter: {photo_id: photoId}}]};
+    if (!now || !now.row || now.row.status !== 'STAGED') return false;
+    try {
+      yield {writeMany: [{op: 'update', table: 'vc_photo_staging', key: {photo_id: photoId}, fields: {status: EXPIRED_UPLOAD},
+        ...(now.version ? {ifVersion: now.version} : {})}]};
+      return true;
+    } catch (e) { if (e && ['WRITE_CONFLICT', 'NOT_FOUND'].includes(e.message)) return false; throw e; }
+  }
   const [staging, photos, requests] = yield {reads: [{kind: 'list', name: 'vc_photo_staging'}, {kind: 'list', name: 'vc_vehicle_photos'},
     {kind: 'list', name: 'vc_registration_requests'}]};
   // Rule 1: abandoned uploads.
   const cutoff = nowMs - STAGING_TTL_DAYS * 86400000;
-  const expired = staging.filter(s => s.status === 'STAGED' && Date.parse(s.created_at) < cutoff);
+  const expired = staging.filter(s => s.status === EXPIRED_UPLOAD || (s.status === 'STAGED' && Date.parse(s.created_at) < cutoff));
   out.expiredStaging = expired.length;
   const removed = new Set();
   for (const s of expired) {
+    if (apply && s.status === 'STAGED' && budget > 0 && !(yield* expireUpload(s.photo_id))) continue; // used meanwhile: kept
     if (s.storage_ref && !(yield* trash(String(s.storage_ref)))) continue; // keep the row while its file could not be trashed
     if (apply) { yield {remove: {table: 'vc_photo_staging', filter: {photo_id: s.photo_id}}}; out.expiredStagingRemoved++; }
     removed.add(s.photo_id);
@@ -64,13 +80,17 @@ export function* drivePhotoHousekeepingFlow({apply = false, nowMs}) {
     if (apply) { yield {remove: {table: 'vc_photo_staging', filter: {photo_id: s.photo_id}}}; out.unclaimedUsedRemoved++; }
     removed.add(s.photo_id);
   }
-  // Rule 2: files no row references.
-  const referenced = new Set();
-  for (const p of photos) referenced.add(String(p.storage_ref || ''));
+  // the cleanup requests of rule 3; a replaced file still inside its 90 days counts as used until then
+  const [kept, ...asked] = yield {reads: [REPLACED_FILE_KEPT, ...JOURNAL_CLEANUP_STATUSES].map(status => ({kind: 'list', name: 'vc_operation_journal', filter: {status}}))};
+  const waiting = kept.filter(r => !replacedFileDue(r, nowMs)), requested = [...asked.flat(), ...kept.filter(r => replacedFileDue(r, nowMs))];
+  out.replacedKept = waiting.length;
+  // Rule 2: files no row references. One unreadable application = we cannot tell what it uses: nothing is trashed by this rule.
+  out.usageUnknown = !readable;
+  const referenced = new Set([...inUse, ...waiting.map(cleanupRefOf)]);
   for (const s of staging) if (!removed.has(s.photo_id)) referenced.add(String(s.storage_ref || ''));
   const minCreated = nowMs - MIN_ORPHAN_AGE_HOURS * 3600000;
   let pageToken = null;
-  scan: do {
+  scan: if (readable) do {
     const page = yield {mediaList: {pageToken}};
     for (const f of page.files) {
       if (out.scanned >= MAX_FOLDER_SCAN) { out.truncated = true; break scan; }
@@ -91,19 +111,27 @@ export function* drivePhotoHousekeepingFlow({apply = false, nowMs}) {
   // trashed at the time (OLD_FILE_CLEANUP_REQUIRED, photos.replace) and the files of a purged live-suite run
   // (FILE_CLEANUP_REQUIRED). Those files may sit in a vehicle's own folder, which rule 2 does not scan. A file that any row
   // still references is never trashed (the request is closed as STILL_REFERENCED).
-  const requested = yield {reads: JOURNAL_CLEANUP_STATUSES.map(status => ({kind: 'list', name: 'vc_operation_journal', filter: {status}}))};
-  for (const row of requested.flat()) {
-    let ref = '';
-    try { ref = String(JSON.parse(row.detail_json || '{}').storageRef || ''); } catch { ref = ''; }
+  // (VC-ADR-102) and the files of replaced photos, 90 days after the replacement. In use = a photo row, an upload not sent yet
+  // or a request not approved: an APPROVED request and its CLAIMED upload still name the first file, but the vehicle's photo
+  // row decides. The photo rows are read again first (a restore during this run may have brought a file back into use).
+  const live = new Set(staging.filter(s => s.status === 'STAGED').map(s => String(s.storage_ref || '')));
+  for (const r of requests || []) if (r.status !== 'APPROVED') for (const ref of refsIn(r.application_json) || []) live.add(ref);
+  const again = requested.length && readable ? (yield {reads: [{kind: 'list', name: 'vc_vehicle_photos'}]})[0] : [];
+  for (const p of [...photos, ...again]) live.add(String(p.storage_ref || ''));
+  for (const row of readable ? requested : []) {
+    const ref = cleanupRefOf(row);
     out.cleanupRequests++;
-    const still = ref && referenced.has(ref);
+    const still = ref && live.has(ref);
     if (ref && !still && !(yield* trash(ref))) continue; // keep the request open while its file could not be trashed
     if (apply) {
       yield {patch: {table: 'vc_operation_journal', filter: {event_id: row.event_id}, fields: {status: still ? 'FILE_CLEANUP_STILL_REFERENCED' : 'FILE_CLEANUP_DONE'}}};
       out.cleanupDone++;
+      // the same file may also wait as a replaced photo (a purged live-suite run): gone now, so that row is closed too
+      if (ref && !still) for (const w of waiting.filter(x => cleanupRefOf(x) === ref))
+        yield {patch: {table: 'vc_operation_journal', filter: {event_id: w.event_id}, fields: {status: 'FILE_CLEANUP_DONE'}}};
     }
   }
-  out.status = out.trashFailed ? 'PARTIAL' : 'PASS';
+  out.status = out.trashFailed || out.usageUnknown ? 'PARTIAL' : 'PASS';
   return Object.freeze(out);
 }
 export const JOURNAL_CLEANUP_STATUSES = Object.freeze(['OLD_FILE_CLEANUP_REQUIRED', 'FILE_CLEANUP_REQUIRED']);

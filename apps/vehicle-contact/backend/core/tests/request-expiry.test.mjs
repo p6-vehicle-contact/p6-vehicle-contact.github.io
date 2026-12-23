@@ -171,6 +171,7 @@ test('LC-DEL-02 the decision table on retention jobs (fake store; execution thro
     readMany: async reqs => reqs.map(q => q.kind === 'one' ? (rows[q.name] || []).find(r => match(r, q.filter)) || null : (rows[q.name] || []).filter(r => match(r, q.filter))),
     one: async (t, f) => (rows[t] || []).find(r => match(r, f)) || null,
     list: async (t, f) => (rows[t] || []).filter(r => match(r, f)),
+    listNewest: async (t, f) => (rows[t] || []).filter(r => match(r, f)),
     update: async (t, f, fields) => { Object.assign(rows[t].find(r => match(r, f)), fields); return true; },
     remove: async (t, f) => { rows[t] = rows[t].filter(r => !match(r, f)); return true; },
     writeMany: async ops => { for (const o of ops) { if (o.op === 'update') Object.assign(rows[o.table].find(r => match(r, o.key)), o.fields); else rows[o.table].push(o.data); } return true; }

@@ -119,7 +119,7 @@ test('ACTOR-05 MEDIA: replace slot, retire old file, deny malformed slot and una
  assertError(assert,(await h.as('reg','photos.replace',{vehicleId:approved.vehicleId,slot:'INVALID',base64Image:'AAAA',mimeType:'image/png'})),'INVALID_SLOT','invalid slot');
  const r=assertOk(assert,(await h.as('reg','photos.replace',{vehicleId:approved.vehicleId,slot:'FRONT',base64Image:'AAAA',mimeType:'image/png'})),'replace photo');
  assert.equal(r.replaced,true);
- assert.ok(h.deletedFiles.has(before.storage_ref));
+ assert.equal(h.deletedFiles.size,0);
  assert.notEqual(h.read('vc_vehicle_photos').find(p=>p.slot==='FRONT').storage_ref,before.storage_ref);
 });
 test('ACTOR-06 CANCEL + RETENTION: QR stops, staff cannot delete, system admin approval, worker delete, audit remains',async ()=>{

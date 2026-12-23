@@ -4,6 +4,7 @@ import {vehiclePhotoFlow} from '../flows/VehicleReadFlows.js';
 import {photoUploadFlow} from '../flows/RegistrationFlows.js';
 import {LEGACY_ENGINE} from '../../domain/policies/PublicRegistrationPolicy.js';
 import {PHOTO_POLICY_KEY,readPhotoPolicy,checkPhotoSize} from '../../domain/policies/PhotoPolicy.js';
+import {replacedFileRow} from '../../domain/policies/PhotoFilePolicy.js';
 import {organizeVehiclePhotosFlow} from '../flows/PhotoLayoutFlow.js';
 import {photoLinks} from '../../domain/policies/PhotoLayout.js';
 export function createMediaRetentionOperations({store,security,drivePhotos,campaigns,allowDestructiveRetention=false}) {
@@ -30,23 +31,15 @@ export function createMediaRetentionOperations({store,security,drivePhotos,campa
   if(!vehicle||vehicle.status!=='ACTIVE')throw new Error('VEHICLE_NOT_ACTIVE');
   checkPhotoSize(p.base64Image,readPhotoPolicy(store.one('vc_settings',{key:PHOTO_POLICY_KEY}))); // VC-ADR-049, before any Drive write
   const media=drivePhotos.upload(p.base64Image,p.mimeType);
-  let oldStorage=null;
-  try {
-   store.withLock(()=>{
-    const existing=store.list('vc_vehicle_photos',{vehicle_id:vehicleId}).filter(x=>x.slot===slot&&x.status==='ACTIVE');
-    if(existing.length!==1)throw new Error('PHOTO_SLOT_INVARIANT');
-    oldStorage=existing[0].storage_ref;
-    store.update('vc_vehicle_photos',{photo_id:existing[0].photo_id},{
-     storage_ref:media.storage_ref,mime_type:media.mime_type,size_bytes:media.size_bytes,version:Number(existing[0].version)+1});
-    audit(actor,'photo',vehicleId,'PHOTO_REPLACED');
-   });
-  }catch(e){try{drivePhotos.trash(media.storage_ref);}catch(_){}throw e;}
-  // Once replacement is persisted, retire the old publicly linkable file.
-  if(oldStorage)try{drivePhotos.trash(oldStorage);}catch(_){
-   store.sequence(()=>store.insert('vc_operation_journal',{event_id:id(),operation:'photos.replace',
-    entity_id:vehicleId,actor_id:actor.userId,status:'OLD_FILE_CLEANUP_REQUIRED',
-    detail_json:JSON.stringify({storageRef:oldStorage}),created_at:now()}));
-  }
+  // VC-ADR-102: nothing is trashed here (the nightly housekeeping does it); same rule as the core's photos.replace
+  store.withLock(()=>{
+   const existing=store.list('vc_vehicle_photos',{vehicle_id:vehicleId}).filter(x=>x.slot===slot&&x.status==='ACTIVE');
+   if(existing.length!==1)throw new Error('PHOTO_SLOT_INVARIANT');
+   store.update('vc_vehicle_photos',{photo_id:existing[0].photo_id},{
+    storage_ref:media.storage_ref,mime_type:media.mime_type,size_bytes:media.size_bytes,version:Number(existing[0].version)+1});
+   if(existing[0].storage_ref)store.insert('vc_operation_journal',replacedFileRow({eventId:id(),vehicleId,actorId:actor.userId,slot,storageRef:existing[0].storage_ref,at:now()}));
+   audit(actor,'photo',vehicleId,'PHOTO_REPLACED');
+  });
   // VC-ADR-050: the new file joins the vehicle's folder as <SLOT>.<ext> (best effort)
   if(typeof drivePhotos.organize==='function')try{runFlowSync(organizeVehiclePhotosFlow(vehicleId),{store,media:drivePhotos});}catch(_){/* best effort */}
   return {vehicleId,slot,replaced:true};

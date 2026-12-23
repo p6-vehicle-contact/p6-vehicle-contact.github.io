@@ -78,7 +78,7 @@ function* reconcileSubmitTimeout(idemKey) {
 function* submitOnce(q, payload, digest, idemKey, deps, pub) {
   const key = payload.plate_normalized + '|' + payload.province_code;
   const fivePhotos = validateFivePhotos(q.photos);
-  const photoReads = fivePhotos ? q.photos.map(x => ({kind: 'one', name: 'vc_photo_staging', filter: {photo_id: needText(x.photoId, 'PHOTO_ID')}})) : [];
+  const photoReads = fivePhotos ? q.photos.map(x => ({kind: 'versioned', name: 'vc_photo_staging', filter: {photo_id: needText(x.photoId, 'PHOTO_ID')}})) : [];
   let [versioned, old, orphans, org, vehicles, pending, ...staged] = yield {reads: [
     {kind: 'versioned', name: 'vc_campaigns', filter: {token_digest: deps.sha256(q.campaignToken.toLowerCase())}},
     idemRead(idemKey),
@@ -126,9 +126,9 @@ function* submitOnce(q, payload, digest, idemKey, deps, pub) {
   if (possibleDuplicate && !pub) return yield* replayOrThrow('DUPLICATE_VEHICLE');
   const rateWrites = pub ? rateCheck(pub.buckets, rateRows, deps.now()) : [];
   if (!fivePhotos) throw new Error('FIVE_PHOTOS_REQUIRED');
-  if (q.photos.some((x, i) => { const f = staged[i]; return !f || f.campaign_id !== campaign.campaign_id || f.status !== 'STAGED' || f.slot !== x.slot; }))
+  if (q.photos.some((x, i) => { const f = staged[i]?.row; return !f || f.campaign_id !== campaign.campaign_id || f.status !== 'STAGED' || f.slot !== x.slot; }))
     return yield* replayOrThrow('PHOTO_NOT_STAGED');
-  const media = q.photos.map((x, i) => staged[i]);
+  const media = q.photos.map((x, i) => staged[i].row);
   const requestId = deps.id(), vehicleId = deps.id(), eventId = deps.id(), at = deps.now();
   const snapshot = {...payload, photos: media.map(f => ({photoId: f.photo_id, slot: f.slot, storageRef: f.storage_ref, mimeType: f.mime_type, sizeBytes: f.size_bytes}))};
   const journal = {operation: SUBMIT, requestId, vehicleId, campaignId: campaign.campaign_id, idempotencyKey: idemKey, requestDigest: digest};
@@ -142,7 +142,9 @@ function* submitOnce(q, payload, digest, idemKey, deps, pub) {
         status: 'PENDING_APPROVAL', submitted_at: at, reviewed_by: '', reviewed_at: '', application_json: JSON.stringify(snapshot), idempotency_key: idemKey,
         source: pub ? SOURCES.PUBLIC : SOURCES.STAFF, receipt_code: receipt, possible_duplicate: Boolean(pub && possibleDuplicate)}},
       ...rateWrites,
-      ...media.map(file => ({op: 'update', table: 'vc_photo_staging', key: {photo_id: file.photo_id}, fields: {status: 'CLAIMED', used_at: at}})),
+      // VC-ADR-102: only while the upload is unchanged since the read — the nightly cleanup may be expiring it at this moment
+      ...media.map((file, i) => ({op: 'update', table: 'vc_photo_staging', key: {photo_id: file.photo_id}, fields: {status: 'CLAIMED', used_at: at},
+        ...(staged[i].version ? {ifVersion: staged[i].version} : {})})),
       {op: 'update', table: 'vc_campaigns', key: {campaign_id: campaign.campaign_id}, fields: {submitted_count: Number(campaign.submitted_count) + 1},
         ...(versioned.version ? {ifVersion: versioned.version} : {})},
       {op: 'insert', table: 'vc_idempotency', data: {key: idemKey, operation: SUBMIT, actor_id: 'PUBLIC_CAMPAIGN', request_digest: digest,

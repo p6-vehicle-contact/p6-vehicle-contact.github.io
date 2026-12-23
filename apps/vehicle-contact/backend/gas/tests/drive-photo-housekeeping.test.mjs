@@ -32,7 +32,11 @@ function setup() {
       {photo_id: 'p1', status: 'CLAIMED', created_at: new Date(NOW - 30 * DAY).toISOString(), storage_ref: 'f-photo'}],
   };
   const store = {list: t => (tables[t] || []).map(r => ({...r})), remove: (t, f) => { tables[t] = tables[t].filter(r => r.photo_id !== f.photo_id); return true; }};
-  const asyncStore = {readMany: async reqs => reqs.map(r => store.list(r.name)), remove: async (t, f) => store.remove(t, f)};
+  // VC-ADR-102: an abandoned upload is marked before its file is trashed (a guarded write: one row by its photo_id)
+  store.one = (t, f) => store.list(t).find(r => r.photo_id === f.photo_id) || null;
+  store.update = (t, k, fields) => Object.assign(tables[t].find(r => r.photo_id === k.photo_id), fields);
+  const asyncStore = {readMany: async reqs => reqs.map(r => (r.kind === 'versioned' ? {row: store.one(r.name, r.filter), version: null} : store.list(r.name))),
+    writeMany: async ops => { for (const o of ops) if (o.table === 'vc_photo_staging') store.update(o.table, o.key, o.fields); else throw new Error('NOT_IN_THIS_TEST'); }, remove: async (t, f) => store.remove(t, f)};
   return {files, tables, driveApp, store, asyncStore};
 }
 const photosOf = (driveApp, pageSize) => { const p = createDrivePhotos({driveApp, utilities, folderId: FOLDER}); return {...p, list: t => p.list(t, pageSize)}; };

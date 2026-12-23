@@ -14,6 +14,10 @@ export const DATA_LIFECYCLE_KEY = 'data_lifecycle';
 export const LIFECYCLE_DEFAULTS = Object.freeze({pendingExpireEnabled: false, pendingExpireDays: 30, approvedTrimEnabled: false, approvedTrimDays: 30,
   cancelledDeleteEnabled: false});
 export const DELETE_PER_RUN = 20; // each deletion = Drive trash per photo + several rows
+// a deletion that died half way stays DELETION_IN_PROGRESS: after a day it is stuck and may run again (every step can repeat)
+export const STUCK_DELETION_MS = 86400000;
+export const deletionRunnable = (job, nowMs) => ['DELETION_APPROVED', 'DELETION_FAILED'].includes(job.status)
+  || (job.status === 'DELETION_IN_PROGRESS' && !(nowMs - Date.parse(job.updated_at) < STUCK_DELETION_MS));
 export const RETENTION_ACTOR = Object.freeze({userId: 'SYSTEM_RETENTION'});
 export const PENDING_DAYS_RANGE = Object.freeze([7, 365]);
 export const TRIM_DAYS_RANGE = Object.freeze([7, 365]);
