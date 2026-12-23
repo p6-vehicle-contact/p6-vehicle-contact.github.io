@@ -34,8 +34,8 @@ export function createCoreQrGovernanceRepository({ callOperation }) {
     exportCodes: async (vehicleIds) => (await exportSheet(vehicleIds)).items,
     exportSheet,
     // VC-ADR-042: the admin confirms the print → these vehicles leave the "ยังไม่พิมพ์" filter
-    async markPrinted(vehicleIds) {
-      const response = await callOperation('qr.markPrinted', { vehicleIds })
+    async markPrinted(vehicleIds, qrIds) {
+      const response = await callOperation('qr.markPrinted', { vehicleIds, ...(qrIds ? { qrIds } : {}) })
       const d = response?.data
       if (!d || !Number.isSafeInteger(d.marked)) throw Object.assign(new Error('Invalid mark printed'), { code: 'INVALID_ENVELOPE' })
       return { marked: d.marked, skipped: Array.isArray(d.skipped) ? d.skipped.map(String) : [], printedAt: text(d.printedAt) }

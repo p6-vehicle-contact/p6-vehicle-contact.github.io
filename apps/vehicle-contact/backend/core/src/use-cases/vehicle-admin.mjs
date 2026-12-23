@@ -15,6 +15,7 @@ import {parseRejectReason} from '../lib/domain/policies/RejectReasons.js';
 import {needThaiPhone, phoneE164} from '../lib/domain/policies/PhonePolicy.js';
 import {STICKER_REQUEST, stickerApprovalWrites} from './sticker-request.mjs';
 import {residenceMove} from './residence-move.mjs';
+import {retrying} from './vehicle-guard.mjs';
 
 const PAGE_OPTIONS = {defaultLimit: 50, maxLegacyLimit: 100};
 const need = (v, name, max = 200) => {
@@ -26,12 +27,6 @@ const auditRow = ({id, at}, actor, kind, entity, action) => ({op: 'insert', tabl
   actor_id: actor && actor.userId || 'PUBLIC_CAMPAIGN', entity_type: kind, entity_id: entity, action, redacted_summary: action,
   correlation_id: id().slice(0, 16), created_at: at}});
 const versionGuard = read => (read && read.version ? {ifVersion: read.version} : {});
-async function retrying(times, fn, exhausted = 'BUSY') {
-  for (let attempt = 1; ; attempt++) {
-    try { return await fn(); }
-    catch (error) { if (!error || error.message !== 'WRITE_CONFLICT') throw error; if (attempt >= times) throw new Error(exhausted); }
-  }
-}
 const activeOrThrow = row => { if (!row || row.status !== 'ACTIVE') throw new Error('VEHICLE_NOT_ACTIVE'); return row; };
 
 // vehicles.update: the sticker rule first (a live, ACTIVE category), then one version-guarded commit

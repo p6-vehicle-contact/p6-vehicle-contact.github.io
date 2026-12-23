@@ -74,7 +74,7 @@ const confirmPrinted = ref(false), markPhase = ref('idle'), markFailure = ref(''
 async function markPrinted() {
   markPhase.value = 'saving'
   try {
-    const result = await qrRepository.markPrinted(ready.value.map((x) => x.vehicleId))
+    const result = await qrRepository.markPrinted(ready.value.map((x) => x.vehicleId), ready.value.map((x) => x.qrId))
     markPhase.value = 'idle'; confirmPrinted.value = false
     emit('printed', result)
   } catch (error) { markPhase.value = 'error'; markFailure.value = error?.code || 'MARK_PRINTED_FAILED' }
