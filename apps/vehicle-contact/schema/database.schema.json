@@ -1326,7 +1326,15 @@
           "type": "string",
           "required": false,
           "classification": "internal",
-          "notes": "Drive folder of the photos while the request waits (VC-ADR-104); empty until the nightly job made it"
+          "notes": "Drive folder of the photos while the request is not a vehicle (VC-ADR-104); empty until the nightly job made it"
+        },
+        {
+          "name": "photo_folder_path",
+          "key": null,
+          "type": "string",
+          "required": false,
+          "classification": "internal",
+          "notes": "Where that folder sits by its names (VC-ADR-104); different from the request's status = the nightly job moves it"
         }
       ]
     },
