@@ -8,6 +8,7 @@ import {randomBytes, createHash} from 'node:crypto';
 import {wholeListStore} from '../use-cases/whole-lists.mjs';
 import {runNightlyBackup, skippedBackup} from '../use-cases/nightly-backup.mjs';
 import {backfillPlateParts} from '../use-cases/plate-parts.mjs';
+import {tidyPhotoFolders, FOLDERS_BUDGET_MS} from '../use-cases/photo-folders.mjs';
 import {backfillPhoneNumbers} from '../use-cases/phone-number.mjs';
 import {systemHealth} from '../lib/api/groups/system/SystemGroup.js';
 import {retentionExecute} from '../use-cases/photos-retention-audit.mjs';
@@ -77,12 +78,16 @@ export async function runApprovedVehicleDeletes({store, media, apply, nowMs, id,
 export const BACKUP_CODEC = Object.freeze({bytes: t => Buffer.byteLength(t, 'utf8'), base64: t => Buffer.from(t, 'utf8').toString('base64'),
   sha256: t => createHash('sha256').update(t, 'utf8').digest('hex')});
 
+// the Cloud Run task stops at 900 s; the last step stops taking new work here, so the night's own row is still written
+const NIGHT_WORK_MS = 720000;
+
 // name -> ({store, media, apply, nowMs}) -> report
 export const JOBS = Object.freeze({
   // daily: (VC-ADR-073) pending requests of long-closed campaigns expire — counted only while the setting is off — then
   // abandoned uploads + unreferenced files of the photo folder to the Drive trash (30-day undo)
   // VC-ADR-078: the backup runs FIRST (the night's data before any cleanup); a failed backup does not stop the cleanups
   'drive-photo-housekeeping': async ({store, media, apply = false, nowMs = Date.now(), id = () => randomBytes(32).toString('hex')}) => {
+    const startedMs = Date.now();
     // VC-ADR-100: daily / weekly / off is the system admin's setting; the cleanups below run every night
     // a setting that cannot be read never stops the night: it counts as "back up"
     const settingRow = async key => { try { return await store.one('vc_settings', {key}); } catch { return null; } };
@@ -97,8 +102,11 @@ export const JOBS = Object.freeze({
     const plateParts = await backfillPlateParts({store, apply, nowIso: new Date(nowMs).toISOString()});
     // owner 2026-12-04: once, contacts / requests written before the phone rule get `phone` / `contact_phone` (0991546895)
     const phones = await backfillPhoneNumbers({store, apply, nowIso: new Date(nowMs).toISOString()});
-    const report = {...photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts, phones,
-      status: [photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts, phones].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
+    // VC-ADR-104: folders a person can read; last, so a slow Drive never costs the night its backup or its cleanups
+    const photoFolders = await tidyPhotoFolders({store: wholeListStore(store), media, apply, nowMs,
+      budgetMs: Math.min(FOLDERS_BUDGET_MS, NIGHT_WORK_MS - (Date.now() - startedMs))});
+    const report = {...photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts, phones, photoFolders,
+      status: [photos, requestExpiry, requestTrim, vehicleDelete, backup, plateParts, phones, photoFolders].every(r => r.status === 'PASS') ? 'PASS' : 'PARTIAL'};
     // VC-ADR-089 M2: "the nightly job ran" for the screens (a dry run writes nothing); a failed write does not fail the night
     if (apply) {
       const at = new Date(nowMs).toISOString();

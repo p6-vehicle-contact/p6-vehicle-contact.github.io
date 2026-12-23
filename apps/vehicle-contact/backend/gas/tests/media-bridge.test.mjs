@@ -81,12 +81,14 @@ test('BRIDGE-05 reset trashes files in the root and vehicle subfolders, then a r
  const iterator=items=>{let i=0;return {hasNext:()=>i<items.length,next:()=>items[i++]};};
  const file=()=>({trashed:false,setTrashed(v){this.trashed=v;}});
  const rootFile=file(),vehicleFile=file(),provinceFile=file();
- const vehicle={getFiles:()=>iterator(vehicleFile.trashed?[]:[vehicleFile]),getFolders:()=>iterator([])};
- const province={getFiles:()=>iterator(provinceFile.trashed?[]:[provinceFile]),getFolders:()=>iterator([vehicle])};
+ const folder={trashed:false,isTrashed(){return this.trashed;},setTrashed(v){this.trashed=v;}};
+ const vehicle={...folder,getFiles:()=>iterator(vehicleFile.trashed?[]:[vehicleFile]),getFolders:()=>iterator([])};
+ const province={...folder,getFiles:()=>iterator(provinceFile.trashed?[]:[provinceFile]),getFolders:()=>iterator([vehicle])};
  const root={getFiles:()=>iterator(rootFile.trashed?[]:[rootFile]),getFolders:()=>iterator([province])};
  const photos=createDrivePhotos({driveApp:{getFolderById:()=>root},utilities:{},folderId:FOLDER});
  assert.deepEqual(photos.trashAll(-1),{trashed:0,more:true},'a timed-out call can be retried from the root');
  assert.deepEqual(photos.trashAll(),{trashed:3,more:false});
  assert.ok(rootFile.trashed&&provinceFile.trashed&&vehicleFile.trashed);
+ assert.ok(province.trashed,'VC-ADR-104: the emptied folders (plates in their names) go too');
  assert.deepEqual(photos.trashAll(),{trashed:0,more:false});
 });

@@ -200,6 +200,14 @@
           "notes": "Drive folder of the vehicle's photos (VC-ADR-050); empty until organized"
         },
         {
+          "name": "photo_folder_path",
+          "key": null,
+          "type": "string",
+          "required": false,
+          "classification": "internal",
+          "notes": "Where that folder sits by its names (VC-ADR-104); empty or different from the plate = the nightly job moves it"
+        },
+        {
           "name": "retire_reason",
           "type": "string",
           "required": false,
@@ -1311,6 +1319,14 @@
           "key": null,
           "classification": "internal",
           "notes": "VC-ADR-071: public path only — an ACTIVE vehicle or a pending request has this plate + province; never told to the submitter"
+        },
+        {
+          "name": "photo_folder_id",
+          "key": null,
+          "type": "string",
+          "required": false,
+          "classification": "internal",
+          "notes": "Drive folder of the photos while the request waits (VC-ADR-104); empty until the nightly job made it"
         }
       ]
     },

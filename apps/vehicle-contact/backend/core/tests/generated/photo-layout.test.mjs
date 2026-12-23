@@ -29,16 +29,16 @@ function fakeDrive() {
     getFolderById: id => { const f = folders.get(id); if (!f) throw new Error('no folder'); return fo(f); },
     getFileById: id => { const f = files.get(id); if (!f) throw new Error('no file'); return fi(f); }};
 }
-const vehicle = {vehicle_id: '7b05bc5a21ba0037e3db', plate_normalized: 'กข1234', province_code: 'TH-10'};
+const vehicle = {vehicle_id: '7b05bc5a21ba0037e3db', plate_normalized: 'กข1234', province_code: '65'};
 const photos = ['FRONT', 'REAR', 'LEFT', 'RIGHT', 'FRONT_ANGLE'].map((slot, i) => ({storage_ref: 'f' + i, slot, mime_type: 'image/jpeg', status: 'ACTIVE'}));
 
-test('PL-01 names: รถ/<province>/<province> <plate> · <id 8>/<SIDE>.<ext>; unsafe characters cleaned; bad input refused', () => {
-  assert.deepEqual(vehicleFolderPath(vehicle), [VEHICLES_FOLDER, 'TH-10', 'TH-10 กข1234 · 7b05bc5a']);
-  assert.deepEqual(vehicleFolderPath({...vehicle, plate_normalized: 'กข/12*34'}).at(-1), 'TH-10 กข 12 34 · 7b05bc5a');
-  assert.equal(photoFileName('FRONT_ANGLE', 'image/jpeg'), 'FRONT_ANGLE.jpg'); assert.equal(photoFileName('REAR', 'image/png'), 'REAR.png');
+test('PL-01 names (VC-ADR-104): รถ/<จังหวัด>/<ทะเบียน จังหวัด> · <id 8>/<n-ด้าน>.<ext>; unsafe characters cleaned; bad input refused', () => {
+  assert.deepEqual(vehicleFolderPath(vehicle), [VEHICLES_FOLDER, 'พิษณุโลก', 'กข 1234 พิษณุโลก · 7b05bc5a']);
+  assert.deepEqual(vehicleFolderPath({...vehicle, plate_normalized: 'กข/12*34'}).at(-1), 'กข 12 34 พิษณุโลก · 7b05bc5a');
+  assert.equal(photoFileName('FRONT_ANGLE', 'image/jpeg'), '5-หน้าเฉียง.jpg'); assert.equal(photoFileName('REAR', 'image/png'), '2-หลัง.png');
   for (const bad of [() => photoFileName('ROOF', 'image/jpeg'), () => photoFileName('FRONT', 'image/gif'), () => vehicleFolderPath({...vehicle, vehicle_id: 'short'})])
     assert.throws(bad, /INVALID_PHOTO_LAYOUT/);
-  assert.deepEqual(organizeRequest(vehicle, photos).files.map(f => f.name), ['FRONT.jpg', 'REAR.jpg', 'LEFT.jpg', 'RIGHT.jpg', 'FRONT_ANGLE.jpg']);
+  assert.deepEqual(organizeRequest(vehicle, photos).files.map(f => f.name), ['1-หน้า.jpg', '2-หลัง.jpg', '3-ซ้าย.jpg', '4-ขวา.jpg', '5-หน้าเฉียง.jpg']);
 });
 
 test('PL-02 organize: folders created once, files moved + renamed + shared by link (ids unchanged); a second run changes nothing; a plate fix renames the folder', () => {
@@ -46,14 +46,14 @@ test('PL-02 organize: folders created once, files moved + renamed + shared by li
   const drive = createDrivePhotos({driveApp: d, utilities, folderId: ROOT});
   const {folderId} = drive.organize(organizeRequest(vehicle, photos));
   const path = []; for (let f = d.folders.get(folderId); f; f = d.folders.get(f.parent)) path.unshift(f.name);
-  assert.deepEqual(path, ['photos', 'รถ', 'TH-10', 'TH-10 กข1234 · 7b05bc5a']);
+  assert.deepEqual(path, ['photos', 'รถ', 'พิษณุโลก', 'กข 1234 พิษณุโลก · 7b05bc5a']);
   for (const p of photos) { const f = d.files.get(p.storage_ref);
-    assert.equal(f.parent, folderId); assert.equal(f.name, p.slot + '.jpg'); assert.equal(f.sharing, 'ANYONE_WITH_LINK:VIEW'); }
+    assert.equal(f.parent, folderId); assert.equal(f.name, photoFileName(p.slot, 'image/jpeg')); assert.equal(f.sharing, 'ANYONE_WITH_LINK:VIEW'); }
   assert.equal(d.folders.get(folderId).sharing, 'ANYONE_WITH_LINK:VIEW');
   const folderCount = d.folders.size;
   assert.equal(drive.organize(organizeRequest(vehicle, photos)).folderId, folderId); assert.equal(d.folders.size, folderCount, 'no duplicate folders');
   assert.equal(drive.organize(organizeRequest({...vehicle, plate_normalized: 'กข1235'}, photos, folderId)).folderId, folderId);
-  assert.equal(d.folders.get(folderId).name, 'TH-10 กข1235 · 7b05bc5a', 'kept folder, new name');
+  assert.equal(d.folders.get(folderId).name, 'กข 1235 พิษณุโลก · 7b05bc5a', 'kept folder, new name');
   assert.throws(() => drive.organize({path: ['a', 'b'], files: []}), /INVALID_PHOTO_LAYOUT/);
   assert.deepEqual(drive.stat(['f0', 'gone']).files.map(f => f.exists), [true, false]);
 });
@@ -77,7 +77,7 @@ test('PL-04 approval organizes the new vehicle\'s photos and stores the folder i
     const r = assertOk(assert, (await h.call('registrations.submit', h.registrationPayload(camp.campaignToken, org, (await h.stagePhotos(camp.campaignToken))))), 'submit');
     const v = assertOk(assert, (await h.as('reg', 'registrations.review', {requestId: r.requestId, decision: 'APPROVE', stickerCategory: 'NCO', platePhotoVerified: true})), 'approve');
     assert.equal(calls.length, 1); assert.equal(calls[0].files.length, 5);
-    assert.deepEqual(calls[0].files.map(f => f.name).sort(), ['FRONT.png', 'FRONT_ANGLE.png', 'LEFT.png', 'REAR.png', 'RIGHT.png']);
+    assert.deepEqual(calls[0].files.map(f => f.name).sort(), ['1-หน้า.png', '2-หลัง.png', '3-ซ้าย.png', '4-ขวา.png', '5-หน้าเฉียง.png']);
     assert.equal(h.store.one('vc_vehicles', {vehicle_id: v.vehicleId}).photo_folder_id || '', failing ? '' : 'folder-1');
     assert.equal(h.store.one('vc_vehicles', {vehicle_id: v.vehicleId}).status, 'ACTIVE', 'approved either way');
   }

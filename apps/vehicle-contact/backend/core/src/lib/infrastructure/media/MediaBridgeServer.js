@@ -6,9 +6,9 @@ import {MEDIA_BRIDGE_OPS,MEDIA_BRIDGE_WINDOW_MS,mediaBridgeSignature,sameSignatu
 // non-API request doPost accepts. Not in the public API inventory; no session; authorised solely by
 // the HMAC of the shared secret VEHICLE_MEDIA_BRIDGE_SECRET. Disabled when the secret is absent.
 // Errors are fixed codes (never the internal message). Drive validation is DrivePhotos (unchanged).
-const SAFE=new Set(['INVALID_MAIL','MAIL_UNAVAILABLE','MAIL_OWNER_UNKNOWN','MAIL_QUOTA_EXCEEDED','INVALID_MEDIA','INVALID_MIME','INVALID_IMAGE_SIZE','IMAGE_SIGNATURE_MISMATCH','INVALID_STORAGE_REF','INVALID_PAGE_TOKEN','INVALID_PHOTO_LAYOUT','DRIVE_NOT_CONFIGURED','BACKUP_NOT_CONFIGURED','INVALID_BACKUP_NAME','INVALID_BACKUP_DATA','NOT_A_BACKUP_FILE','BACKUP_FOLDER_INSIDE_PHOTOS']);
+const SAFE=new Set(['INVALID_MAIL','MAIL_UNAVAILABLE','MAIL_OWNER_UNKNOWN','MAIL_QUOTA_EXCEEDED','INVALID_MEDIA','INVALID_MIME','INVALID_IMAGE_SIZE','IMAGE_SIGNATURE_MISMATCH','INVALID_STORAGE_REF','INVALID_PAGE_TOKEN','INVALID_PHOTO_LAYOUT','PHOTO_FOLDER_BUSY','DRIVE_NOT_CONFIGURED','BACKUP_NOT_CONFIGURED','INVALID_BACKUP_NAME','INVALID_BACKUP_DATA','NOT_A_BACKUP_FILE','BACKUP_FOLDER_INSIDE_PHOTOS']);
 export function isMediaBridgeRequest(request){return Boolean(request)&&request.bridge==='media';}
-export function createMediaBridgeServer({propertiesService,utilities,driveApp,mailApp=null,session=null,now=()=>Date.now()}){
+export function createMediaBridgeServer({propertiesService,utilities,driveApp,mailApp=null,session=null,lockService=null,now=()=>Date.now()}){
  function fail(code){return {ok:false,data:null,error:{code}};}
  function handle(request){
   const props=propertiesService.getScriptProperties();
@@ -28,7 +28,7 @@ export function createMediaBridgeServer({propertiesService,utilities,driveApp,ma
     const backups=createDriveBackups({driveApp,utilities,folderId:props.getProperty('VEHICLE_BACKUP_FOLDER_ID'),photoFolderId:props.getProperty('VEHICLE_PHOTOS_FOLDER_ID')});
     return {ok:true,data:op==='backupPut'?backups.put(args):op==='backupList'?backups.list(args):op==='backupRead'?backups.read(args):op==='backupReadMany'?backups.readMany(args):backups.trash(args),error:null};
    }
-   const photos=createDrivePhotos({driveApp,utilities,folderId:props.getProperty('VEHICLE_PHOTOS_FOLDER_ID')});
+   const photos=createDrivePhotos({driveApp,utilities,lockService,folderId:props.getProperty('VEHICLE_PHOTOS_FOLDER_ID')});
    if(op==='upload')return {ok:true,data:photos.upload(args.base64,args.mime),error:null};
    if(op==='read')return {ok:true,data:photos.read(args.storageRef),error:null};
    if(op==='list')return {ok:true,data:photos.list(args.pageToken===undefined?null:args.pageToken),error:null}; // phase 2c housekeeping

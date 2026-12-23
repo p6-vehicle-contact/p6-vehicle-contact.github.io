@@ -7,8 +7,8 @@ export const REPLACED_FILE_KEPT = 'REPLACED_FILE_KEPT';
 export const REPLACED_KEEP_DAYS = 90;
 export const PHOTO_REPLACE = 'photos.replace';
 
-export const replacedFileRow = ({eventId, vehicleId, actorId, slot, storageRef, at}) => ({event_id: eventId, operation: PHOTO_REPLACE,
-  entity_id: vehicleId, actor_id: actorId, status: REPLACED_FILE_KEPT, detail_json: JSON.stringify({storageRef, slot}), created_at: at});
+export const replacedFileRow = ({eventId, vehicleId, actorId, slot, storageRef, mimeType = '', at}) => ({event_id: eventId, operation: PHOTO_REPLACE,
+  entity_id: vehicleId, actor_id: actorId, status: REPLACED_FILE_KEPT, detail_json: JSON.stringify({storageRef, slot, ...(mimeType ? {mimeType} : {})}), created_at: at});
 // a row whose date cannot be read is kept, never trashed on a guess
 export const replacedFileDue = (row, nowMs) => nowMs - Date.parse(row.created_at) >= REPLACED_KEEP_DAYS * 86400000;
 export function cleanupRefOf(row) {
