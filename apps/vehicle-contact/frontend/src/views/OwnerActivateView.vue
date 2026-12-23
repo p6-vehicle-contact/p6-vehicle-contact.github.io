@@ -29,6 +29,7 @@ const sameOk = computed(() => password.value === confirm.value)
 const valid = computed(() => receiptOk.value && phoneOk.value && lengthOk.value && sameOk.value)
 const ERROR_TEXT = Object.freeze({
   ACTIVATION_NOT_MATCHED: 'ข้อมูลไม่ตรง หรือคำขอยังไม่อนุมัติ — ตรวจเลขรับคำขอ (หรือรหัสเปิดใช้จากหน่วย ซึ่งใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง) และเบอร์โทร (ต้องเป็นเบอร์ผู้ติดต่อหลักของรถ) ตรวจสถานะคำขอก่อน หรือติดต่อหน่วยงานที่ลงทะเบียน',
+  ACCOUNT_PASSWORD_REQUIRED: 'เบอร์นี้มีบัญชีอยู่แล้ว ให้กรอกรหัสผ่านเดิมของบัญชีในช่องรหัสผ่านทั้งสองช่อง เพื่อเพิ่มรถคันนี้ ถ้าลืมรหัสผ่าน ให้ใช้เลขรับคำขอของรถคันที่อยู่ในบัญชีแล้ว หรือขอรหัสเปิดใช้จากหน่วยที่ลงทะเบียน',
   RATE_LIMITED: 'ลองหลายครั้งเกินไป กรุณารอ 1 ชั่วโมงแล้วลองใหม่',
   INVALID_PASSWORD: 'รหัสผ่านต้องยาว 12–128 ตัวอักษร',
   INVALID_REQUEST: 'รูปแบบเลขรับคำขอ / รหัสเปิดใช้ หรือเบอร์โทรไม่ถูกต้อง',
@@ -50,10 +51,10 @@ async function activate() {
   <main class="min-h-dvh bg-base-200 px-3 py-6 sm:px-6" data-owner-activate>
     <section class="card card-border mx-auto max-w-lg bg-base-100" aria-labelledby="activate-title">
       <div v-if="phase === 'done' && result" class="card-body gap-4" role="status" data-activate-done>
-        <span class="badge badge-success">{{ result.created ? 'เปิดใช้บัญชีแล้ว' : 'ตั้งรหัสผ่านใหม่แล้ว' }}</span>
+        <span class="badge badge-success">{{ result.created ? 'เปิดใช้บัญชีแล้ว' : result.linked ? 'เพิ่มรถเข้าบัญชีแล้ว' : 'ตั้งรหัสผ่านใหม่แล้ว' }}</span>
         <h1 id="activate-title" class="card-title text-2xl">ชื่อผู้ใช้ของท่านคือ</h1>
         <p class="font-mono text-3xl font-bold tracking-wider" data-activate-username>{{ formatThaiPhone(result.username) }}</p>
-        <p class="text-sm leading-6 text-base-content/80">เข้าสู่ระบบด้วยเบอร์มือถือนี้ (พิมพ์มีขีดหรือไม่มีก็ได้) และรหัสผ่านที่เพิ่งตั้ง เพื่อดูรถของท่านและขอแก้ไขข้อมูลผู้ติดต่อ<template v-if="!result.created"> — อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้จะถูกออกจากระบบ</template></p>
+        <p class="text-sm leading-6 text-base-content/80">เข้าสู่ระบบด้วยเบอร์มือถือนี้ (พิมพ์มีขีดหรือไม่มีก็ได้) และรหัสผ่านที่เพิ่งกรอก เพื่อดูรถของท่านและขอแก้ไขข้อมูลผู้ติดต่อ<template v-if="!result.created && !result.linked"> — อุปกรณ์อื่นที่เคยเข้าสู่ระบบไว้จะถูกออกจากระบบ</template></p>
         <RouterLink class="btn btn-primary min-h-11" :to="{ name: 'sign-in', query: { u: result.username } }" data-activate-signin>ไปหน้าเข้าสู่ระบบ</RouterLink>
       </div>
       <form v-else class="card-body gap-4" @submit.prevent="activate">

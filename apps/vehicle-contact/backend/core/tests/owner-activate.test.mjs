@@ -93,7 +93,8 @@ test('OA-05 a second vehicle with the same phone links to the SAME account (its 
   const h = createAcceptanceHarness();
   const a = await approved(h), b = await approved(h, {plate: 'ขค 4321'});
   assertOk(assert, await activate(h, a.receiptCode), 'first');
-  assert.deepEqual(assertOk(assert, await activate(h, b.receiptCode, LOCAL, 'another-pass-22'), 'second'), {username: LOCAL, created: false, linked: true});
+  // VC-ADR-103: with the account's present password (it does not change)
+  assert.deepEqual(assertOk(assert, await activate(h, b.receiptCode), 'second'), {username: LOCAL, created: false, linked: true});
   assert.equal(h.read('vc_users').filter(u => u.username_normalized === LOCAL).length, 1);
   const userId = ownerUserIdOf(LOCAL, x => h.security.sha256(x));
   assert.deepEqual(h.read('vc_vehicles').filter(v => v.owner_user_id === userId).map(v => v.vehicle_id).sort(), [a.vehicleId, b.vehicleId].sort());
@@ -138,4 +139,25 @@ test('OA-10 one commit: a failing write leaves no half account', async () => {
   try { assert.equal((await activate(h, out.receiptCode)).ok, false); } finally { h.store.writeMany = original; }
   assert.deepEqual([h.read('vc_users').length, h.read('vc_user_roles').length], [users, roles]);
   assert.equal(h.read('vc_vehicles').find(v => v.vehicle_id === out.vehicleId).owner_user_id || '', '');
+});
+
+test('OA-11 (VC-ADR-103) another vehicle registered with my phone never opens my account: not its password, not its vehicles', async () => {
+  const h = createAcceptanceHarness();
+  const mine = await approved(h), other = await approved(h, {plate: 'ขค 4321'});
+  assertOk(assert, await activate(h, mine.receiptCode), 'mine');
+  for (let i = 0; i < 2; i++) assertError(assert, await activate(h, other.receiptCode, LOCAL, 'stranger-pass-99'), 'ACCOUNT_PASSWORD_REQUIRED', 'try ' + i);
+  assertError(assert, await anon(h, 'auth.login', {username: LOCAL, password: 'stranger-pass-99'}), 'INVALID_CREDENTIALS', 'the stranger');
+  assertOk(assert, await signIn(h, LOCAL, PASSWORD), 'my password still works');
+  assert.equal(h.read('vc_vehicles').find(v => v.vehicle_id === other.vehicleId).owner_user_id || '', '');
+  for (let i = 2; i < FAILS_PER_RECEIPT; i++) await activate(h, other.receiptCode, LOCAL, 'stranger-pass-99');
+  assertError(assert, await activate(h, other.receiptCode, LOCAL, PASSWORD), 'RATE_LIMITED', 'guessing the password is limited');
+});
+
+test('OA-12 (VC-ADR-103) an account whose only vehicle was cancelled is protected the same way', async () => {
+  const h = createAcceptanceHarness();
+  const mine = await approved(h), other = await approved(h, {plate: 'ขค 4321'});
+  assertOk(assert, await activate(h, mine.receiptCode), 'mine');
+  assertOk(assert, await h.as('reg', 'vehicles.cancel', {vehicleId: mine.vehicleId}), 'cancel');
+  assertError(assert, await activate(h, other.receiptCode, LOCAL, 'stranger-pass-99'), 'ACCOUNT_PASSWORD_REQUIRED', 'still protected');
+  assertOk(assert, await signIn(h, LOCAL, PASSWORD), 'my password still works');
 });
