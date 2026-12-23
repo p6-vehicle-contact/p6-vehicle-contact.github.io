@@ -4,6 +4,7 @@
 // VC-ADR-104 (owner 2026-12-23 "ควรเก็บเป็น folder เพื่อให้คนดูรู้เรื่อง ระบบก็เข้าใจ"): Thai names a person can read —
 //   <photos folder>/รถ/พิษณุโลก/กข 1234 พิษณุโลก · <vehicle_id first 8>/1-หน้า.jpg | 2-หลัง.jpg | 3-ซ้าย.jpg | 4-ขวา.jpg | 5-หน้าเฉียง.jpg
 //   <photos folder>/รอพิจารณา/กข 1234 พิษณุโลก · <receipt code>/1-หน้า.jpg …   (a request that waited past a night)
+//   <photos folder>/ไม่อนุมัติ/…   the same for a rejected / expired request, until its retention deletes the photos
 // The plate + province help a person find the car; the id part keeps two registrations of one plate apart. The system never
 // looks a folder up by name: it keeps the folder id on the vehicle and each file's Drive id on the photo row.
 import {PHOTO_SLOTS} from './VehicleLifecycle.js';
@@ -13,7 +14,8 @@ import {REFERENCE_SEED_V1} from '../reference/ReferenceSeedV1.js';
 import {PROVINCE_ADDITIONS} from '../reference/ReferenceAdditions.js';
 
 export const VEHICLES_FOLDER = 'รถ';
-export const PENDING_FOLDER = 'รอพิจารณา';
+// a request's top folder by its status; an APPROVED request has none (its photos are the vehicle's)
+export const REQUEST_FOLDERS = Object.freeze({PENDING_APPROVAL: 'รอพิจารณา', REJECTED: 'ไม่อนุมัติ', EXPIRED: 'ไม่อนุมัติ'});
 const PROVINCES = new Map([...REFERENCE_SEED_V1.rows.filter(r => r.catalog === 'PROVINCE').map(r => [String(r.code), r.label_th]),
   ...PROVINCE_ADDITIONS.map(([code, label]) => [String(code), label])]);
 const SLOT_NAMES = Object.freeze({FRONT: '1-หน้า', REAR: '2-หลัง', LEFT: '3-ซ้าย', RIGHT: '4-ขวา', FRONT_ANGLE: '5-หน้าเฉียง'});
@@ -34,11 +36,12 @@ export function vehicleFolderPath(vehicle) {
   if (id.length < 8) throw new Error('INVALID_PHOTO_LAYOUT');
   return [VEHICLES_FOLDER, province, `${plate} ${province} · ${id}`];
 }
-// [top folder, request folder] for a request not approved yet (its row + its parsed application)
-export function pendingFolderPath(request, application) {
+// [top folder, request folder] for a request that is not a vehicle (its row + its parsed application)
+export function requestFolderPath(request, application) {
+  const top = REQUEST_FOLDERS[request.status];
   const {plate, province} = plateWords(application), code = clean(request.receipt_code, 40) || clean(request.request_id, 64).slice(0, 8);
-  if (!code) throw new Error('INVALID_PHOTO_LAYOUT');
-  return [PENDING_FOLDER, `${plate} ${province} · ${code}`];
+  if (!top || !code) throw new Error('INVALID_PHOTO_LAYOUT');
+  return [top, `${plate} ${province} · ${code}`];
 }
 export const pathText = path => path.join('/'); // what the bridge answers and vc_vehicles.photo_folder_path keeps
 // the file name of a photo: its side + the extension of its type (1-หน้า.jpg)
@@ -62,10 +65,10 @@ export function organizeRequest(vehicle, photos, folderId = '', replaced = []) {
     files: [...photos.map(p => ({ref: String(p.storage_ref), name: photoFileName(p.slot, p.mime_type)})),
       ...replaced.flatMap(replacedFile).filter(f => !inUse.has(f.ref))]};
 }
-// the same for a waiting request; null = it has no photos
-export function pendingOrganizeRequest(request, application) {
+// the same for such a request; null = it has no photos
+export function requestOrganizeRequest(request, application) {
   const photos = (application.photos || []).filter(p => p && p.storageRef);
-  return photos.length ? {folderId: '', path: pendingFolderPath(request, application),
+  return photos.length ? {folderId: request.photo_folder_id || '', path: requestFolderPath(request, application),
     files: photos.map(p => ({ref: String(p.storageRef), name: photoFileName(p.slot, p.mimeType)}))} : null;
 }
 

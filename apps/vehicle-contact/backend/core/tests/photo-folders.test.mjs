@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {createHash, createHmac} from 'node:crypto';
 import {createMediaBridgeServer} from '../src/lib/infrastructure/media/MediaBridgeServer.js';
 import {createMediaBridgeGateway} from '../src/adapters/outbound/gateways/media-bridge.mjs';
-import {vehicleFolderPath, pendingFolderPath, organizeRequest, pathText} from '../src/lib/domain/policies/PhotoLayout.js';
+import {vehicleFolderPath, requestFolderPath, organizeRequest, pathText} from '../src/lib/domain/policies/PhotoLayout.js';
 import {tidyPhotoFolders, FOLDERS_PER_RUN} from '../src/use-cases/photo-folders.mjs';
 import {photosReplace, retentionExecute} from '../src/use-cases/photos-retention-audit.mjs';
 import {nodeUtilities} from '../../cloudrun/runtime.mjs';
@@ -74,7 +74,7 @@ const pending = (d, T, id = 'r1') => {
 test('FO-01 names: plate with a space, province in Thai, an unknown province or plate as written; a waiting request by its receipt', () => {
   assert.deepEqual(vehicleFolderPath({vehicle_id: vid(1), plate_normalized: '1กท1234', province_code: '10'}), ['รถ', 'กรุงเทพมหานคร', '1กท 1234 กรุงเทพมหานคร · 00000001']);
   assert.deepEqual(vehicleFolderPath({vehicle_id: vid(1), plate_normalized: 'โล่12', province_code: 'X9'}), ['รถ', 'X9', 'โล่12 X9 · 00000001']);
-  assert.deepEqual(pendingFolderPath({receipt_code: 'P6-ABCD-12'}, {plate_normalized: 'กข1234', province_code: '65'}), ['รอพิจารณา', 'กข 1234 พิษณุโลก · P6-ABCD-12']);
+  assert.deepEqual(requestFolderPath({status: 'PENDING_APPROVAL', receipt_code: 'P6-ABCD-12'}, {plate_normalized: 'กข1234', province_code: '65'}), ['รอพิจารณา', 'กข 1234 พิษณุโลก · P6-ABCD-12']);
 });
 
 test('FO-02 a vehicle in the OLD layout is moved, not copied: same folder id, same file ids, the old province folder is gone', async () => {
@@ -142,6 +142,19 @@ test('FO-07 a request that waits past a night gets รอพิจารณา/<
   SLOTS.forEach(slot => w.rows('vc_vehicle_photos').push({photo_id: 'r1-' + slot, vehicle_id: vid(9), slot, storage_ref: 'r1-' + slot, mime_type: 'image/png', status: 'ACTIVE', version: 1}));
   assert.equal((await w.tidy()).vehiclesDone, 1);
   assert.deepEqual(w.d.live().filter(p => p.includes('รอพิจารณา')), ['photos/รอพิจารณา']);
+});
+
+test('FO-12 a rejected (or expired) request goes to ไม่อนุมัติ/…: the SAME folder moves from รอพิจารณา; one rejected the same day gets its folder too', async () => {
+  const w = world({vehicles: 0, layout: (d, T) => { pending(d, T); pending(d, T, 'r2'); T.vc_registration_requests[1].status = 'REJECTED'; T.vc_registration_requests[1].receipt_code = 'P6-ZZZZ-99'; }});
+  assert.equal((await w.tidy()).requestsDone, 2);
+  const [a, b] = w.rows('vc_registration_requests'), before = a.photo_folder_id;
+  assert.equal(w.d.pathOf('r2-FRONT'), 'photos/ไม่อนุมัติ/1กท 55 กรุงเทพมหานคร · P6-ZZZZ-99/1-หน้า.png'); assert.equal(b.photo_folder_path, 'ไม่อนุมัติ/1กท 55 กรุงเทพมหานคร · P6-ZZZZ-99');
+  a.status = 'EXPIRED';
+  assert.equal((await w.tidy()).requestsDone, 1); assert.equal(a.photo_folder_id, before);
+  assert.equal(w.d.pathOf('r1-FRONT'), 'photos/ไม่อนุมัติ/1กท 55 กรุงเทพมหานคร · P6-ABCD-12/1-หน้า.png');
+  assert.equal((await w.tidy()).requestsWaiting, 0);
+  for (const s of SLOTS) await w.d.media.trash('r2-' + s); // its retention
+  assert.equal(w.d.live().some(p => p.includes('P6-ZZZZ-99')), false);
 });
 
 test('FO-08 approved WHILE its files move to รอพิจารณา: they end in the vehicle\'s folder, never the other way round', async () => {
