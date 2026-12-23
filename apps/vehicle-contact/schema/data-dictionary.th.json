@@ -1,0 +1,532 @@
+{
+ "note": "คำอธิบายภาษาไทยของตารางและความสัมพันธ์ ใช้สร้าง docs/generated/ER_DIAGRAM.md และ DATA_DICTIONARY.md (scripts/gen-data-dictionary.mjs) โครงสร้างจริงอยู่ที่ database.schema.json",
+ "common": {
+  "status": "สถานะ",
+  "created_at": "เวลาที่สร้าง",
+  "updated_at": "เวลาที่แก้ล่าสุด",
+  "created_by": "ผู้สร้าง",
+  "updated_by": "ผู้แก้ล่าสุด",
+  "version": "เลขรุ่นของแถว ใช้กันสองคนแก้ทับกัน",
+  "vehicle_id": "รหัสรถ",
+  "user_id": "รหัสผู้ใช้",
+  "actor_id": "ผู้ทำรายการ",
+  "campaign_id": "รหัสแคมเปญ",
+  "client_ip": "หมายเลข IP ต้นทาง",
+  "correlation_id": "รหัสโยงรายการที่เกิดพร้อมกัน",
+  "reviewed_by": "ผู้พิจารณา",
+  "reviewed_at": "เวลาที่พิจารณา",
+  "submitted_at": "เวลาที่ส่ง",
+  "slot": "ด้านของรถ: FRONT หน้า, REAR หลัง, LEFT ซ้าย, RIGHT ขวา, FRONT_ANGLE หน้าเฉียง",
+  "storage_ref": "รหัสไฟล์รูปใน Google Drive",
+  "mime_type": "ชนิดไฟล์รูป",
+  "size_bytes": "ขนาดไฟล์ (ไบต์)",
+  "review_reason": "รหัสเหตุผลที่ปฏิเสธ",
+  "building_code": "รหัสอาคารบ้านพัก",
+  "room": "เลขห้อง"
+ },
+ "tables": {
+  "vc_vehicles": {
+   "group": "รถ",
+   "title": "รถ",
+   "what": "รถที่อนุมัติแล้ว หนึ่งแถวต่อหนึ่งการลงทะเบียน",
+   "onVehicleDelete": "ลบ",
+   "fields": {
+    "plate_normalized": "ป้ายทะเบียนแบบตัดช่องว่าง เช่น 1กท1234",
+    "province_code": "รหัสจังหวัดของป้าย",
+    "vehicle_type": "ประเภทรถ",
+    "make": "ยี่ห้อ",
+    "model": "รุ่น",
+    "color": "สี",
+    "status": "ACTIVE ใช้งาน / SUSPENDED พัก / INACTIVE ยกเลิกแล้ว",
+    "plate_type": "ประเภทป้าย",
+    "organization_id": "หน่วยงานของผู้ลงทะเบียน",
+    "owner_user_id": "บัญชีเจ้าของรถ ว่างจนกว่าเจ้าของเปิดบัญชี",
+    "sticker_category": "ประเภทบุคคล กำหนดสีสติกเกอร์",
+    "qr_print_state": "พิมพ์สติกเกอร์แล้วหรือยัง",
+    "qr_printed_at": "เวลาที่พิมพ์ล่าสุด",
+    "plate_series": "หมวดของป้าย เช่น 1กท ใช้ค้นบางส่วน",
+    "plate_letters": "ตัวอักษรของป้าย เช่น กท",
+    "plate_number": "ตัวเลขของป้าย เช่น 1234",
+    "photo_folder_id": "รหัสโฟลเดอร์รูปของรถใน Google Drive",
+    "retire_reason": "เหตุผลที่เลิกใช้: SOLD / NOT_USED / STOLEN / MOVED / OTHER",
+    "retire_note": "คำอธิบายของเจ้าของตอนแจ้งเลิกใช้",
+    "retired_by_owner": "จริง = เจ้าของแจ้งเลิกใช้เอง",
+    "stolen_reported_at": "เวลาที่เจ้าของแจ้งว่ารถหาย",
+    "activation_code_digest": "ค่าแฮชของรหัสเปิดบัญชีที่หน่วยออกให้",
+    "activation_code_expires_at": "รหัสเปิดบัญชีหมดอายุเมื่อใด",
+    "activation_code_issued_by": "ผู้ออกรหัสเปิดบัญชี",
+    "building_code": "รหัสอาคารบ้านพัก ว่าง = ไม่ได้พักอาศัย",
+    "room": "เลขห้อง ว่าง = ไม่ได้พักอาศัย",
+    "vehicle_id": "รหัสรถ"
+   }
+  },
+  "vc_vehicle_contacts": {
+   "group": "รถ",
+   "title": "ผู้ติดต่อของรถ",
+   "what": "ชื่อและเบอร์โทรของผู้ที่ให้ติดต่อ",
+   "onVehicleDelete": "ลบ",
+   "fields": {
+    "contact_id": "รหัสผู้ติดต่อ",
+    "display_name": "ชื่อผู้ติดต่อ",
+    "phone_e164": "เบอร์โทรแบบสากล +66…",
+    "phone": "เบอร์โทรแบบไทย 0…",
+    "relationship": "ความสัมพันธ์กับรถ",
+    "is_primary": "เป็นผู้ติดต่อหลัก",
+    "verified_at": "เวลาที่ยืนยันข้อมูล"
+   }
+  },
+  "vc_qr_tokens": {
+   "group": "รถ",
+   "title": "สติกเกอร์ QR",
+   "what": "รหัส QR ของสติกเกอร์แต่ละดวง รถหนึ่งคันมีดวงที่ใช้ได้ดวงเดียว",
+   "onVehicleDelete": "ลบ",
+   "fields": {
+    "qr_id": "รหัสสติกเกอร์",
+    "token_digest": "ค่าแฮชของรหัส QR ใช้ค้นตอนสแกน",
+    "issued_at": "เวลาที่ออก",
+    "revoked_at": "เวลาที่เพิกถอน",
+    "issued_by": "ผู้ออก",
+    "reason": "เหตุผลที่ออก",
+    "status": "ACTIVE ใช้ได้ / REVOKED เพิกถอนแล้ว",
+    "issue_note": "หมายเหตุการออก",
+    "replaces_qr_id": "แทนสติกเกอร์ดวงใด",
+    "revoked_by": "ผู้เพิกถอน",
+    "revoke_reason": "เหตุผลที่เพิกถอน",
+    "revoke_note": "หมายเหตุการเพิกถอน",
+    "qr_token": "รหัส QR ตัวจริง ใช้พิมพ์ซ้ำ",
+    "valid_from": "วันเริ่มใช้",
+    "valid_until": "วันสุดท้ายที่ใช้ได้"
+   }
+  },
+  "vc_vehicle_photos": {
+   "group": "รถ",
+   "title": "รูปรถ",
+   "what": "รูปที่อนุมัติแล้ว 5 ด้านต่อคัน ตัวไฟล์อยู่ใน Google Drive",
+   "onVehicleDelete": "ลบแถว และย้ายไฟล์ไปถังขยะ Drive",
+   "fields": {
+    "photo_id": "รหัสรูป ใช้ค่าเดิมจากตอนอัปโหลด",
+    "version": "เลขรุ่น เพิ่มเมื่อเปลี่ยนรูป"
+   }
+  },
+  "vc_campaigns": {
+   "group": "ลงทะเบียน",
+   "title": "แคมเปญ",
+   "what": "ช่วงรับลงทะเบียน พร้อมรหัสและลิงก์สำหรับกรอก",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "token_digest": "ค่าแฮชของรหัสแคมเปญ",
+    "starts_at": "วันเริ่มรับ",
+    "ends_at": "วันสิ้นสุด",
+    "max_submissions": "รับได้สูงสุดกี่คำขอ",
+    "submitted_count": "รับไปแล้วกี่คำขอ",
+    "revoked_at": "เวลาที่ปิดก่อนกำหนด",
+    "campaign_name": "ชื่อแคมเปญ",
+    "campaign_token": "รหัสแคมเปญที่ส่งต่อได้",
+    "public_intake": "จริง = ประชาชนกรอกเองได้"
+   }
+  },
+  "vc_photo_staging": {
+   "group": "ลงทะเบียน",
+   "title": "รูปที่อัปโหลดรอใช้",
+   "what": "รูปที่อัปโหลดระหว่างกรอกคำขอ",
+   "onVehicleDelete": "เก็บ ไม่มีข้อมูลบุคคล",
+   "fields": {
+    "photo_id": "รหัสรูป",
+    "status": "STAGED รอส่ง / CLAIMED ใช้ในคำขอแล้ว / EXPIRED หมดเวลา",
+    "used_at": "เวลาที่คำขอนำไปใช้"
+   }
+  },
+  "vc_registration_requests": {
+   "group": "ลงทะเบียน",
+   "title": "คำขอลงทะเบียน",
+   "what": "คำขอหนึ่งใบ มีข้อมูลที่กรอกทั้งหมด",
+   "onVehicleDelete": "ลบ",
+   "fields": {
+    "request_id": "รหัสคำขอ",
+    "vehicle_id": "รหัสรถ จองไว้ตั้งแต่ตอนส่งคำขอ",
+    "status": "PENDING_APPROVAL รอพิจารณา / APPROVED / REJECTED / EXPIRED",
+    "review_note": "ข้อความถึงผู้ยื่นเมื่อปฏิเสธ",
+    "application_json": "ข้อมูลที่กรอกทั้งหมด รวมรายการรูป",
+    "contact_phone": "เบอร์โทรผู้ยื่น ใช้ค้นประวัติ",
+    "idempotency_key": "รหัสกันส่งซ้ำ",
+    "source": "STAFF เจ้าหน้าที่กรอก / PUBLIC ผู้ยื่นกรอกเอง",
+    "receipt_code": "เลขใบรับ P6-XXXX-XX",
+    "possible_duplicate": "จริง = อาจซ้ำกับรถหรือคำขอที่มีอยู่"
+   }
+  },
+  "vc_change_requests": {
+   "group": "ลงทะเบียน",
+   "title": "คำขอแก้ไขและคำขอสติกเกอร์",
+   "what": "คำขอของเจ้าของรถที่รอผู้อนุมัติ",
+   "onVehicleDelete": "ลบ",
+   "fields": {
+    "change_id": "รหัสคำขอ",
+    "proposed_delta": "สิ่งที่ขอแก้",
+    "submitted_by": "ผู้ส่งคำขอ",
+    "status": "PENDING / APPROVED / REJECTED",
+    "request_type": "STICKER = ขอสติกเกอร์ ว่าง = ขอแก้ข้อมูล"
+   }
+  },
+  "vc_room_guards": {
+   "group": "รถ",
+   "title": "ตัวกันจำนวนรถต่อห้อง",
+   "what": "หนึ่งแถวต่อห้อง กันสองคนอนุมัติเกินโควตาพร้อมกัน",
+   "onVehicleDelete": "เก็บ ไม่มีข้อมูลบุคคล",
+   "fields": {
+    "guard_key": "อาคาร|ห้อง",
+    "last_vehicle_id": "รถคันล่าสุดที่เข้าห้องนี้"
+   }
+  },
+  "vc_organizations": {
+   "group": "ผู้ใช้และหน่วยงาน",
+   "title": "หน่วยงาน",
+   "what": "หน่วยงานแบบมีลำดับชั้น",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "organization_id": "รหัสหน่วยงาน",
+    "name": "ชื่อหน่วยงาน",
+    "org_type": "ประเภทหน่วยงาน",
+    "parent_id": "หน่วยงานที่สังกัด"
+   }
+  },
+  "vc_users": {
+   "group": "ผู้ใช้และหน่วยงาน",
+   "title": "บัญชีผู้ใช้",
+   "what": "บัญชีเจ้าหน้าที่และเจ้าของรถ บัญชีเจ้าของรถใช้เบอร์โทรเป็นชื่อผู้ใช้",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "username_normalized": "ชื่อผู้ใช้",
+    "display_name": "ชื่อที่แสดง",
+    "password_hash": "ค่าแฮชของรหัสผ่าน",
+    "password_salt": "ค่าผสมของแฮชแบบเก่า",
+    "password_change_required": "จริง = ต้องตั้งรหัสใหม่ก่อนใช้",
+    "status": "ACTIVE ใช้งาน / SUSPENDED ระงับ",
+    "org_id": "หน่วยงานที่สังกัด"
+   }
+  },
+  "vc_user_identities": {
+   "group": "ผู้ใช้และหน่วยงาน",
+   "title": "บัญชี Google ที่ผูกไว้",
+   "what": "ใช้เข้าสู่ระบบด้วย Google",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "identity_id": "รหัสการผูก",
+    "provider": "ผู้ให้บริการ",
+    "provider_sub": "รหัสผู้ใช้ฝั่งผู้ให้บริการ",
+    "linked_at": "เวลาที่ผูก"
+   }
+  },
+  "vc_user_roles": {
+   "group": "ผู้ใช้และหน่วยงาน",
+   "title": "บทบาทของผู้ใช้",
+   "what": "หนึ่งแถวต่อหนึ่งบทบาท สิทธิ์ของแต่ละบทบาทอยู่ในโค้ด",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "assignment_id": "รหัสการมอบบทบาท",
+    "role_id": "ชื่อบทบาท เช่น SYSTEM_ADMIN"
+   }
+  },
+  "vc_user_permissions": {
+   "group": "ผู้ใช้และหน่วยงาน",
+   "title": "สิทธิ์เพิ่มรายคน",
+   "what": "สิทธิ์ที่ให้เพิ่มนอกจากบทบาท",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "assignment_id": "รหัสการให้สิทธิ์",
+    "permission": "ชื่อสิทธิ์"
+   }
+  },
+  "vc_sessions": {
+   "group": "ผู้ใช้และหน่วยงาน",
+   "title": "การเข้าใช้",
+   "what": "การเข้าสู่ระบบแต่ละครั้ง",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "session_id": "รหัสการเข้าใช้",
+    "token_digest": "ค่าแฮชของกุญแจเข้าใช้",
+    "issued_at": "เวลาเข้า",
+    "expires_at": "หมดอายุเมื่อใด",
+    "idle_timeout_minutes": "ไม่ใช้งานกี่นาทีจึงหลุด",
+    "last_seen_at": "ใช้งานล่าสุด",
+    "revoked_at": "เวลาที่ถูกตัด",
+    "access_json": "บทบาทและสิทธิ์ ณ เวลาที่เข้า"
+   }
+  },
+  "vc_retention_jobs": {
+   "group": "การลบและบันทึก",
+   "title": "งานลบถาวร",
+   "what": "เกิดเมื่อยกเลิกรถ รอครบกำหนดและมีผู้อนุมัติ",
+   "onVehicleDelete": "เก็บเป็นหลักฐานการลบ",
+   "fields": {
+    "job_id": "รหัสงาน",
+    "due_at": "ครบกำหนดลบเมื่อใด",
+    "status": "WAITING_RETENTION รอ / DELETION_APPROVED อนุมัติแล้ว / DELETION_IN_PROGRESS กำลังลบ / DELETION_FAILED / DELETION_COMPLETED",
+    "approved_by": "ผู้อนุมัติลบ",
+    "approved_at": "เวลาที่อนุมัติ",
+    "attempts": "ลองไปกี่ครั้ง",
+    "last_error": "ข้อผิดพลาดล่าสุด",
+    "legal_hold": "จริง = พักการลบ"
+   }
+  },
+  "vc_change_audit": {
+   "group": "การลบและบันทึก",
+   "title": "บันทึกการแก้ไข",
+   "what": "ใครทำอะไรกับข้อมูลใด เมื่อใด",
+   "onVehicleDelete": "เก็บตามอายุที่ตั้ง",
+   "fields": {
+    "audit_id": "รหัสบันทึก",
+    "entity_type": "ชนิดของสิ่งที่ถูกแก้",
+    "entity_id": "รหัสของสิ่งที่ถูกแก้",
+    "action": "การกระทำ",
+    "redacted_summary": "สรุปโดยไม่มีข้อมูลบุคคล"
+   }
+  },
+  "vc_lookup_audit": {
+   "group": "การลบและบันทึก",
+   "title": "บันทึกการค้นและสแกน",
+   "what": "ใครค้นหรือสแกนรถคันใด",
+   "onVehicleDelete": "เก็บตามอายุที่ตั้ง",
+   "fields": {
+    "audit_id": "รหัสบันทึก",
+    "lookup_source": "มาจากการค้นป้าย สแกน QR หรือเปิดรายละเอียด",
+    "result": "ผลลัพธ์",
+    "query_text": "คำที่ใช้ค้นบางส่วน อาจมีเลขป้าย"
+   }
+  },
+  "vc_security_events": {
+   "group": "การลบและบันทึก",
+   "title": "บันทึกการเข้าสู่ระบบ",
+   "what": "สำเร็จและไม่สำเร็จ",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "event_id": "รหัสเหตุการณ์",
+    "username_digest": "ค่าแฮชของชื่อผู้ใช้",
+    "status": "SUCCESS / FAILED",
+    "user_id": "ผู้ใช้ เฉพาะครั้งที่สำเร็จ"
+   }
+  },
+  "vc_operation_journal": {
+   "group": "การลบและบันทึก",
+   "title": "สมุดงานระบบ",
+   "what": "งานหลายขั้นที่ต้องทำต่อให้จบ เช่น ไฟล์รูปเก่าที่รอลบ",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "event_id": "รหัสงาน",
+    "operation": "คำสั่งที่ทำ",
+    "entity_id": "รหัสของสิ่งที่เกี่ยวข้อง",
+    "detail_json": "รายละเอียดสำหรับทำต่อ"
+   }
+  },
+  "vc_idempotency": {
+   "group": "การลบและบันทึก",
+   "title": "กันส่งซ้ำ",
+   "what": "กดส่งซ้ำได้คำตอบเดิม ไม่เกิดคำขอซ้ำ",
+   "onVehicleDelete": "เก็บ ลบเองใน 30 วัน",
+   "fields": {
+    "key": "ค่าแฮชของรหัสกันส่งซ้ำ",
+    "operation": "คำสั่งที่ทำ",
+    "request_digest": "ค่าแฮชของคำขอ",
+    "result_json": "คำตอบเดิม"
+   }
+  },
+  "vc_rate_limits": {
+   "group": "การลบและบันทึก",
+   "title": "ตัวนับกันยิงถี่",
+   "what": "จำนวนครั้งต่อ IP ต่อช่วงเวลา",
+   "onVehicleDelete": "เก็บ ลบเองใน 2 วัน",
+   "fields": {
+    "key": "ชนิด:ช่วงเวลา:แฮช IP",
+    "count": "จำนวนครั้ง",
+    "expire_at": "ลบเมื่อใด"
+   }
+  },
+  "vc_settings": {
+   "group": "ตั้งค่า",
+   "title": "ค่าตั้งของระบบ",
+   "what": "หนึ่งแถวต่อหนึ่งเรื่อง",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "key": "ชื่อค่าตั้ง",
+    "value": "ค่า"
+   }
+  },
+  "vc_reference_values": {
+   "group": "ตั้งค่า",
+   "title": "รายการอ้างอิง",
+   "what": "จังหวัด ประเภทป้าย ยี่ห้อ รุ่น สี",
+   "onVehicleDelete": "เก็บ",
+   "fields": {
+    "reference_id": "รหัสรายการ",
+    "catalog": "หมวด",
+    "code": "รหัสในหมวด",
+    "label_th": "ชื่อภาษาไทย",
+    "parent_code": "รหัสแม่ เช่น รุ่นอยู่ใต้ยี่ห้อ",
+    "sort_order": "ลำดับที่แสดง"
+   }
+  }
+ },
+ "relations": [
+  {
+   "parent": "vc_organizations",
+   "child": "vc_organizations",
+   "column": "parent_id",
+   "label": "สังกัด",
+   "optional": true
+  },
+  {
+   "parent": "vc_organizations",
+   "child": "vc_users",
+   "column": "org_id",
+   "label": "มีผู้ใช้",
+   "optional": true
+  },
+  {
+   "parent": "vc_organizations",
+   "child": "vc_vehicles",
+   "column": "organization_id",
+   "label": "มีรถ",
+   "optional": true
+  },
+  {
+   "parent": "vc_users",
+   "child": "vc_user_roles",
+   "column": "user_id",
+   "label": "มีบทบาท",
+   "optional": false
+  },
+  {
+   "parent": "vc_users",
+   "child": "vc_user_permissions",
+   "column": "user_id",
+   "label": "มีสิทธิ์เพิ่ม",
+   "optional": false
+  },
+  {
+   "parent": "vc_users",
+   "child": "vc_user_identities",
+   "column": "user_id",
+   "label": "ผูก Google",
+   "optional": false
+  },
+  {
+   "parent": "vc_users",
+   "child": "vc_sessions",
+   "column": "user_id",
+   "label": "เข้าใช้",
+   "optional": false
+  },
+  {
+   "parent": "vc_users",
+   "child": "vc_vehicles",
+   "column": "owner_user_id",
+   "label": "เป็นเจ้าของ",
+   "optional": true
+  },
+  {
+   "parent": "vc_users",
+   "child": "vc_change_requests",
+   "column": "submitted_by",
+   "label": "ส่งคำขอ",
+   "optional": false
+  },
+  {
+   "parent": "vc_users",
+   "child": "vc_security_events",
+   "column": "user_id",
+   "label": "เข้าสู่ระบบ",
+   "optional": true
+  },
+  {
+   "parent": "vc_campaigns",
+   "child": "vc_photo_staging",
+   "column": "campaign_id",
+   "label": "รับรูป",
+   "optional": false
+  },
+  {
+   "parent": "vc_campaigns",
+   "child": "vc_registration_requests",
+   "column": "campaign_id",
+   "label": "รับคำขอ",
+   "optional": false
+  },
+  {
+   "parent": "vc_vehicles",
+   "child": "vc_registration_requests",
+   "column": "vehicle_id",
+   "label": "เกิดจากคำขอ",
+   "optional": false
+  },
+  {
+   "parent": "vc_photo_staging",
+   "child": "vc_vehicle_photos",
+   "column": "photo_id",
+   "label": "กลายเป็นรูปรถ",
+   "optional": false,
+   "one": true
+  },
+  {
+   "parent": "vc_vehicles",
+   "child": "vc_vehicle_contacts",
+   "column": "vehicle_id",
+   "label": "มีผู้ติดต่อ",
+   "optional": false
+  },
+  {
+   "parent": "vc_vehicles",
+   "child": "vc_vehicle_photos",
+   "column": "vehicle_id",
+   "label": "มีรูป 5 ด้าน",
+   "optional": false
+  },
+  {
+   "parent": "vc_vehicles",
+   "child": "vc_qr_tokens",
+   "column": "vehicle_id",
+   "label": "มีสติกเกอร์",
+   "optional": false
+  },
+  {
+   "parent": "vc_vehicles",
+   "child": "vc_change_requests",
+   "column": "vehicle_id",
+   "label": "มีคำขอแก้",
+   "optional": false
+  },
+  {
+   "parent": "vc_vehicles",
+   "child": "vc_retention_jobs",
+   "column": "vehicle_id",
+   "label": "มีงานลบ",
+   "optional": false
+  },
+  {
+   "parent": "vc_vehicles",
+   "child": "vc_lookup_audit",
+   "column": "vehicle_id",
+   "label": "ถูกค้น",
+   "optional": false
+  },
+  {
+   "parent": "vc_qr_tokens",
+   "child": "vc_qr_tokens",
+   "column": "replaces_qr_id",
+   "label": "แทนดวงเดิม",
+   "optional": true
+  },
+  {
+   "parent": "vc_vehicles",
+   "child": "vc_room_guards",
+   "column": "last_vehicle_id",
+   "label": "เข้าห้องล่าสุด",
+   "optional": true
+  },
+  {
+   "parent": "vc_reference_values",
+   "child": "vc_reference_values",
+   "column": "parent_code",
+   "label": "อยู่ใต้",
+   "optional": true
+  }
+ ]
+}
