@@ -41,6 +41,8 @@ jobs:
           node scripts/validate-usecase-ssot.mjs
           # generated system maps must match the code (regenerate: node scripts/gen-system-maps.mjs)
           node scripts/gen-system-maps.mjs --check
+          # Thai ER diagram + data dictionary: every table and column has words (regenerate: node scripts/gen-data-dictionary.mjs)
+          node scripts/gen-data-dictionary.mjs --check
           # VC-ADR-077: every source file stays small (lines and characters); see scripts/file-size-limits.json
           node --test scripts/check-file-size.test.mjs
           node scripts/check-file-size.mjs
