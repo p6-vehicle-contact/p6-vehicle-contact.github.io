@@ -37,14 +37,16 @@ export function residenceMock(handlers) {
     try { room = home.setting.enabled && a ? roomOf(residenceFrom(a.building_code, a.room, home.setting)) : null } catch { room = null }
     return { ...out, residence: { ...residenceChoices(home.setting), asked: a ? { buildingCode: a.building_code, room: a.room } : null, room } }
   })
+  const approved = {} // like the core: the same decision again is a replay (FE 0.9.121 sends it to arrange the photos)
   handlers['registrations.review'] = (p) => fail(() => {
+    if (approved[p.requestId]) return approved[p.requestId]
     if (p.decision === 'REJECT') return { requestId: p.requestId, status: 'REJECTED' }
     const set = p.residenceNone === true || p.residenceBuilding !== undefined
     const a = home.asked[p.requestId]
     const r = !home.setting.enabled || p.residenceNone === true ? null
       : set ? residenceFrom(p.residenceBuilding, p.residenceRoom, home.setting) : a ? residenceFrom(a.building_code, a.room, home.setting) : null
     const refused = r && place(r, 'req-' + p.requestId, p.quotaReason)
-    return refused || { requestId: p.requestId, status: 'APPROVED', vehicleId: 'veh-' + p.requestId, qrToken: '', qrId: '' }
+    return refused || (approved[p.requestId] = { requestId: p.requestId, status: 'APPROVED', vehicleId: 'veh-' + p.requestId, qrToken: '', qrId: '' })
   })
   wrap('vehicles.detail', (out, p) => {
     if (!out || out.error) return out

@@ -26,7 +26,7 @@ describe('registration review repository contract', () => {
     expect((await repository.review({ requestId: 'r-1', decision: 'APPROVE', platePhotoVerified: true })).qrToken).toBe('token-once')
     await repository.review({ requestId: 'r-2', decision: 'REJECT' })
     expect(callOperation.mock.calls.map((call) => [call[0], call[1]])).toEqual([
-      ['registrations.review', { requestId: 'r-1', decision: 'APPROVE', platePhotoVerified: true }],
+      ['registrations.review', { requestId: 'r-1', decision: 'APPROVE', platePhotoVerified: true, photosLater: true }],
       ['registrations.review', { requestId: 'r-2', decision: 'REJECT' }],
     ])
   })
@@ -147,5 +147,33 @@ describe('registration review state and page contracts', () => {
     expect(page).toContain('work.retryPhoto(')
     expect(page).toContain('loading loading-spinner')
     expect(page).toContain('skeleton')
+  })
+})
+
+describe('VC-ADR-105: the approval does not wait for Drive', () => {
+  const repositoryOf = (review) => ({ listPending: vi.fn().mockResolvedValue({ registrations: [], pagination: { total: 0, page: 1, pageSize: 10, totalPages: 0 } }), detail: vi.fn(), photo: vi.fn(), review })
+  const approve = (requestId) => ({ requestId, decision: 'APPROVE', platePhotoVerified: true, stickerCategory: 'NCO' })
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  it('the page is ready at once; the folders are arranged one after another with the same decision', async () => {
+    const waiting = []
+    const review = vi.fn((d) => (d.arrangePhotos ? new Promise((resolve) => waiting.push(resolve)) : Promise.resolve({ requestId: d.requestId, vehicleId: 'v-' + d.requestId, qrToken: 't', qrId: 'q' })))
+    const work = useRegistrationReview({ repository: repositoryOf(review), permissions: ['vehicle.registration.approve'] })
+    expect(await work.review(approve('r-1'))).toBe(true)
+    expect(work.actionPhase.value).toBe('success')
+    expect(await work.review(approve('r-2'))).toBe(true)
+    const folders = () => review.mock.calls.map(([d]) => d).filter((d) => d.arrangePhotos)
+    await flush(); expect(folders()).toHaveLength(1)
+    expect(folders()[0]).toMatchObject(approve('r-1'))
+    waiting[0](); await flush(); expect(folders().map((d) => d.requestId)).toEqual(['r-1', 'r-2'])
+  })
+
+  it('a failed folder never shows as a failed approval; a rejection arranges nothing', async () => {
+    const review = vi.fn((d) => (d.arrangePhotos ? Promise.reject(Object.assign(new Error('x'), { code: 'TIMEOUT' })) : Promise.resolve({ requestId: d.requestId, vehicleId: 'v', qrToken: '', qrId: '' })))
+    const work = useRegistrationReview({ repository: repositoryOf(review), permissions: ['vehicle.registration.approve'] })
+    await work.review(approve('r-1')); await flush()
+    expect([work.actionPhase.value, work.failure.value]).toEqual(['success', null])
+    await work.review({ requestId: 'r-2', decision: 'REJECT', reason: 'PHOTO_UNCLEAR' }); await flush()
+    expect(review.mock.calls.filter(([d]) => d.arrangePhotos)).toHaveLength(1)
   })
 })

@@ -131,6 +131,10 @@ export function useRegistrationReview({ repository, permissions }) {
   // APPLIED decision and returns the same deterministic QR token — so after an uncertain outcome
   // the safe action is to resend exactly the same decision, never a different one.
   const lastDecision = ref(null)
+  // VC-ADR-105: the approved vehicles' photo folders, one after another behind the reviewer's back. A failure or a closed
+  // page is left to the nightly job; every photo stays readable meanwhile.
+  let folders = Promise.resolve()
+  const arrangeLater = (decision) => { folders = folders.then(() => source.review({ ...decision, arrangePhotos: true })).catch(() => {}) }
 
   async function review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '', reasonDetail = '', residence = {} }) {
     if (!canReview.value) { actionPhase.value = 'forbidden'; return false }
@@ -139,6 +143,7 @@ export function useRegistrationReview({ repository, permissions }) {
     try {
       const result = await source.review({ requestId, decision, platePhotoVerified, stickerCategory, reason, reasonDetail, residence })
       if (result.qrToken) oneTimeQr.value = Object.freeze({ token: result.qrToken, qrId: result.qrId, vehicleId: result.vehicleId })
+      if (decision === 'APPROVE') arrangeLater(lastDecision.value)
       selected.value = null
       resetPhotos()
       lastDecision.value = null

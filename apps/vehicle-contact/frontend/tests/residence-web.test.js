@@ -58,7 +58,7 @@ describe('VC-ADR-095 residence (web)', () => {
     const callOperation = vi.fn(async (_op, p) => ({ data: { requestId: p.requestId, status: p.decision === 'APPROVE' ? 'APPROVED' : 'REJECTED' }, requestId: 'q' }))
     const repo = createCoreRegistrationReviewRepository({ callOperation })
     await repo.review({ requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, residence: { residenceBuilding: 'B1', residenceRoom: '1102', quotaReason: 'ผบ. อนุญาต', junk: 1 } })
-    expect(callOperation.mock.calls[0][1]).toEqual({ requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, residenceBuilding: 'B1', residenceRoom: '1102', quotaReason: 'ผบ. อนุญาต' })
+    expect(callOperation.mock.calls[0][1]).toEqual({ requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, photosLater: true, residenceBuilding: 'B1', residenceRoom: '1102', quotaReason: 'ผบ. อนุญาต' })
     await repo.review({ requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, residence: { residenceNone: true } })
     expect(callOperation.mock.calls[1][1]).toMatchObject({ residenceNone: true })
     await repo.review({ requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true })
