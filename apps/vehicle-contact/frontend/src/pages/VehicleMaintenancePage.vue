@@ -73,7 +73,7 @@ const stickerOptions = computed(() => {
   return v?.sticker && !list.some((c) => c.code === v.sticker.code) ? [...list, { ...v.sticker, label: `${v.sticker.label} (ปิดใช้งานแล้ว)` }] : list
 })
 onMounted(() => work.load(route.params.vehicleId))
-watch(() => route.params.vehicleId, (id) => { if (route.name === 'vehicle-maintenance') work.load(id) })
+// another vehicle = a new page (AppShell keys the view by vehicleId), so there is no watch on the route here
 
 const photoProblems = ref({})
 async function onPhotoFile(slot, event) {

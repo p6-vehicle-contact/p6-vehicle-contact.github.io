@@ -236,6 +236,7 @@ export function createMockApi({ roles = ['SYSTEM_ADMIN', 'REGISTRATION_ADMIN'] }
       return { marked: marked.length, skipped, printedAt: at(0) }
     },
     'vehicles.detail': (p) => { const v = vehicles.find((x) => x.vehicleId === p.vehicleId); return v ? detail(v, true) : { error: 'NOT_FOUND' } },
+    'vehicles.cancel': (p) => { const v = vehicles.find((x) => x.vehicleId === p.vehicleId); if (!v) return { error: 'NOT_FOUND' }; v.status = 'INACTIVE'; return { vehicleId: v.vehicleId, status: 'INACTIVE' } },
     'qr.export': (p) => {
       const items = p.vehicleIds.map((id) => {
         const v = vehicles.find((x) => x.vehicleId === id)
