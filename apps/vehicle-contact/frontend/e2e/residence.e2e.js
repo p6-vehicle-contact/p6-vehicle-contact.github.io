@@ -86,6 +86,8 @@ test('RQ-E2E-03 approval: a full room shows who is in it; approving needs a reas
   expect(sent).toMatchObject({ decision: 'APPROVE', quotaReason: 'ผู้บังคับบัญชาอนุญาต' })
   expect(sent.residenceBuilding).toBeUndefined() // kept the applicant's room
   expect(api.data.home.rooms['B1/1101']).toHaveLength(3)
+  // VC-ADR-105: the approval did not wait for Drive; the same decision went again to arrange the photos
+  await expect.poll(() => api.calls.filter((c) => c.op === 'registrations.review').map((c) => c.payload.photosLater)).toEqual([true, undefined])
 })
 
 test('RQ-E2E-04 vehicle edit: move to a full room is refused in plain Thai; with a reason it saves', async ({ page, api }) => {

@@ -53,7 +53,7 @@ describe('configurable person types / sticker colours', () => {
     const callOperation = vi.fn().mockResolvedValue({ data: { requestId: 'r1', status: 'APPROVED', vehicleId: 'v1' } })
     const repo = createCoreRegistrationReviewRepository({ callOperation })
     await repo.review({ requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, stickerCategory: 'NCO' })
-    expect(callOperation).toHaveBeenLastCalledWith('registrations.review', { requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, stickerCategory: 'NCO' })
+    expect(callOperation).toHaveBeenLastCalledWith('registrations.review', { requestId: 'r1', decision: 'APPROVE', platePhotoVerified: true, photosLater: true, stickerCategory: 'NCO' })
     callOperation.mockResolvedValueOnce({ data: { requestId: 'r1', status: 'REJECTED' } })
     await repo.review({ requestId: 'r1', decision: 'REJECT', stickerCategory: 'NCO' })
     expect(callOperation).toHaveBeenLastCalledWith('registrations.review', { requestId: 'r1', decision: 'REJECT' })

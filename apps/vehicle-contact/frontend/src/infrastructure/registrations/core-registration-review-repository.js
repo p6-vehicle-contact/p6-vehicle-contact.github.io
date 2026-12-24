@@ -106,11 +106,13 @@ export function createCoreRegistrationReviewRepository({ callOperation }) {
         requestId: response.requestId,
       }
     },
-    async review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '', reasonDetail = '', residence = {} }) {
+    // VC-ADR-105: an approval answers before its photos are arranged in Drive (about 12 s); arrangePhotos sends the same
+    // decision again to have that done (the core replays it: same result, nothing written twice)
+    async review({ requestId, decision, platePhotoVerified = false, stickerCategory = '', reason = '', reasonDetail = '', residence = {}, arrangePhotos = false }) {
       const response = await callOperation('registrations.review', {
         requestId,
         decision,
-        ...(decision === 'APPROVE' ? { platePhotoVerified, ...(stickerCategory ? { stickerCategory } : {}), ...residenceFields(residence) } : {}),
+        ...(decision === 'APPROVE' ? { platePhotoVerified, ...(arrangePhotos ? {} : { photosLater: true }), ...(stickerCategory ? { stickerCategory } : {}), ...residenceFields(residence) } : {}),
         ...(decision === 'REJECT' && reason ? { reason } : {}),
         ...(decision === 'REJECT' && reasonDetail.trim() ? { reasonDetail: reasonDetail.trim() } : {}),
       })
