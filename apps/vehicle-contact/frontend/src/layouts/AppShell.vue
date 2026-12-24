@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import AppHeader from '../components/layout/AppHeader.vue'
 import AppSidebar from '../components/layout/AppSidebar.vue'
@@ -10,6 +10,7 @@ import MaintenanceBanner from '../components/layout/MaintenanceBanner.vue'
 import { useSessionStore } from '../stores/session.js'
 import { useUiStore } from '../stores/ui.js'
 const router = useRouter()
+const route = useRoute()
 const auth = useSessionStore()
 const ui = useUiStore()
 const { busy, systemMode } = storeToRefs(auth)
@@ -29,7 +30,7 @@ async function signOut() {
       <div v-if="systemMode === 'DEMO'" class="bg-warning px-4 py-2 text-center text-sm font-semibold text-warning-content" role="note" data-demo-banner>ข้อมูลสาธิต — ไม่ใช่ข้อมูลจริง</div>
       <MaintenanceBanner />
       <AppHeader @request-signout="confirmSignOut = true" />
-      <main id="main-content" class="min-w-0 flex-1" tabindex="-1"><RouterView /></main>
+      <main id="main-content" class="min-w-0 flex-1" tabindex="-1"><!-- keyed by vehicle: another vehicle starts a new page, so no message, tab or chosen photo of the last one stays --><RouterView :key="route.params.vehicleId || ''" /></main>
       <AppFooter />
     </div>
     <div class="drawer-side z-40">
