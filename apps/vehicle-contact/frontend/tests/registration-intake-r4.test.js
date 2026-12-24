@@ -48,6 +48,31 @@ describe('R4 uncertain submit → safe resend', () => {
     expect(submit.mock.calls[0][0].idempotencyKey).not.toBe(submit.mock.calls[1][0].idempotencyKey)
     expect(await work.retrySame()).toBe(false)
   })
+
+  it('the connection is lost during the photos: the resend works, sends only the missing photo and one request', async () => {
+    const submit = vi.fn().mockResolvedValue({ requestId: 'r-1', vehicleId: 'v-1', status: 'PENDING_APPROVAL' })
+    const repository = repo(submit)
+    let lost = false
+    repository.uploadPhoto = vi.fn(({ slot }) => {
+      if (slot === 'LEFT' && !lost) { lost = true; return Promise.reject(Object.assign(new Error('net'), { code: 'NETWORK_ERROR' })) }
+      return Promise.resolve({ photoId: `photo-${slot}`, slot })
+    })
+    const work = useRegistrationIntake({ repository, permissions: ['vehicle.registration.approve'], compress })
+    expect(await work.submit({ campaignToken: TOKEN, fields: { plate: 'a' }, files: files() })).toBe(false)
+    expect([work.phase.value, work.photosInterrupted.value]).toEqual(['uncertain', true])
+    expect(submit).not.toHaveBeenCalled()
+    expect(await work.retrySame()).toBe(true)
+    expect(work.photosInterrupted.value).toBe(false)
+    expect(repository.uploadPhoto).toHaveBeenCalledTimes(6)
+    expect(submit).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['INVALID_JSON', 'HTTP_503'])('an answer lost on the way (%s) is uncertain, not "correct your data"', async (code) => {
+    const submit = vi.fn().mockRejectedValue(Object.assign(new Error('cut'), { code }))
+    const work = useRegistrationIntake({ repository: repo(submit), permissions: ['vehicle.registration.approve'], compress })
+    await work.submit({ campaignToken: TOKEN, fields: { plate: 'a' }, files: files() })
+    expect([work.phase.value, work.photosInterrupted.value]).toEqual(['uncertain', false])
+  })
 })
 
 describe('R4 input helpers', () => {

@@ -115,6 +115,8 @@ export class CoreApiClient {
       try {
         envelope = await response.json()
       } catch (cause) {
+        // the answer stopped half way (timeout or a lost connection): a network failure, not a wrong answer
+        if (timeoutController.signal.aborted || !(cause instanceof SyntaxError)) throw cause
         throw new CoreApiError('ระบบตอบกลับในรูปแบบที่ไม่ถูกต้อง', {
           code: 'INVALID_JSON',
           requestId,

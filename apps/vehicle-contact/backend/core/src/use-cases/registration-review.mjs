@@ -122,8 +122,10 @@ export async function registrationsReview(p, actor, deps) {
     let result;
     try { result = await reviewOnce(payload, requestId, actor, deps); }
     catch (error) { if (!error || error.message !== 'WRITE_CONFLICT') throw error; if (attempt >= 3) throw new Error('BUSY'); continue; }
-    // VC-ADR-050: the approved vehicle's photos go into its own Drive folder (best effort: never undoes the approval)
-    if (payload.decision === 'APPROVE' && result && result.vehicleId && media && typeof media.organize === 'function')
+    // VC-ADR-050: the approved vehicle's photos go into its own Drive folder (best effort: never undoes the approval).
+    // It takes about 12 s of Drive calls: a caller that sends photosLater gets its answer first and then sends the same
+    // decision again without it (a replay: same result, nothing written twice); if it never does, the nightly job does it
+    if (p.photosLater !== true && payload.decision === 'APPROVE' && result && result.vehicleId && media && typeof media.organize === 'function')
       try { await runFlowAsync(organizeVehiclePhotosFlow(result.vehicleId), {store, media}); } catch { /* PR C's job catches up */ }
     return result;
   }

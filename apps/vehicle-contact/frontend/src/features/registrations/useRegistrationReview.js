@@ -2,7 +2,7 @@ import { computed, ref, unref } from 'vue'
 import { assertRegistrationReviewRepository } from '../../application/registrations/registration-review-port.js'
 import { isSearching, parseQueueSearch } from '../../domain/review/queue-search.js'
 
-const WRITE_UNCERTAIN = new Set(['TIMEOUT', 'NETWORK_ERROR'])
+const WRITE_UNCERTAIN = new Set(['TIMEOUT', 'NETWORK_ERROR', 'INVALID_JSON', 'HTTP_502', 'HTTP_503', 'HTTP_504'])
 
 export function useRegistrationReview({ repository, permissions }) {
   const source = assertRegistrationReviewRepository(repository)
