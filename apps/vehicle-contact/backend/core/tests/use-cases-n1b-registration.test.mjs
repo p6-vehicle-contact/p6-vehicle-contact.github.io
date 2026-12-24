@@ -39,6 +39,20 @@ test('N1B-05 approval checks duplicates by plate + province — never a whole-ta
   }
 });
 
+test('N1B-34 photosLater: the approval answers without touching Drive; the same decision again arranges the photos and writes nothing twice', async () => {
+  const h = createAcceptanceHarness(), calls = [];
+  h.drivePhotos.organize = req => { calls.push(req); return {folderId: 'folder-1', path: 'p'}; };
+  const sub = await submitted(h);
+  const send = more => h.as('reg', 'registrations.review', {requestId: sub.requestId, decision: 'APPROVE', stickerCategory: 'NCO', platePhotoVerified: true, ...more});
+  const first = await send({photosLater: true});
+  assert.equal(first.ok, true, JSON.stringify(first)); assert.equal(calls.length, 0, 'no Drive call before the answer');
+  assert.equal(h.store.one('vc_vehicles', {vehicle_id: first.data.vehicleId}).status, 'ACTIVE');
+  const counts = () => ['vc_vehicles', 'vc_qr_tokens', 'vc_vehicle_photos', 'vc_vehicle_contacts', 'vc_operation_journal'].map(t => h.store.list(t).length), before = counts();
+  const again = await send({});
+  assert.deepEqual(again.data, first.data, 'the same vehicle and the same QR'); assert.deepEqual(counts(), before);
+  assert.equal(calls.length, 1); assert.equal(h.store.one('vc_vehicles', {vehicle_id: first.data.vehicleId}).photo_folder_id, 'folder-1');
+});
+
 test('N1B-06 a second ACTIVE vehicle with the same plate + province refuses the approval before any write', async () => {
   const writes = [];
   const request = {request_id: 'r1', vehicle_id: 'v-new', status: 'PENDING_APPROVAL',

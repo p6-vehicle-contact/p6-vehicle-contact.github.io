@@ -40,6 +40,13 @@ describe('CoreApiClient', () => {
     })
   })
 
+  it('an answer cut half way is a network failure (or a timeout), never a wrong answer', async () => {
+    const cut = (json) => new CoreApiClient({ endpoint, timeoutMs: 20, fetchImpl: vi.fn().mockResolvedValue({ ok: true, json }) }).call('registrations.submit', {}, { sessionToken: 's' })
+    await expect(cut(async () => { throw new TypeError('network error') })).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+    await expect(cut(() => new Promise((_, reject) => setTimeout(() => reject(new DOMException('aborted', 'AbortError')), 60)))).rejects.toMatchObject({ code: 'TIMEOUT' })
+    await expect(cut(async () => JSON.parse('<html>'))).rejects.toMatchObject({ code: 'INVALID_JSON' })
+  })
+
   it('rejects invalid endpoints before making a network request', async () => {
     const fetchImpl = vi.fn()
     const client = new CoreApiClient({ endpoint: 'https://example.com/api', fetchImpl })

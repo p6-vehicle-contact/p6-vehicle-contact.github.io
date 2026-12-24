@@ -8,7 +8,8 @@ export const REGISTRATION_PHOTO_SLOTS = Object.freeze([
   { id: 'LEFT', label: 'ด้านซ้าย' }, { id: 'RIGHT', label: 'ด้านขวา' },
   { id: 'FRONT_ANGLE', label: 'มุมเฉียงด้านหน้า' },
 ])
-const UNCERTAIN = new Set(['TIMEOUT', 'NETWORK_ERROR'])
+// the answer was lost: the request may or may not be saved, and sending it again with the same key is safe
+const UNCERTAIN = new Set(['TIMEOUT', 'NETWORK_ERROR', 'INVALID_JSON', 'HTTP_502', 'HTTP_503', 'HTTP_504'])
 
 // R4: checked when the photo is picked, so the user learns at once (same rules as upload).
 // Photos are compressed on the device before upload (see image-compress.js), so any phone photo
@@ -32,6 +33,8 @@ export function useRegistrationIntake({ repository, permissions, compress = miss
   // winner, while a changed payload under the same key is refused (IDEMPOTENCY_CONFLICT).
   const lastSubmission = ref(null)
   const locked = computed(() => phase.value === 'uncertain')
+  // the connection was lost while the photos were being sent: the request itself has not been sent at all
+  const photosInterrupted = ref(false)
   // VC-ADR-055: the photo rules of the campaign's system (from campaigns.validate); the defaults until validated
   const photoPolicy = computed(() => photoPolicyOrDefault(campaign.value?.photoPolicy))
   const canReceive = computed(() => {
@@ -54,7 +57,9 @@ export function useRegistrationIntake({ repository, permissions, compress = miss
 
   async function submit({ campaignToken, fields, files }) {
     if (!canReceive.value) { phase.value = 'forbidden'; return false }
-    result.value = null; failure.value = null
+    result.value = null; failure.value = null; photosInterrupted.value = false
+    // drawn before the photos go: retrySame() needs it when the connection is lost during an upload
+    if (!idempotencyKey.value) idempotencyKey.value = globalThis.crypto?.randomUUID?.() || `web-${Date.now()}`
     lastSubmission.value = { campaignToken, fields: { ...fields }, files: { ...files } }
     try {
       if (!campaign.value?.valid || campaign.value.token !== campaignToken) {
@@ -73,7 +78,6 @@ export function useRegistrationIntake({ repository, permissions, compress = miss
       const failed = outcomes.find((outcome) => outcome.status === 'rejected')
       if (failed) throw failed.reason
       phase.value = 'submitting'
-      if (!idempotencyKey.value) idempotencyKey.value = globalThis.crypto?.randomUUID?.() || `web-${Date.now()}`
       result.value = await source.submit({
         campaignToken, ...fields,
         photos: REGISTRATION_PHOTO_SLOTS.map((slot) => ({ slot: slot.id, photoId: uploaded.value[slot.id].photoId })),
@@ -81,7 +85,12 @@ export function useRegistrationIntake({ repository, permissions, compress = miss
       })
       phase.value = 'success'; uploaded.value = {}; idempotencyKey.value = ''; lastSubmission.value = null
       return true
-    } catch (error) { capture(error, ['uploading', 'submitting'].includes(phase.value)); return false }
+    } catch (error) {
+      const uploading = phase.value === 'uploading'
+      capture(error, uploading || phase.value === 'submitting')
+      photosInterrupted.value = uploading && phase.value === 'uncertain'
+      return false
+    }
   }
 
   async function retrySame() {
@@ -90,7 +99,7 @@ export function useRegistrationIntake({ repository, permissions, compress = miss
     return submit({ campaignToken, fields, files })
   }
 
-  return { phase, failure, campaign, uploaded, result, canReceive, locked, photoPolicy, validateCampaign, submit, retrySame,
+  return { phase, failure, campaign, uploaded, result, canReceive, locked, photosInterrupted, photoPolicy, validateCampaign, submit, retrySame,
     // keepCampaign: "next vehicle, same campaign" skips a second validation round trip.
     reset: ({ keepCampaign = false } = {}) => { phase.value = keepCampaign && campaign.value?.valid ? 'ready' : 'idle'; failure.value = null; if (!keepCampaign) campaign.value = null; uploaded.value = {}; result.value = null; idempotencyKey.value = ''; lastSubmission.value = null } }
 }

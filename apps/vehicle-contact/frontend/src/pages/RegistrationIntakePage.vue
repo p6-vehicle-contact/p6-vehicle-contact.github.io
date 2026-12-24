@@ -21,6 +21,7 @@ import { useSessionStore } from '../stores/session.js'
 import PublicReceiptCard from '../features/registrations/components/PublicReceiptCard.vue'
 import ResidenceFields from '../features/registrations/components/ResidenceFields.vue'
 import StaffReceiptCard from '../features/registrations/components/StaffReceiptCard.vue'
+import IntakeInterrupted from '../features/registrations/components/IntakeInterrupted.vue'
 import IntakeSendStatus from '../features/registrations/components/IntakeSendStatus.vue'
 import IntakeProgress from '../features/registrations/components/IntakeProgress.vue'
 import PhotoSlotCard from '../features/registrations/components/PhotoSlotCard.vue'
@@ -286,7 +287,7 @@ watch(referenceVersion, reconcileSelections)
       </section>
 
       <IntakeSendStatus :phase="work.phase.value" :uploaded="Object.keys(work.uploaded.value).length" :simple="isPublic" />
-      <div v-if="work.phase.value === 'uncertain'" class="alert alert-warning" role="alert"><div><p class="font-semibold">ไม่ทราบผลแน่ชัด (การเชื่อมต่อขาดระหว่างส่ง)</p><p class="text-sm">ข้อมูลถูกล็อกไว้ กด “ส่งซ้ำด้วยข้อมูลเดิม” ได้อย่างปลอดภัย ถ้าคำขอแรกบันทึกแล้ว ระบบจะคืนรหัสคำขอเดิมและไม่สร้างซ้ำ</p><p v-if="work.failure.value?.requestId" class="font-mono text-sm">{{ work.failure.value.requestId }}</p></div><button class="btn btn-sm" type="button" @click="work.retrySame">ส่งซ้ำด้วยข้อมูลเดิม</button></div>
+      <IntakeInterrupted v-if="work.phase.value === 'uncertain'" :photos="work.photosInterrupted.value" :uploaded="Object.keys(work.uploaded.value).length" :request-id="work.failure.value?.requestId" @resend="work.retrySame" />
       <div v-else-if="work.phase.value === 'error' && work.failure.value?.code === 'REFERENCE_VERSION_STALE'" class="alert alert-warning"><div><p class="font-semibold">รายการข้อมูลกลางมีการปรับปรุง</p><p class="text-sm">โหลดรายการใหม่ ตรวจสอบค่าที่เลือก แล้วกดส่งคำขออีกครั้ง ระบบจะไม่ส่งซ้ำอัตโนมัติ</p></div><button class="btn btn-sm" type="button" @click="reloadReferences">โหลดรายการใหม่</button></div>
       <div v-else-if="work.phase.value === 'error' && step > 0 && photoFailureText" class="alert alert-error" role="alert" data-photo-failure><span>{{ photoFailureText }}</span></div>
       <div v-else-if="work.phase.value === 'error' && step > 0" class="alert alert-error" role="alert"><span>{{ failureText(work.failure.value?.code) || `ส่งคำขอไม่สำเร็จ (${work.failure.value?.code}) แก้ไขข้อมูลแล้วส่งใหม่ได้` }}</span></div>

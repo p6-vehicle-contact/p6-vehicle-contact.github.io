@@ -4,22 +4,8 @@ import { PUBLIC_CAMPAIGN } from './mock-api.js'
 
 const LINK = `/#/register?c=${PUBLIC_CAMPAIGN}`
 
-test('PUB-E2E-01 the switch is off: the link explains it cannot be used — nothing to sign in to, no form', async ({ page }) => {
-  await page.goto(LINK)
-  await expect(page.locator('[data-public-registration]')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'ขอลงทะเบียนยานพาหนะ' })).toBeVisible()
-  await expect(page.getByRole('alert')).toContainText('ลิงก์นี้ใช้ยื่นคำขอไม่ได้')
-  await expectNoSeriousA11y(page)
-})
-
-test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be accepted, the receipt is shown; no session is sent', async ({ page, api }) => {
-  test.slow()
-  api.setPublic({ enabled: true })
-  await page.goto(LINK)
-  await expect(page.locator('[data-campaign-ready]')).toContainText('ลงทะเบียนรถ สภ.เมือง')
-  await expect(page.getByText('รหัสแคมเปญ')).toHaveCount(0) // a code that came from the link is not shown
-  // the campaign step is passed by itself; the usual plate type is already chosen
-  await expect(page.locator('[data-intake-progress]')).toContainText('ขั้นที่ 1 จาก 4')
+// steps 2–4 of the public form, up to the review step
+async function fillToReview(page) {
   // 2. vehicle
   await page.getByLabel('เลขทะเบียน').fill('ขข 5678')
   await page.getByLabel('จังหวัดของทะเบียน').selectOption({ label: 'นครราชสีมา' })
@@ -44,6 +30,25 @@ test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be
   for (const input of await page.locator('input[type=file]').all()) await input.setInputFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer: jpeg })
   await expect(page.locator('img[alt$="ที่เลือก"]')).toHaveCount(5)
   await page.getByRole('button', { name: 'ถัดไป' }).click()
+}
+
+test('PUB-E2E-01 the switch is off: the link explains it cannot be used — nothing to sign in to, no form', async ({ page }) => {
+  await page.goto(LINK)
+  await expect(page.locator('[data-public-registration]')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'ขอลงทะเบียนยานพาหนะ' })).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('ลิงก์นี้ใช้ยื่นคำขอไม่ได้')
+  await expectNoSeriousA11y(page)
+})
+
+test('PUB-E2E-02 open: the code comes from the link, 5 steps, the notice must be accepted, the receipt is shown; no session is sent', async ({ page, api }) => {
+  test.slow()
+  api.setPublic({ enabled: true })
+  await page.goto(LINK)
+  await expect(page.locator('[data-campaign-ready]')).toContainText('ลงทะเบียนรถ สภ.เมือง')
+  await expect(page.getByText('รหัสแคมเปญ')).toHaveCount(0) // a code that came from the link is not shown
+  // the campaign step is passed by itself; the usual plate type is already chosen
+  await expect(page.locator('[data-intake-progress]')).toContainText('ขั้นที่ 1 จาก 4')
+  await fillToReview(page)
   // 5. review: the notice must be accepted first
   await expect(page.locator('[data-public-notice]')).toContainText('ใช้เพื่อการลงทะเบียน')
   const send = page.getByRole('button', { name: 'ส่งคำขอลงทะเบียน' })
@@ -88,4 +93,28 @@ test('PUB-E2E-04 (UC-OWNER-02) the owner opens his account from the sign-in page
   await expectNoSeriousA11y(page)
   await page.locator('[data-activate-signin]').click()
   await expect(page.locator('#p6vc-username')).toHaveValue('0812345678')
+})
+
+test('PUB-E2E-12 the connection is lost while the photos are sent: "ส่งต่อ" works, sends only the missing photos, one request', async ({ page, api }) => {
+  test.slow()
+  api.setPublic({ enabled: true })
+  let lost = 0
+  await page.route('**/api/frontend', async (route) => {
+    const body = JSON.parse(route.request().postData() || '{}')
+    if (`${body.group}.${body.action}` === 'photos.upload' && ['LEFT', 'RIGHT'].includes(body.payload.slot) && lost < 2) { lost++; return route.abort('internetdisconnected') }
+    return route.fallback()
+  })
+  await page.goto(LINK)
+  await expect(page.locator('[data-intake-progress]')).toContainText('ขั้นที่ 1 จาก 4')
+  await fillToReview(page)
+  await page.locator('[data-accept-notice]').check()
+  await page.getByRole('button', { name: 'ส่งคำขอลงทะเบียน' }).click()
+  const box = page.locator('[data-interrupted]')
+  await expect(box).toContainText('สัญญาณขาดระหว่างส่งรูป (ส่งแล้ว 3 จาก 5 รูป)', AFTER_BOT_CHECK)
+  await expectNoSeriousA11y(page)
+  expect(api.calls.filter((x) => x.op === 'registrations.submit')).toHaveLength(0)
+  await box.getByRole('button', { name: 'ส่งต่อ' }).click()
+  await expect(page.locator('[data-receipt-code]')).toHaveText('P6-7K3Q-9A', AFTER_BOT_CHECK)
+  expect(api.calls.filter((x) => x.op === 'photos.upload')).toHaveLength(5)
+  expect(api.calls.filter((x) => x.op === 'registrations.submit')).toHaveLength(1)
 })
